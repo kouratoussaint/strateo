@@ -32,5 +32,7 @@ jobs:
         run: node scripts/generate-tokens.mjs --check
       - name: Lexique éditorial généré à jour (Dart et TypeScript)
         run: node scripts/generate-lexicon.mjs --check
+      - name: Formats d'image générés à jour (Dart et TypeScript)
+        run: node scripts/generate-visual-formats.mjs --check
       - name: Migration du référentiel synchronisée
         run: node scripts/generate-framework-sql.mjs --check

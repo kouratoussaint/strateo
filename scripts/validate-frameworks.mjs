@@ -17,6 +17,7 @@ const checks = [
   ['frameworks/sectors.json', 'frameworks/schemas/sectors.schema.json'],
   ['frameworks/rules.seed.json', 'frameworks/schemas/rules.seed.schema.json'],
   ['frameworks/editorial-lexicon.json', 'frameworks/schemas/editorial-lexicon.schema.json'],
+  ['frameworks/visual-formats.json', 'frameworks/schemas/visual-formats.schema.json'],
 ];
 const data = {};
 for (const [file, schemaFile] of checks) {
@@ -80,9 +81,13 @@ for (const [list, phrases] of Object.entries(lexiconLists)) {
   }
 }
 
+const formats = data['frameworks/visual-formats.json'].formats;
+const formatIds = formats.map((f) => f.id);
+if (new Set(formatIds).size !== formatIds.length) fail('formats: identifiants en double');
+
 if (errors.length) {
   console.error(`✗ Référentiels invalides (${errors.length} erreur(s)) :`);
   for (const e of errors) console.error('  - ' + e);
   process.exit(1);
 }
-console.log(`✓ Référentiels valides : ${ref.dimensions.length} dimensions, ${criterionIds.size} critères, ${Object.keys(ref.platform_weights).length} plateformes, ${rules.length} règles, ${Object.keys(data['frameworks/sectors.json']).length} secteurs (version ${ref.version}), lexique éditorial ${lexicon.version} (${phraseCount} expressions).`);
+console.log(`✓ Référentiels valides : ${ref.dimensions.length} dimensions, ${criterionIds.size} critères, ${Object.keys(ref.platform_weights).length} plateformes, ${rules.length} règles, ${Object.keys(data['frameworks/sectors.json']).length} secteurs (version ${ref.version}), lexique éditorial ${lexicon.version} (${phraseCount} expressions), ${formats.length} formats d'image.`);

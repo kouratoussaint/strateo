@@ -15,6 +15,7 @@ updates:
       - /packages/score-engine/dart
       - /packages/analytics-engine/dart
       - /packages/editorial-engine/dart
+      - /packages/visual-engine/dart
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

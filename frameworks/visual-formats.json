@@ -1,0 +1,34 @@
+{
+  "version": "1.0.0",
+  "verified_at": "2026-12-01",
+  "status": "Recommandations publiques relevées dans des guides tiers à jour ; à confirmer dans l'aide officielle de chaque plateforme avant toute campagne. Une image hors format n'est pas une erreur : elle peut être recadrée.",
+  "ratio_tolerance": 0.02,
+  "sources": [
+    "https://buffer.com/resources/social-media-image-sizes/",
+    "https://buffer.com/resources/instagram-image-size/",
+    "https://blog.hootsuite.com/social-media-image-sizes-guide/",
+    "https://petapixel.com/social-media-image-sizes/"
+  ],
+  "formats": [
+    { "id": "instagram_feed_square", "platform": "Instagram", "usage": "Publication carrée", "width": 1080, "height": 1080 },
+    { "id": "instagram_feed_portrait", "platform": "Instagram", "usage": "Publication verticale 4:5", "width": 1080, "height": 1350 },
+    { "id": "instagram_feed_tall", "platform": "Instagram", "usage": "Publication verticale 3:4", "width": 1080, "height": 1440 },
+    { "id": "instagram_feed_landscape", "platform": "Instagram", "usage": "Publication horizontale 1,91:1", "width": 1080, "height": 566 },
+    { "id": "instagram_story", "platform": "Instagram", "usage": "Story et Reel", "width": 1080, "height": 1920 },
+    { "id": "instagram_profile", "platform": "Instagram", "usage": "Photo de profil", "width": 320, "height": 320 },
+    { "id": "facebook_feed_square", "platform": "Facebook", "usage": "Publication carrée", "width": 1080, "height": 1080 },
+    { "id": "facebook_feed_portrait", "platform": "Facebook", "usage": "Publication verticale 4:5", "width": 1080, "height": 1350 },
+    { "id": "facebook_link", "platform": "Facebook", "usage": "Image de lien 1,91:1", "width": 1200, "height": 630 },
+    { "id": "facebook_story", "platform": "Facebook", "usage": "Story et Reel", "width": 1080, "height": 1920 },
+    { "id": "facebook_cover", "platform": "Facebook", "usage": "Couverture de page", "width": 851, "height": 315 },
+    { "id": "facebook_profile", "platform": "Facebook", "usage": "Photo de profil", "width": 320, "height": 320 },
+    { "id": "tiktok_vertical", "platform": "TikTok", "usage": "Vidéo et photo plein écran", "width": 1080, "height": 1920 },
+    { "id": "tiktok_profile", "platform": "TikTok", "usage": "Photo de profil", "width": 200, "height": 200 },
+    { "id": "youtube_thumbnail", "platform": "YouTube", "usage": "Miniature de vidéo", "width": 1280, "height": 720 },
+    { "id": "youtube_banner", "platform": "YouTube", "usage": "Bannière de chaîne", "width": 2560, "height": 1440 },
+    { "id": "youtube_profile", "platform": "YouTube", "usage": "Photo de profil", "width": 800, "height": 800 },
+    { "id": "linkedin_landscape", "platform": "LinkedIn", "usage": "Image horizontale", "width": 1200, "height": 627 },
+    { "id": "linkedin_square", "platform": "LinkedIn", "usage": "Image carrée", "width": 1200, "height": 1200 },
+    { "id": "linkedin_profile", "platform": "LinkedIn", "usage": "Photo de profil", "width": 400, "height": 400 }
+  ]
+}

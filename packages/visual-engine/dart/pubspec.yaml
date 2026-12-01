@@ -1,0 +1,11 @@
+name: strateo_visual_engine
+description: Mesures d’image déterministes (formats, luminance, netteté, palette, contraste) ; parité avec @strateo/visual-engine en TypeScript.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0
