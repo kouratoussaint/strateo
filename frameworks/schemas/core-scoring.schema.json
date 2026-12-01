@@ -1,0 +1,355 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://strateo.app/schemas/core-scoring.schema.json",
+  "title": "Notation des critères en mode Core",
+  "type": "object",
+  "required": [
+    "version",
+    "framework_version",
+    "description",
+    "scopes",
+    "specs"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "version": {
+      "type": "string",
+      "pattern": "^\\d+\\.\\d+\\.\\d+$"
+    },
+    "framework_version": {
+      "type": "string",
+      "minLength": 1
+    },
+    "description": {
+      "type": "string",
+      "minLength": 1
+    },
+    "scopes": {
+      "type": "object",
+      "required": [
+        "full",
+        "profile",
+        "visual",
+        "text",
+        "performance",
+        "creative_ad",
+        "prospect"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "full": {
+          "type": "object",
+          "required": [
+            "dimensions",
+            "criteria"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dimensions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "profile",
+                  "visual",
+                  "content",
+                  "engagement",
+                  "regularity",
+                  "commerce",
+                  "seo",
+                  "service"
+                ]
+              }
+            },
+            "criteria": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]+_\\d{3}$"
+              }
+            }
+          }
+        },
+        "profile": {
+          "type": "object",
+          "required": [
+            "dimensions",
+            "criteria"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dimensions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "profile",
+                  "visual",
+                  "content",
+                  "engagement",
+                  "regularity",
+                  "commerce",
+                  "seo",
+                  "service"
+                ]
+              }
+            },
+            "criteria": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]+_\\d{3}$"
+              }
+            }
+          }
+        },
+        "visual": {
+          "type": "object",
+          "required": [
+            "dimensions",
+            "criteria"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dimensions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "profile",
+                  "visual",
+                  "content",
+                  "engagement",
+                  "regularity",
+                  "commerce",
+                  "seo",
+                  "service"
+                ]
+              }
+            },
+            "criteria": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]+_\\d{3}$"
+              }
+            }
+          }
+        },
+        "text": {
+          "type": "object",
+          "required": [
+            "dimensions",
+            "criteria"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dimensions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "profile",
+                  "visual",
+                  "content",
+                  "engagement",
+                  "regularity",
+                  "commerce",
+                  "seo",
+                  "service"
+                ]
+              }
+            },
+            "criteria": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]+_\\d{3}$"
+              }
+            }
+          }
+        },
+        "performance": {
+          "type": "object",
+          "required": [
+            "dimensions",
+            "criteria"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dimensions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "profile",
+                  "visual",
+                  "content",
+                  "engagement",
+                  "regularity",
+                  "commerce",
+                  "seo",
+                  "service"
+                ]
+              }
+            },
+            "criteria": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]+_\\d{3}$"
+              }
+            }
+          }
+        },
+        "creative_ad": {
+          "type": "object",
+          "required": [
+            "dimensions",
+            "criteria"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dimensions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "profile",
+                  "visual",
+                  "content",
+                  "engagement",
+                  "regularity",
+                  "commerce",
+                  "seo",
+                  "service"
+                ]
+              }
+            },
+            "criteria": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]+_\\d{3}$"
+              }
+            }
+          }
+        },
+        "prospect": {
+          "type": "object",
+          "required": [
+            "dimensions",
+            "criteria"
+          ],
+          "additionalProperties": false,
+          "properties": {
+            "dimensions": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "enum": [
+                  "profile",
+                  "visual",
+                  "content",
+                  "engagement",
+                  "regularity",
+                  "commerce",
+                  "seo",
+                  "service"
+                ]
+              }
+            },
+            "criteria": {
+              "type": "array",
+              "uniqueItems": true,
+              "items": {
+                "type": "string",
+                "pattern": "^[A-Z]+_\\d{3}$"
+              }
+            }
+          }
+        }
+      }
+    },
+    "specs": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": [
+          "criterion",
+          "basis",
+          "bands"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "criterion": {
+            "type": "string",
+            "pattern": "^[A-Z]+_\\d{3}$"
+          },
+          "basis": {
+            "enum": [
+              "observation",
+              "objective",
+              "trend",
+              "standard",
+              "platform_guideline",
+              "convention"
+            ]
+          },
+          "bands": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": [
+                "when",
+                "score"
+              ],
+              "additionalProperties": false,
+              "properties": {
+                "when": {
+                  "$ref": "recommendation-rules.schema.json#/$defs/condition"
+                },
+                "score": {
+                  "enum": [
+                    0,
+                    25,
+                    50,
+                    75,
+                    100
+                  ]
+                }
+              }
+            }
+          },
+          "not_applicable_platforms": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": {
+              "enum": [
+                "Facebook",
+                "Instagram",
+                "TikTok",
+                "LinkedIn",
+                "YouTube"
+              ]
+            }
+          },
+          "note": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 300
+          }
+        }
+      }
+    }
+  }
+}

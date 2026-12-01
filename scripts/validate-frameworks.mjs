@@ -12,6 +12,8 @@ const fail = (msg) => errors.push(msg);
 const EPS = 1e-9;
 
 const ajv = new Ajv2020({ allErrors: true, strict: true });
+// Schéma référencé par d'autres ($ref vers ses définitions de conditions).
+ajv.addSchema(read('frameworks/schemas/recommendation-rules.schema.json'));
 const checks = [
   ['frameworks/reference.json', 'frameworks/schemas/reference.schema.json'],
   ['frameworks/sectors.json', 'frameworks/schemas/sectors.schema.json'],
@@ -20,11 +22,13 @@ const checks = [
   ['frameworks/visual-formats.json', 'frameworks/schemas/visual-formats.schema.json'],
   ['frameworks/fact-catalog.json', 'frameworks/schemas/fact-catalog.schema.json'],
   ['frameworks/recommendation-rules.json', 'frameworks/schemas/recommendation-rules.schema.json'],
+  ['frameworks/core-scoring.json', 'frameworks/schemas/core-scoring.schema.json'],
 ];
 const data = {};
 for (const [file, schemaFile] of checks) {
   data[file] = read(file);
-  const validate = ajv.compile(read(schemaFile));
+  const schema = read(schemaFile);
+  const validate = ajv.getSchema(schema.$id) ?? ajv.compile(schema);
   if (!validate(data[file])) {
     for (const e of validate.errors) fail(`${file} ${e.instancePath || '/'} ${e.message}`);
   }
@@ -126,6 +130,26 @@ for (const s of rules) {
   if (r === undefined || r.criterion_id !== s.criterion_id) fail(`règles: ${s.id} du kit absente ou sur un autre critère`);
 }
 
+// Notation Core : critères uniques et connus, faits du catalogue.
+const scoring = data['frameworks/core-scoring.json'];
+if (scoring.framework_version !== ref.version) fail(`notation: framework_version ${scoring.framework_version} ≠ ${ref.version}`);
+const scored = new Set();
+const methods = new Map(ref.dimensions.flatMap((d) => d.criteria.map((c) => [c.id, c.method])));
+for (const s of scoring.specs) {
+  if (!criterionIds.has(s.criterion)) fail(`notation: critère inconnu ${s.criterion}`);
+  if (scored.has(s.criterion)) fail(`notation: critère en double ${s.criterion}`);
+  scored.add(s.criterion);
+  // Critère « IA » : le mode Core ne peut constater que l'absence (note 0), jamais juger la qualité.
+  if (methods.get(s.criterion) === 'ai' && s.bands.some((b) => b.score !== 0)) fail(`notation: ${s.criterion} (IA) ne peut recevoir qu'un 0 constaté en mode Core`);
+  for (const b of s.bands) checkCondition({ id: `notation ${s.criterion}` }, b.when);
+}
+for (const [type, scope] of Object.entries(scoring.scopes)) {
+  for (const c of scope.criteria) {
+    if (!criterionIds.has(c)) fail(`périmètre ${type}: critère inconnu ${c}`);
+    if (scope.dimensions.includes(c.split('_')[0].toLowerCase())) fail(`périmètre ${type}: ${c} déjà couvert par sa dimension`);
+  }
+}
+
 const formats = data['frameworks/visual-formats.json'].formats;
 const formatIds = formats.map((f) => f.id);
 if (new Set(formatIds).size !== formatIds.length) fail('formats: identifiants en double');
@@ -135,4 +159,4 @@ if (errors.length) {
   for (const e of errors) console.error('  - ' + e);
   process.exit(1);
 }
-console.log(`✓ Référentiels valides : ${ref.dimensions.length} dimensions, ${criterionIds.size} critères, ${Object.keys(ref.platform_weights).length} plateformes, ${rules.length} règles, ${Object.keys(data['frameworks/sectors.json']).length} secteurs (version ${ref.version}), lexique éditorial ${lexicon.version} (${phraseCount} expressions), ${formats.length} formats d'image, ${facts.size} faits, ${structured.rules.length} règles structurées.`);
+console.log(`✓ Référentiels valides : ${ref.dimensions.length} dimensions, ${criterionIds.size} critères, ${Object.keys(ref.platform_weights).length} plateformes, ${rules.length} règles, ${Object.keys(data['frameworks/sectors.json']).length} secteurs (version ${ref.version}), lexique éditorial ${lexicon.version} (${phraseCount} expressions), ${formats.length} formats d'image, ${facts.size} faits, ${structured.rules.length} règles structurées, ${scoring.specs.length} critères notés en mode Core.`);

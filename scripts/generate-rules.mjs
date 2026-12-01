@@ -1,6 +1,6 @@
 #!/usr/bin/env node
-// Intègre les règles structurées et le catalogue des faits aux moteurs TypeScript et Dart (texte JSON validé au chargement),
-// et génère la migration de données correspondante.
+// Intègre les règles structurées, le catalogue des faits et la notation Core aux moteurs TypeScript et Dart
+// (texte JSON validé au chargement), et génère la migration de données des règles.
 // Usage : node scripts/generate-rules.mjs [--check]
 import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -9,6 +9,7 @@ import { fileURLToPath } from 'node:url';
 const root = join(dirname(fileURLToPath(import.meta.url)), '..');
 const read = (p) => JSON.parse(readFileSync(join(root, p), 'utf8'));
 const rules = read('frameworks/recommendation-rules.json');
+const scoring = read('frameworks/core-scoring.json');
 const facts = read('frameworks/fact-catalog.json');
 const ref = read('frameworks/reference.json');
 const check = process.argv.includes('--check');
@@ -17,7 +18,8 @@ const header = 'GÉNÉRÉ par scripts/generate-rules.mjs depuis frameworks/recom
 const asciiJson = (v) => JSON.stringify(v).replace(/[^\x20-\x7e]/g, (c) => '\\u' + c.charCodeAt(0).toString(16).padStart(4, '0'));
 const rulesJson = asciiJson(rules);
 const factsJson = asciiJson(facts);
-if (rulesJson.includes("'''") || factsJson.includes("'''")) throw new Error('séquence interdite');
+const scoringJson = asciiJson(scoring);
+if ([rulesJson, factsJson, scoringJson].some((j) => j.includes("'''"))) throw new Error('séquence interdite');
 
 const ts = `// ${header}\n\nexport const RULES_JSON = ${JSON.stringify(rulesJson)};\n\nexport const FACTS_JSON = ${JSON.stringify(factsJson)};\n`;
 const dart = `// ${header}\n// ignore_for_file: lines_longer_than_80_chars\n\nconst String rulesJson = r'''${rulesJson}''';\n\nconst String factsJson = r'''${factsJson}''';\n`;
@@ -46,8 +48,14 @@ const sql = [
   '',
 ].join('\n');
 
+const scoringHeader = 'GÉNÉRÉ par scripts/generate-rules.mjs depuis frameworks/core-scoring.json — ne pas modifier à la main.';
+const scoringTs = `// ${scoringHeader}\n\nexport const SCORING_JSON = ${JSON.stringify(scoringJson)};\n`;
+const scoringDart = `// ${scoringHeader}\n// ignore_for_file: lines_longer_than_80_chars\n\nconst String scoringJson = r'''${scoringJson}''';\n`;
+
 let stale = false;
 for (const [file, content] of [
+  ['packages/audit-engine/ts/src/data.g.ts', scoringTs],
+  ['packages/audit-engine/dart/lib/src/data.g.dart', scoringDart],
   ['packages/recommendation-engine/ts/src/data.g.ts', ts],
   ['packages/recommendation-engine/dart/lib/src/data.g.dart', dart],
   ['supabase/migrations/20261202090100_regles_structurees_donnees.sql', sql],

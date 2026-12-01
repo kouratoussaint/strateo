@@ -1,0 +1,21 @@
+name: strateo_audit_engine
+description: Audit en mode Core (faits mesurés, notation des critères, score, recommandations, pipeline) ; parité avec @strateo/audit-engine en TypeScript.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.9.0
+
+dependencies:
+  strateo_analytics_engine:
+    path: ../../analytics-engine/dart
+  strateo_editorial_engine:
+    path: ../../editorial-engine/dart
+  strateo_recommendation_engine:
+    path: ../../recommendation-engine/dart
+  strateo_score_engine:
+    path: ../../score-engine/dart
+
+dev_dependencies:
+  lints: ^6.0.0
+  test: ^1.26.0

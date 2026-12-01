@@ -1,5 +1,5 @@
 {
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Catalogue des faits mesurés ou déclarés que peuvent utiliser les règles de recommandation. Un fait absent est N/D : la condition qui l’utilise est fausse.",
   "facts": [
     {
@@ -312,6 +312,17 @@
       ]
     },
     {
+      "key": "content.posts_analyzed",
+      "type": "number",
+      "unit": "count",
+      "source": "analytics",
+      "description": "Publications datées analysées dans la période",
+      "criteria": [
+        "CONTENT_006",
+        "REGULARITY_003"
+      ]
+    },
+    {
       "key": "content.duplicate_share",
       "type": "number",
       "unit": "percent",
@@ -379,6 +390,36 @@
       "description": "Évolution des interactions sur période de durée comparable",
       "criteria": [
         "ENGAGEMENT_006"
+      ]
+    },
+    {
+      "key": "engagement.rate_reach",
+      "type": "number",
+      "unit": "percent",
+      "source": "analytics",
+      "description": "Interactions ÷ portée unique du compte × 100",
+      "criteria": [
+        "ENGAGEMENT_001"
+      ]
+    },
+    {
+      "key": "engagement.rate_followers",
+      "type": "number",
+      "unit": "percent",
+      "source": "analytics",
+      "description": "Interactions ÷ abonnés en fin de période × 100 (ratio cumulé)",
+      "criteria": [
+        "ENGAGEMENT_001"
+      ]
+    },
+    {
+      "key": "engagement.rate_vs_objective",
+      "type": "number",
+      "unit": "percent",
+      "source": "analytics",
+      "description": "Taux d’engagement mesuré ÷ objectif déclaré × 100",
+      "criteria": [
+        "ENGAGEMENT_001"
       ]
     },
     {
