@@ -1,0 +1,31 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://strateo.app/schemas/visual-formats.schema.json",
+  "title": "Formats d'image recommandés par plateforme",
+  "type": "object",
+  "required": ["version", "verified_at", "status", "ratio_tolerance", "sources", "formats"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "verified_at": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+    "status": { "type": "string", "minLength": 1 },
+    "ratio_tolerance": { "type": "number", "exclusiveMinimum": 0, "maximum": 0.1 },
+    "sources": { "type": "array", "minItems": 1, "items": { "type": "string", "pattern": "^https://" } },
+    "formats": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "platform", "usage", "width", "height"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z][a-z0-9_]{2,63}$" },
+          "platform": { "enum": ["Facebook", "Instagram", "TikTok", "LinkedIn", "YouTube"] },
+          "usage": { "type": "string", "minLength": 1, "maxLength": 80 },
+          "width": { "type": "integer", "minimum": 16, "maximum": 8192 },
+          "height": { "type": "integer", "minimum": 16, "maximum": 8192 }
+        }
+      }
+    }
+  }
+}

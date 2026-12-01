@@ -13,7 +13,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 5 | Workflows GitHub Actions | 🟡 | 6 workflows de CI + 3 déploiements manuels préparés (`database-deploy`, `web-deploy`, `android-release`) ; `release` et sauvegarde planifiée à venir |
 | 6 | Base de données | ✅ | Schéma V1, RLS, stockage, 106 tests pgTAP (ADR-0009) ; **projet distant en service** (`tyqkdufxzhvjuvlsfssc`, 7 migrations vérifiées par empreinte) |
 | 7 | Design System | 🟡 | Web et Android terminés (composants miroirs, galeries, contrastes mesurés, goldens) ; **proposition SVG du symbole en attente de validation** (`design/branding/proposition-svg/`) |
-| 8 | Moteur Stratéo Core | 🟡 | `score-engine`, `analytics-engine` et `editorial-engine` TS + Dart terminés (parité) ; visuel, recommandations, pipeline d'audit et passerelle IA à faire |
+| 8 | Moteur Stratéo Core | 🟡 | `score-engine`, `analytics-engine`, `editorial-engine` et `visual-engine` TS + Dart terminés (parité) ; recommandations, pipeline d'audit et passerelle IA à faire |
 | 9–15 | Modules, interfaces, motion, recette, APK, Web, versions | ⏳ | Voir PLAN.md |
 
 ## Ce qui fonctionne et est testé
@@ -26,6 +26,8 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
   - TypeScript : 53 tests (10 scénarios et 10 rejets calculés par un oracle Python indépendant, propriétés sur 500 scénarios). Dart : 50 tests dont parité sur 240 cas générés par le moteur TS.
 - **Éditorial** (`packages/editorial-engine`, ADR-0011) : comptages, hashtags, mentions, liens, e-mails, téléphones (dates exclues), prix FCFA, remises, horaires, 9 catégories d'appels à l'action, signaux de confiance, paiement/livraison, localisation, mots-clés (casse, accents, pluriel), doublons ; lexique unique de 209 expressions généré pour Dart et TS.
   - TypeScript : 28 tests (16 cas et 4 rejets établis à la main, propriétés sur 500 textes, non-dégénérescence). Dart : 25 tests dont parité sur 280 cas.
+- **Visuel** (`packages/visual-engine`, ADR-0012) : dimensions et correspondance avec 20 formats recommandés sourcés, luminance, contraste global, écrêtage, netteté (variance du laplacien), colorimétrie, palette dominante (coupe médiane), proximité des couleurs de marque (CIEDE2000), contraste WCAG d'une zone de texte (Otsu) ; aucune appréciation esthétique.
+  - TypeScript : 34 tests (9 images, 66 paires de couleurs et 8 formats calculés par un oracle numpy/scikit-image, 7 paires publiées CIEDE2000, propriétés sur 300 images, 12 Mpx < 3 s). Dart : 32 tests dont parité sur 230 cas.
 - **Web** : React/Vite/TS + Tailwind 4 branché sur les tokens, composants du Design System (boutons, champs, cartes, badges, messages, états vide/erreur/chargement, jauge du Stratéo Score, progression d'audit), galerie `/#/design-system` ; 24 tests dont audit axe-core et contrastes ; build 279 Ko JS (88 Ko gzip).
 - **Android** : Flutter Material 3, thèmes issus des tokens, composants du Design System miroirs du Web (dont jauge du score et progression d'audit), galerie ; 23 tests : comportements, contraste du texte rendu en clair et sombre, cibles tactiles, goldens, réduction du mouvement.
 - **Base de données** (`supabase/`) : 7 migrations (41 tables, RLS partout, anonymes sans accès), clés composites anti-références croisées, pipeline d'audit à transitions contrôlées, résultats figés après la fin d'un audit, quotas IA atomiques, bucket privé par espace. 106 assertions pgTAP (isolation/IDOR, escalade de rôle, références croisées, N/D ≠ 0, stockage, quotas, suppression) ; tests de mutation : les failles introduites sont détectées.
@@ -35,7 +37,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 
 | Indicateur | Objectif | Mesure |
 |---|---|---|
-| Tests automatisés | 100 % verts | 413 tests verts (135 TS moteurs, 24 Web, 125 Dart moteurs, 23 Android, 106 pgTAP) |
+| Tests automatisés | 100 % verts | 479 tests verts (169 TS moteurs, 24 Web, 157 Dart moteurs, 23 Android, 106 pgTAP) |
 | Taille APK | < 50 Mo | Mesurée par `android-ci` (résumé du job) |
 | Démarrage, score, PDF | < 3 s, < 1 s, < 5 s | Non mesuré (phases 9–12) |
 
@@ -61,6 +63,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 |---|---|
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
+| 2026-12-01 | Phase 8 : moteur visuel TS/Dart à parité, formats d'image sourcés, ADR-0012. |
 | 2026-12-01 | Phase 8 : moteur éditorial TS/Dart à parité, lexique unique généré, ADR-0011. |
 | 2026-12-01 | Phase 8 : moteur de statistiques TS/Dart à parité, ADR-0010, CI des moteurs Dart généralisée. |
 | 2026-12-01 | Phase 7 : proposition vectorielle mesurée du symbole (script reproductible), soumise à validation. |
