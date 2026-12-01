@@ -21,8 +21,8 @@ Développer en français. Android Flutter/Dart, Web React/Vite/TypeScript, backe
 
 ## Commandes
 - `pnpm install && pnpm validate:frameworks && pnpm test && pnpm lint && pnpm build`
-- `pnpm parity:generate` puis `git diff --exit-code tests/fixtures/score/parity-corpus.json`
-- `cd packages/score-engine/dart && dart test`
+- `pnpm parity:generate` puis `git diff --exit-code tests/fixtures`
+- `for p in packages/*/dart; do (cd $p && dart test); done`
 - `cd apps/android && flutter analyze && flutter test`
 - `./scripts/db-test-local.sh` (migrations + pgTAP sans Docker ; la CI utilise `supabase start` + `supabase test db`)
 - `node scripts/generate-framework-sql.mjs` après toute modification de `frameworks/*.json`

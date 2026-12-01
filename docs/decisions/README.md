@@ -14,3 +14,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0007](ADR-0007-parite-dart-ts.md) | Parité des moteurs Dart et TypeScript | Acceptée |
 | [0008](ADR-0008-cles-supabase.md) | Clés Supabase publishable/secret | Acceptée |
 | [0009](ADR-0009-modele-donnees.md) | Modèle de données multiclient et sécurité | Acceptée |
+| [0010](ADR-0010-statistiques.md) | Moteur de statistiques : N/D motivé, échantillons, temps en arithmétique entière | Acceptée |
