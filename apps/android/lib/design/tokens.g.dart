@@ -121,14 +121,5 @@ abstract final class StMotion {
 
 abstract final class StSounds {
   static const defaultEnabled = false;
-  static const files = <String>[
-    'startup',
-    'success',
-    'audit_complete',
-    'report_ready',
-    'notification',
-    'warning',
-    'offline',
-    'tap',
-  ];
+  static const files = <String>['startup', 'success', 'audit_complete', 'report_ready', 'notification', 'warning', 'offline', 'tap'];
 }
