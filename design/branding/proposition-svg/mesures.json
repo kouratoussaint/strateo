@@ -1,0 +1,10 @@
+{
+  "symetrie_iou": 0.9605,
+  "viewBox": "7 7 174 204",
+  "fond": "#011539",
+  "ssim": 0.9388,
+  "delta_e_moyen": 2.98,
+  "delta_e_p95": 12.02,
+  "part_delta_e_sup_10_pct": 6.2,
+  "methode_comparaison": "Rendu Chrome du SVG à 744×868 vs original agrandi (Lanczos), fond #011539"
+}
