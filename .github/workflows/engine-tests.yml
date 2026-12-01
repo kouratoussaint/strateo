@@ -32,7 +32,7 @@ jobs:
       - name: Corpus de parité à jour (ADR-0007)
         run: |
           pnpm parity:generate
-          git diff --exit-code -- tests/fixtures/score/parity-corpus.json
+          git diff --exit-code -- tests/fixtures
 
   dart:
     name: Moteurs Dart (parité)
@@ -43,10 +43,10 @@ jobs:
       - uses: dart-lang/setup-dart@2286a0c042b44434fe26d292bbce8d34f7ec662b # v1.8.2
         with:
           sdk: 3.14.0
-      - name: Score engine
-        working-directory: packages/score-engine/dart
+      - name: Format, analyse et tests de chaque moteur
         run: |
-          dart pub get
-          dart format --output=none --set-exit-if-changed .
-          dart analyze --fatal-infos
-          dart test
+          for pkg in packages/*/dart; do
+            echo "::group::$pkg"
+            (cd "$pkg" && dart pub get && dart format --output=none --set-exit-if-changed . && dart analyze --fatal-infos && dart test) || exit 1
+            echo "::endgroup::"
+          done

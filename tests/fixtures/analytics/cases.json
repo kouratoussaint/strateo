@@ -1,0 +1,1777 @@
+{
+ "description": "Cas de référence du moteur de statistiques, valeurs attendues calculées par un oracle Python indépendant (datetime).",
+ "posts": [
+  {
+   "id": "complete",
+   "description": "Liste complète de novembre (UTC)",
+   "posts": [
+    {
+     "id": "p1",
+     "publishedAtMs": 1793606400000,
+     "format": "image",
+     "metrics": {
+      "reactions": 10,
+      "comments": 2,
+      "shares": 1,
+      "saves": 0,
+      "reach": 100
+     }
+    },
+    {
+     "id": "p2",
+     "publishedAtMs": 1793907000000,
+     "format": "video",
+     "metrics": {
+      "reactions": 20,
+      "comments": 5,
+      "shares": 3,
+      "saves": 2,
+      "reach": 400
+     }
+    },
+    {
+     "id": "p3",
+     "publishedAtMs": 1794484800000,
+     "format": "image",
+     "metrics": {
+      "reactions": 4,
+      "comments": 0,
+      "shares": 0,
+      "saves": 1,
+      "reach": 50
+     }
+    },
+    {
+     "id": "p4",
+     "publishedAtMs": 1795677300000,
+     "format": "carousel",
+     "metrics": {
+      "reactions": 30,
+      "comments": 10,
+      "shares": 5,
+      "saves": 5,
+      "reach": 500
+     }
+    },
+    {
+     "id": "p5",
+     "publishedAtMs": 1793487600000,
+     "format": "image",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": 1,
+      "saves": 1,
+      "reach": 10
+     }
+    },
+    {
+     "id": "p6",
+     "publishedAtMs": null,
+     "format": "text",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": 1,
+      "saves": 1,
+      "reach": 10
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "postsComplete": true
+   },
+   "expected": {
+    "postCount": 4,
+    "outsidePeriodCount": 1,
+    "undatedCount": 1,
+    "weekdayCounts": [
+     1,
+     0,
+     0,
+     3,
+     0,
+     0,
+     0
+    ],
+    "hourCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "formatCounts": {
+     "image": 2,
+     "carousel": 1,
+     "video": 1,
+     "reel": 0,
+     "story": 0,
+     "text": 0,
+     "link": 0,
+     "other": 0
+    },
+    "metrics": {
+     "post_count": 4,
+     "posting_frequency": 0.9333333333333333,
+     "active_weeks_ratio": 60.0,
+     "longest_gap_days": 13,
+     "days_since_last_post": 4,
+     "interval_variation": 53.99175107240778,
+     "format_diversity": 62.5,
+     "interactions_total": 98,
+     "mean_interactions_per_post": 24.5,
+     "mean_engagement_rate_reach_per_post": 10.125
+    },
+    "interactionsByFormat": {
+     "image": 9.0,
+     "carousel": 50.0,
+     "video": 30.0
+    }
+   }
+  },
+  {
+   "id": "sample",
+   "description": "Échantillon : volume et rythme N/D",
+   "posts": [
+    {
+     "id": "p1",
+     "publishedAtMs": 1793606400000,
+     "format": "image",
+     "metrics": {
+      "reactions": 10,
+      "comments": 2,
+      "shares": 1,
+      "saves": 0,
+      "reach": 100
+     }
+    },
+    {
+     "id": "p2",
+     "publishedAtMs": 1793907000000,
+     "format": "video",
+     "metrics": {
+      "reactions": 20,
+      "comments": 5,
+      "shares": 3,
+      "saves": 2,
+      "reach": 400
+     }
+    },
+    {
+     "id": "p3",
+     "publishedAtMs": 1794484800000,
+     "format": "image",
+     "metrics": {
+      "reactions": 4,
+      "comments": 0,
+      "shares": 0,
+      "saves": 1,
+      "reach": 50
+     }
+    },
+    {
+     "id": "p4",
+     "publishedAtMs": 1795677300000,
+     "format": "carousel",
+     "metrics": {
+      "reactions": 30,
+      "comments": 10,
+      "shares": 5,
+      "saves": 5,
+      "reach": 500
+     }
+    },
+    {
+     "id": "p5",
+     "publishedAtMs": 1793487600000,
+     "format": "image",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": 1,
+      "saves": 1,
+      "reach": 10
+     }
+    },
+    {
+     "id": "p6",
+     "publishedAtMs": null,
+     "format": "text",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": 1,
+      "saves": 1,
+      "reach": 10
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    }
+   },
+   "expected": {
+    "postCount": 4,
+    "outsidePeriodCount": 1,
+    "undatedCount": 1,
+    "weekdayCounts": [
+     1,
+     0,
+     0,
+     3,
+     0,
+     0,
+     0
+    ],
+    "hourCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "formatCounts": {
+     "image": 2,
+     "carousel": 1,
+     "video": 1,
+     "reel": 0,
+     "story": 0,
+     "text": 0,
+     "link": 0,
+     "other": 0
+    },
+    "metrics": {
+     "post_count": {
+      "reason": "incomplete_post_list"
+     },
+     "posting_frequency": {
+      "reason": "incomplete_post_list"
+     },
+     "active_weeks_ratio": {
+      "reason": "incomplete_post_list"
+     },
+     "longest_gap_days": {
+      "reason": "incomplete_post_list"
+     },
+     "days_since_last_post": {
+      "reason": "incomplete_post_list"
+     },
+     "interval_variation": {
+      "reason": "incomplete_post_list"
+     },
+     "format_diversity": 62.5,
+     "interactions_total": {
+      "reason": "incomplete_post_list"
+     },
+     "mean_interactions_per_post": 24.5,
+     "mean_engagement_rate_reach_per_post": 10.125
+    },
+    "interactionsByFormat": {
+     "image": 9.0,
+     "carousel": 50.0,
+     "video": 30.0
+    }
+   }
+  },
+  {
+   "id": "missing-component",
+   "description": "Partages manquants sur une publication",
+   "posts": [
+    {
+     "id": "p1",
+     "publishedAtMs": 1793606400000,
+     "format": "image",
+     "metrics": {
+      "reactions": 10,
+      "comments": 2,
+      "shares": 1,
+      "saves": 0,
+      "reach": 100
+     }
+    },
+    {
+     "id": "p2",
+     "publishedAtMs": 1793907000000,
+     "format": "video",
+     "metrics": {
+      "reactions": 20,
+      "comments": 5,
+      "shares": 3,
+      "saves": 2,
+      "reach": 400
+     }
+    },
+    {
+     "id": "p3",
+     "publishedAtMs": 1794484800000,
+     "format": "image",
+     "metrics": {
+      "reactions": 4,
+      "comments": 0,
+      "shares": null,
+      "saves": 1,
+      "reach": 50
+     }
+    },
+    {
+     "id": "p4",
+     "publishedAtMs": 1795677300000,
+     "format": "carousel",
+     "metrics": {
+      "reactions": 30,
+      "comments": 10,
+      "shares": 5,
+      "saves": 5,
+      "reach": 500
+     }
+    },
+    {
+     "id": "p5",
+     "publishedAtMs": 1793487600000,
+     "format": "image",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": 1,
+      "saves": 1,
+      "reach": 10
+     }
+    },
+    {
+     "id": "p6",
+     "publishedAtMs": null,
+     "format": "text",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": 1,
+      "saves": 1,
+      "reach": 10
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "postsComplete": true
+   },
+   "expected": {
+    "postCount": 4,
+    "outsidePeriodCount": 1,
+    "undatedCount": 1,
+    "weekdayCounts": [
+     1,
+     0,
+     0,
+     3,
+     0,
+     0,
+     0
+    ],
+    "hourCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "formatCounts": {
+     "image": 2,
+     "carousel": 1,
+     "video": 1,
+     "reel": 0,
+     "story": 0,
+     "text": 0,
+     "link": 0,
+     "other": 0
+    },
+    "metrics": {
+     "post_count": 4,
+     "posting_frequency": 0.9333333333333333,
+     "active_weeks_ratio": 60.0,
+     "longest_gap_days": 13,
+     "days_since_last_post": 4,
+     "interval_variation": 53.99175107240778,
+     "format_diversity": 62.5,
+     "interactions_total": {
+      "reason": "missing_component"
+     },
+     "mean_interactions_per_post": {
+      "reason": "missing_component"
+     },
+     "mean_engagement_rate_reach_per_post": {
+      "reason": "missing_component"
+     }
+    },
+    "interactionsByFormat": {
+     "image": {
+      "reason": "missing_component"
+     },
+     "carousel": 50.0,
+     "video": 30.0
+    }
+   }
+  },
+  {
+   "id": "components-subset",
+   "description": "Composantes réactions + commentaires",
+   "posts": [
+    {
+     "id": "p1",
+     "publishedAtMs": 1793606400000,
+     "format": "image",
+     "metrics": {
+      "reactions": 10,
+      "comments": 2,
+      "shares": null,
+      "saves": null,
+      "reach": 100
+     }
+    },
+    {
+     "id": "p2",
+     "publishedAtMs": 1793907000000,
+     "format": "video",
+     "metrics": {
+      "reactions": 20,
+      "comments": 5,
+      "shares": null,
+      "saves": null,
+      "reach": 400
+     }
+    },
+    {
+     "id": "p3",
+     "publishedAtMs": 1794484800000,
+     "format": "image",
+     "metrics": {
+      "reactions": 4,
+      "comments": 0,
+      "shares": null,
+      "saves": null,
+      "reach": 50
+     }
+    },
+    {
+     "id": "p4",
+     "publishedAtMs": 1795677300000,
+     "format": "carousel",
+     "metrics": {
+      "reactions": 30,
+      "comments": 10,
+      "shares": null,
+      "saves": null,
+      "reach": 500
+     }
+    },
+    {
+     "id": "p5",
+     "publishedAtMs": 1793487600000,
+     "format": "image",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": null,
+      "saves": null,
+      "reach": 10
+     }
+    },
+    {
+     "id": "p6",
+     "publishedAtMs": null,
+     "format": "text",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": null,
+      "saves": null,
+      "reach": 10
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "postsComplete": true,
+    "interactionComponents": [
+     "reactions",
+     "comments"
+    ]
+   },
+   "expected": {
+    "postCount": 4,
+    "outsidePeriodCount": 1,
+    "undatedCount": 1,
+    "weekdayCounts": [
+     1,
+     0,
+     0,
+     3,
+     0,
+     0,
+     0
+    ],
+    "hourCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0
+    ],
+    "formatCounts": {
+     "image": 2,
+     "carousel": 1,
+     "video": 1,
+     "reel": 0,
+     "story": 0,
+     "text": 0,
+     "link": 0,
+     "other": 0
+    },
+    "metrics": {
+     "post_count": 4,
+     "posting_frequency": 0.9333333333333333,
+     "active_weeks_ratio": 60.0,
+     "longest_gap_days": 13,
+     "days_since_last_post": 4,
+     "interval_variation": 53.99175107240778,
+     "format_diversity": 62.5,
+     "interactions_total": 81,
+     "mean_interactions_per_post": 20.25,
+     "mean_engagement_rate_reach_per_post": 8.5625
+    },
+    "interactionsByFormat": {
+     "image": 8.0,
+     "carousel": 40.0,
+     "video": 25.0
+    }
+   }
+  },
+  {
+   "id": "offset-utc+1",
+   "description": "Décalage +60 min : bords de période",
+   "posts": [
+    {
+     "id": "a",
+     "publishedAtMs": 1793489400000,
+     "format": "reel",
+     "metrics": {
+      "reactions": 5,
+      "comments": 5,
+      "shares": 0,
+      "saves": 0,
+      "reach": 40
+     }
+    },
+    {
+     "id": "b",
+     "publishedAtMs": 1796081400000,
+     "format": "reel",
+     "metrics": {
+      "reactions": 5,
+      "comments": 5,
+      "shares": 0,
+      "saves": 0,
+      "reach": 40
+     }
+    },
+    {
+     "id": "c",
+     "publishedAtMs": 1794783540000,
+     "format": "story",
+     "metrics": {
+      "reactions": 1,
+      "comments": 0,
+      "shares": 0,
+      "saves": 0,
+      "reach": 0
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "postsComplete": true,
+    "utcOffsetMinutes": 60
+   },
+   "expected": {
+    "postCount": 2,
+    "outsidePeriodCount": 1,
+    "undatedCount": 0,
+    "weekdayCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     2
+    ],
+    "hourCounts": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "formatCounts": {
+     "image": 0,
+     "carousel": 0,
+     "video": 0,
+     "reel": 1,
+     "story": 1,
+     "text": 0,
+     "link": 0,
+     "other": 0
+    },
+    "metrics": {
+     "post_count": 2,
+     "posting_frequency": 0.4666666666666667,
+     "active_weeks_ratio": 40.0,
+     "longest_gap_days": 15,
+     "days_since_last_post": 15,
+     "interval_variation": {
+      "reason": "insufficient_posts"
+     },
+     "format_diversity": 50.0,
+     "interactions_total": 11,
+     "mean_interactions_per_post": 5.5,
+     "mean_engagement_rate_reach_per_post": {
+      "reason": "zero_denominator"
+     }
+    },
+    "interactionsByFormat": {
+     "reel": 10.0,
+     "story": 1.0
+    }
+   }
+  },
+  {
+   "id": "offset-utc-5",
+   "description": "Décalage −300 min",
+   "posts": [
+    {
+     "id": "a",
+     "publishedAtMs": 1793489400000,
+     "format": "reel",
+     "metrics": {
+      "reactions": 5,
+      "comments": 5,
+      "shares": 0,
+      "saves": 0,
+      "reach": 40
+     }
+    },
+    {
+     "id": "b",
+     "publishedAtMs": 1796081400000,
+     "format": "reel",
+     "metrics": {
+      "reactions": 5,
+      "comments": 5,
+      "shares": 0,
+      "saves": 0,
+      "reach": 40
+     }
+    },
+    {
+     "id": "c",
+     "publishedAtMs": 1794783540000,
+     "format": "story",
+     "metrics": {
+      "reactions": 1,
+      "comments": 0,
+      "shares": 0,
+      "saves": 0,
+      "reach": 0
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "postsComplete": true,
+    "utcOffsetMinutes": -300
+   },
+   "expected": {
+    "postCount": 2,
+    "outsidePeriodCount": 1,
+    "undatedCount": 0,
+    "weekdayCounts": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "hourCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "formatCounts": {
+     "image": 0,
+     "carousel": 0,
+     "video": 0,
+     "reel": 1,
+     "story": 1,
+     "text": 0,
+     "link": 0,
+     "other": 0
+    },
+    "metrics": {
+     "post_count": 2,
+     "posting_frequency": 0.4666666666666667,
+     "active_weeks_ratio": 40.0,
+     "longest_gap_days": 14,
+     "days_since_last_post": 0,
+     "interval_variation": {
+      "reason": "insufficient_posts"
+     },
+     "format_diversity": 50.0,
+     "interactions_total": 11,
+     "mean_interactions_per_post": 5.5,
+     "mean_engagement_rate_reach_per_post": {
+      "reason": "zero_denominator"
+     }
+    },
+    "interactionsByFormat": {
+     "reel": 10.0,
+     "story": 1.0
+    }
+   }
+  },
+  {
+   "id": "empty-complete",
+   "description": "Aucune publication (liste complète)",
+   "posts": [],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "postsComplete": true
+   },
+   "expected": {
+    "postCount": 0,
+    "outsidePeriodCount": 0,
+    "undatedCount": 0,
+    "weekdayCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "hourCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "formatCounts": {
+     "image": 0,
+     "carousel": 0,
+     "video": 0,
+     "reel": 0,
+     "story": 0,
+     "text": 0,
+     "link": 0,
+     "other": 0
+    },
+    "metrics": {
+     "post_count": 0,
+     "posting_frequency": 0.0,
+     "active_weeks_ratio": 0.0,
+     "longest_gap_days": 30,
+     "days_since_last_post": {
+      "reason": "no_posts"
+     },
+     "interval_variation": {
+      "reason": "insufficient_posts"
+     },
+     "format_diversity": {
+      "reason": "no_posts"
+     },
+     "interactions_total": 0,
+     "mean_interactions_per_post": {
+      "reason": "no_posts"
+     },
+     "mean_engagement_rate_reach_per_post": {
+      "reason": "no_posts"
+     }
+    },
+    "interactionsByFormat": {}
+   }
+  },
+  {
+   "id": "same-instant",
+   "description": "Trois publications au même instant, portée manquante",
+   "posts": [
+    {
+     "id": "z",
+     "publishedAtMs": 1794304800000,
+     "format": "text",
+     "metrics": {
+      "reactions": 1,
+      "comments": 0,
+      "shares": 0,
+      "saves": 0,
+      "reach": 10
+     }
+    },
+    {
+     "id": "y",
+     "publishedAtMs": 1794304800000,
+     "format": "text",
+     "metrics": {
+      "reactions": 2,
+      "comments": 0,
+      "shares": 0,
+      "saves": 0,
+      "reach": 10
+     }
+    },
+    {
+     "id": "x",
+     "publishedAtMs": 1794304800000,
+     "format": "link",
+     "metrics": {
+      "reactions": 3,
+      "comments": 0,
+      "shares": 0,
+      "saves": 0,
+      "reach": null
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "postsComplete": true
+   },
+   "expected": {
+    "postCount": 3,
+    "outsidePeriodCount": 0,
+    "undatedCount": 0,
+    "weekdayCounts": [
+     0,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "hourCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     3,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "formatCounts": {
+     "image": 0,
+     "carousel": 0,
+     "video": 0,
+     "reel": 0,
+     "story": 0,
+     "text": 2,
+     "link": 1,
+     "other": 0
+    },
+    "metrics": {
+     "post_count": 3,
+     "posting_frequency": 0.7000000000000001,
+     "active_weeks_ratio": 20.0,
+     "longest_gap_days": 20,
+     "days_since_last_post": 20,
+     "interval_variation": {
+      "reason": "zero_denominator"
+     },
+     "format_diversity": 44.44444444444444,
+     "interactions_total": 6,
+     "mean_interactions_per_post": 2.0,
+     "mean_engagement_rate_reach_per_post": {
+      "reason": "missing_value"
+     }
+    },
+    "interactionsByFormat": {
+     "text": 1.5,
+     "link": 3.0
+    }
+   }
+  },
+  {
+   "id": "leap-year",
+   "description": "Année bissextile, période de 7 jours",
+   "posts": [
+    {
+     "id": "l1",
+     "publishedAtMs": 1709078400000,
+     "format": "image",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": 1,
+      "saves": 1,
+      "reach": 10
+     }
+    },
+    {
+     "id": "l2",
+     "publishedAtMs": 1709208000000,
+     "format": "image",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": 1,
+      "saves": 1,
+      "reach": 10
+     }
+    },
+    {
+     "id": "l3",
+     "publishedAtMs": 1709337540000,
+     "format": "video",
+     "metrics": {
+      "reactions": 2,
+      "comments": 2,
+      "shares": 2,
+      "saves": 2,
+      "reach": 20
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2024-02-26",
+     "end": "2024-03-03"
+    },
+    "postsComplete": true
+   },
+   "expected": {
+    "postCount": 3,
+    "outsidePeriodCount": 0,
+    "undatedCount": 0,
+    "weekdayCounts": [
+     0,
+     0,
+     1,
+     1,
+     1,
+     0,
+     0
+    ],
+    "hourCounts": [
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1
+    ],
+    "formatCounts": {
+     "image": 2,
+     "carousel": 0,
+     "video": 1,
+     "reel": 0,
+     "story": 0,
+     "text": 0,
+     "link": 0,
+     "other": 0
+    },
+    "metrics": {
+     "post_count": 3,
+     "posting_frequency": 3.0,
+     "active_weeks_ratio": 100.0,
+     "longest_gap_days": 2,
+     "days_since_last_post": 2,
+     "interval_variation": 0.02315350775642872,
+     "format_diversity": 44.44444444444444,
+     "interactions_total": 16,
+     "mean_interactions_per_post": 5.333333333333333,
+     "mean_engagement_rate_reach_per_post": 40.0
+    },
+    "interactionsByFormat": {
+     "image": 4.0,
+     "video": 8.0
+    }
+   }
+  },
+  {
+   "id": "one-day",
+   "description": "Période d’un jour",
+   "posts": [
+    {
+     "id": "l1",
+     "publishedAtMs": 1709078400000,
+     "format": "image",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": 1,
+      "saves": 1,
+      "reach": 10
+     }
+    },
+    {
+     "id": "l2",
+     "publishedAtMs": 1709208000000,
+     "format": "image",
+     "metrics": {
+      "reactions": 1,
+      "comments": 1,
+      "shares": 1,
+      "saves": 1,
+      "reach": 10
+     }
+    },
+    {
+     "id": "l3",
+     "publishedAtMs": 1709337540000,
+     "format": "video",
+     "metrics": {
+      "reactions": 2,
+      "comments": 2,
+      "shares": 2,
+      "saves": 2,
+      "reach": 20
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2024-02-29",
+     "end": "2024-02-29"
+    },
+    "postsComplete": true
+   },
+   "expected": {
+    "postCount": 1,
+    "outsidePeriodCount": 2,
+    "undatedCount": 0,
+    "weekdayCounts": [
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0
+    ],
+    "hourCounts": [
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     1,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0,
+     0
+    ],
+    "formatCounts": {
+     "image": 1,
+     "carousel": 0,
+     "video": 0,
+     "reel": 0,
+     "story": 0,
+     "text": 0,
+     "link": 0,
+     "other": 0
+    },
+    "metrics": {
+     "post_count": 1,
+     "posting_frequency": 7.0,
+     "active_weeks_ratio": 100.0,
+     "longest_gap_days": 0,
+     "days_since_last_post": 0,
+     "interval_variation": {
+      "reason": "insufficient_posts"
+     },
+     "format_diversity": 0.0,
+     "interactions_total": 4,
+     "mean_interactions_per_post": 4.0,
+     "mean_engagement_rate_reach_per_post": 40.0
+    },
+    "interactionsByFormat": {
+     "image": 4.0
+    }
+   }
+  }
+ ],
+ "errors": [
+  {
+   "id": "duplicate-id",
+   "posts": [
+    {
+     "id": "p1",
+     "publishedAtMs": 1793606400000,
+     "format": "image",
+     "metrics": {
+      "reactions": 10,
+      "comments": 2,
+      "shares": 1,
+      "saves": 0,
+      "reach": 100
+     }
+    },
+    {
+     "id": "p1",
+     "publishedAtMs": 1793606400000,
+     "format": "image",
+     "metrics": {
+      "reactions": 10,
+      "comments": 2,
+      "shares": 1,
+      "saves": 0,
+      "reach": 100
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    }
+   }
+  },
+  {
+   "id": "negative-metric",
+   "posts": [
+    {
+     "id": "n",
+     "publishedAtMs": 1793606400000,
+     "format": "image",
+     "metrics": {
+      "reactions": -1,
+      "comments": 0,
+      "shares": 0,
+      "saves": 0,
+      "reach": 1
+     }
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    }
+   }
+  },
+  {
+   "id": "bad-date",
+   "posts": [],
+   "options": {
+    "period": {
+     "start": "2026-02-30",
+     "end": "2026-03-01"
+    }
+   }
+  },
+  {
+   "id": "end-before-start",
+   "posts": [],
+   "options": {
+    "period": {
+     "start": "2026-11-02",
+     "end": "2026-11-01"
+    }
+   }
+  },
+  {
+   "id": "offset-out-of-range",
+   "posts": [],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "utcOffsetMinutes": 900
+   }
+  },
+  {
+   "id": "unknown-format",
+   "posts": [
+    {
+     "id": "u",
+     "publishedAtMs": 0,
+     "format": "gif"
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    }
+   }
+  },
+  {
+   "id": "fractional-timestamp",
+   "posts": [
+    {
+     "id": "f",
+     "publishedAtMs": 1.5,
+     "format": "image"
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    }
+   }
+  },
+  {
+   "id": "empty-components",
+   "posts": [],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "interactionComponents": []
+   }
+  },
+  {
+   "id": "unknown-component",
+   "posts": [],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "interactionComponents": [
+     "likes"
+    ]
+   }
+  },
+  {
+   "id": "empty-id",
+   "posts": [
+    {
+     "id": "",
+     "publishedAtMs": 0,
+     "format": "image"
+    }
+   ],
+   "options": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    }
+   }
+  }
+ ],
+ "account": [
+  {
+   "id": "nominal",
+   "input": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "followersStart": 1000,
+    "followersEnd": 1100,
+    "reach": 5000,
+    "interactions": 250
+   },
+   "expected": {
+    "engagement_rate_reach": 5.0,
+    "engagement_rate_followers": 22.727272727272727,
+    "audience_growth": 10.0
+   }
+  },
+  {
+   "id": "decline",
+   "input": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "followersStart": 1200,
+    "followersEnd": 1080,
+    "reach": 0,
+    "interactions": 40
+   },
+   "expected": {
+    "engagement_rate_reach": {
+     "reason": "zero_denominator"
+    },
+    "engagement_rate_followers": 3.7037037037037033,
+    "audience_growth": -10.0
+   }
+  },
+  {
+   "id": "zero-start",
+   "input": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "followersStart": 0,
+    "followersEnd": 35,
+    "interactions": 12
+   },
+   "expected": {
+    "engagement_rate_reach": {
+     "reason": "missing_value"
+    },
+    "engagement_rate_followers": 34.285714285714285,
+    "audience_growth": {
+     "reason": "zero_denominator"
+    }
+   }
+  },
+  {
+   "id": "all-missing",
+   "input": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    }
+   },
+   "expected": {
+    "engagement_rate_reach": {
+     "reason": "missing_value"
+    },
+    "engagement_rate_followers": {
+     "reason": "missing_value"
+    },
+    "audience_growth": {
+     "reason": "missing_value"
+    }
+   }
+  }
+ ],
+ "growth": [
+  {
+   "id": "nominal",
+   "current": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "value": 120
+   },
+   "previous": {
+    "period": {
+     "start": "2026-10-01",
+     "end": "2026-10-31"
+    },
+    "value": 100
+   },
+   "expected": 20.0
+  },
+  {
+   "id": "decline",
+   "current": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "value": 45
+   },
+   "previous": {
+    "period": {
+     "start": "2026-10-01",
+     "end": "2026-10-31"
+    },
+    "value": 60
+   },
+   "expected": -25.0
+  },
+  {
+   "id": "limit-ok",
+   "current": {
+    "period": {
+     "start": "2026-01-01",
+     "end": "2026-01-31"
+    },
+    "value": 10
+   },
+   "previous": {
+    "period": {
+     "start": "2026-02-01",
+     "end": "2026-02-28"
+    },
+    "value": 8
+   },
+   "expected": 25.0
+  },
+  {
+   "id": "too-different",
+   "current": {
+    "period": {
+     "start": "2026-01-01",
+     "end": "2026-01-31"
+    },
+    "value": 10
+   },
+   "previous": {
+    "period": {
+     "start": "2026-02-01",
+     "end": "2026-02-27"
+    },
+    "value": 8
+   },
+   "expected": {
+    "reason": "non_comparable_period"
+   }
+  },
+  {
+   "id": "custom-tolerance",
+   "current": {
+    "period": {
+     "start": "2026-01-01",
+     "end": "2026-01-31"
+    },
+    "value": 10
+   },
+   "previous": {
+    "period": {
+     "start": "2026-02-01",
+     "end": "2026-02-27"
+    },
+    "value": 8
+   },
+   "expected": 25.0,
+   "durationTolerance": 0.2
+  },
+  {
+   "id": "previous-zero",
+   "current": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "value": 5
+   },
+   "previous": {
+    "period": {
+     "start": "2026-10-01",
+     "end": "2026-10-31"
+    },
+    "value": 0
+   },
+   "expected": {
+    "reason": "zero_denominator"
+   }
+  },
+  {
+   "id": "current-missing",
+   "current": {
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "value": null
+   },
+   "previous": {
+    "period": {
+     "start": "2026-10-01",
+     "end": "2026-10-31"
+    },
+    "value": 3
+   },
+   "expected": {
+    "reason": "missing_value"
+   }
+  }
+ ],
+ "dates": [
+  {
+   "date": "1970-01-01",
+   "day": 0,
+   "weekday": 3
+  },
+  {
+   "date": "1970-01-05",
+   "day": 4,
+   "weekday": 0
+  },
+  {
+   "date": "1999-12-31",
+   "day": 10956,
+   "weekday": 4
+  },
+  {
+   "date": "2000-02-29",
+   "day": 11016,
+   "weekday": 1
+  },
+  {
+   "date": "2000-03-01",
+   "day": 11017,
+   "weekday": 2
+  },
+  {
+   "date": "2024-02-29",
+   "day": 19782,
+   "weekday": 3
+  },
+  {
+   "date": "2026-12-01",
+   "day": 20788,
+   "weekday": 1
+  },
+  {
+   "date": "2100-03-01",
+   "day": 47541,
+   "weekday": 0
+  },
+  {
+   "date": "9999-12-31",
+   "day": 2932896,
+   "weekday": 4
+  }
+ ],
+ "timestamps": [
+  {
+   "ms": 1796083200000,
+   "utcOffsetMinutes": 0,
+   "day": 20788,
+   "hour": 0
+  },
+  {
+   "ms": 1796083200000,
+   "utcOffsetMinutes": -1,
+   "day": 20787,
+   "hour": 23
+  },
+  {
+   "ms": 1796083140000,
+   "utcOffsetMinutes": 1,
+   "day": 20788,
+   "hour": 0
+  },
+  {
+   "ms": 1796103000000,
+   "utcOffsetMinutes": -330,
+   "day": 20788,
+   "hour": 0
+  },
+  {
+   "ms": 0,
+   "utcOffsetMinutes": 0,
+   "day": 0,
+   "hour": 0
+  },
+  {
+   "ms": 0,
+   "utcOffsetMinutes": -720,
+   "day": -1,
+   "hour": 12
+  }
+ ]
+}

@@ -8,7 +8,7 @@
   },
   "scripts": {
     "validate:frameworks": "node scripts/validate-frameworks.mjs",
-    "parity:generate": "pnpm --filter @strateo/score-engine parity:generate",
+    "parity:generate": "pnpm -r --if-present parity:generate",
     "test": "pnpm -r --if-present test",
     "lint": "pnpm -r --if-present lint",
     "typecheck": "pnpm -r --if-present typecheck",
