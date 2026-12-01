@@ -12,7 +12,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 4 | Architecture | ✅ | `apps/web`, `apps/android` (`com.strateo.app`, API 26+), `packages/score-engine/{ts,dart}` |
 | 5 | Workflows GitHub Actions | 🟡 | 6 workflows de CI + 3 déploiements manuels préparés (`database-deploy`, `web-deploy`, `android-release`) ; `release` et sauvegarde planifiée à venir |
 | 6 | Base de données | ✅ | Schéma V1, RLS, stockage, 106 tests pgTAP (ADR-0009) ; **projet distant en service** (`tyqkdufxzhvjuvlsfssc`, 7 migrations vérifiées par empreinte) |
-| 7 | Design System | 🟡 | Web et Android terminés (composants miroirs, galeries, contrastes mesurés, goldens) ; reconstruction SVG du logo à faire et à valider |
+| 7 | Design System | 🟡 | Web et Android terminés (composants miroirs, galeries, contrastes mesurés, goldens) ; **proposition SVG du symbole en attente de validation** (`design/branding/proposition-svg/`) |
 | 8 | Moteur Stratéo Core | 🟡 | `score-engine` TS + Dart terminé (parité bit à bit) ; autres moteurs à faire |
 | 9–15 | Modules, interfaces, motion, recette, APK, Web, versions | ⏳ | Voir PLAN.md |
 
@@ -47,7 +47,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | Clé de signature Android | Phase 13 | Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. |
 | Clé Gemini (facultatif) | Phase 8 | IA désactivée par défaut ; usage des données du niveau gratuit à accepter explicitement. |
 | Client OAuth Google (facultatif) | Phase 9 | Connexion Google. |
-| Validation du SVG du logo | Phase 7 | Icônes d'application, favicon, PDF. |
+| Validation du SVG du symbole (ou fichier source du graphiste) | Phase 7 | Proposition mesurée (SSIM 0,939) dans `design/branding/proposition-svg/` ; bloque icônes d'application, favicon, PDF. |
 | Licence du code | — | Dépôt public sans licence = tous droits réservés (ADR-0003). |
 | Protection de la branche `main` | — | Paramètre du dépôt à activer (PR + CI obligatoires). |
 
@@ -57,6 +57,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 |---|---|
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
+| 2026-12-01 | Phase 7 : proposition vectorielle mesurée du symbole (script reproductible), soumise à validation. |
 | 2026-12-01 | Phase 7 (Android) : composants miroirs, galerie, contraste mesuré sur le rendu, goldens ; textes d'aide et d'erreur en 14 px. |
 | 2026-12-01 | Phase 7 (Web) : Design System, rouge d'erreur accessible #D5283B pour les surfaces portant du texte (ADR-0004). |
 | 2026-12-01 | Projet distant : ancien COUPON PRO IA PROD réactivé, vérifié vide, 7 migrations appliquées et vérifiées ; contrôles de sécurité ; workflow `database-deploy` ; configuration publique `config/supabase.public.json`. |
