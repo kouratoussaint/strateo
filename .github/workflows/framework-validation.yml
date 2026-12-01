@@ -34,5 +34,7 @@ jobs:
         run: node scripts/generate-lexicon.mjs --check
       - name: Formats d'image générés à jour (Dart et TypeScript)
         run: node scripts/generate-visual-formats.mjs --check
+      - name: Règles et faits intégrés aux moteurs et à la migration (Dart, TypeScript, SQL)
+        run: node scripts/generate-rules.mjs --check
       - name: Migration du référentiel synchronisée
         run: node scripts/generate-framework-sql.mjs --check

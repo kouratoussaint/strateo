@@ -1,0 +1,716 @@
+{
+  "version": "1.0.0",
+  "description": "Catalogue des faits mesurés ou déclarés que peuvent utiliser les règles de recommandation. Un fait absent est N/D : la condition qui l’utilise est fausse.",
+  "facts": [
+    {
+      "key": "profile.name_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Nom commercial renseigné sur le profil",
+      "criteria": [
+        "PROFILE_001"
+      ]
+    },
+    {
+      "key": "profile.name_matches_brand",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Nom du profil identique au nom du kit de marque",
+      "criteria": [
+        "PROFILE_001",
+        "SEO_001"
+      ]
+    },
+    {
+      "key": "profile.photo_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Photo de profil présente",
+      "criteria": [
+        "PROFILE_002"
+      ]
+    },
+    {
+      "key": "profile.photo_matches_logo",
+      "type": "boolean",
+      "unit": "none",
+      "source": "manual",
+      "description": "Photo de profil = logo officiel (vérifié)",
+      "criteria": [
+        "PROFILE_002",
+        "VISUAL_008"
+      ]
+    },
+    {
+      "key": "profile.cover_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Image de couverture présente",
+      "criteria": [
+        "PROFILE_003"
+      ]
+    },
+    {
+      "key": "profile.cover_outdated",
+      "type": "boolean",
+      "unit": "none",
+      "source": "manual",
+      "description": "Couverture obsolète vérifiée (offre ou événement passé)",
+      "criteria": [
+        "PROFILE_003"
+      ]
+    },
+    {
+      "key": "profile.bio_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Biographie présente",
+      "criteria": [
+        "PROFILE_004"
+      ]
+    },
+    {
+      "key": "profile.bio_words",
+      "type": "number",
+      "unit": "count",
+      "source": "editorial",
+      "description": "Nombre de mots de la biographie",
+      "criteria": [
+        "PROFILE_004"
+      ]
+    },
+    {
+      "key": "profile.bio_has_cta",
+      "type": "boolean",
+      "unit": "none",
+      "source": "editorial",
+      "description": "Appel à l’action dans la biographie",
+      "criteria": [
+        "PROFILE_004",
+        "COMMERCE_001"
+      ]
+    },
+    {
+      "key": "profile.bio_keyword_coverage",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des mots-clés métier présents dans la biographie",
+      "criteria": [
+        "SEO_002"
+      ]
+    },
+    {
+      "key": "profile.category_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Catégorie d’activité renseignée",
+      "criteria": [
+        "PROFILE_005"
+      ]
+    },
+    {
+      "key": "profile.contact_channels",
+      "type": "number",
+      "unit": "count",
+      "source": "editorial",
+      "description": "Canaux de contact affichés (téléphone, e-mail, messagerie)",
+      "criteria": [
+        "PROFILE_006"
+      ]
+    },
+    {
+      "key": "profile.phone_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "editorial",
+      "description": "Numéro de téléphone ou WhatsApp affiché",
+      "criteria": [
+        "PROFILE_006"
+      ]
+    },
+    {
+      "key": "profile.location_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Adresse ou zone de service indiquée",
+      "criteria": [
+        "PROFILE_007",
+        "SEO_005"
+      ]
+    },
+    {
+      "key": "profile.hours_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "editorial",
+      "description": "Horaires d’ouverture indiqués",
+      "criteria": [
+        "PROFILE_008"
+      ]
+    },
+    {
+      "key": "profile.link_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "editorial",
+      "description": "Lien utile présent (site, catalogue, WhatsApp)",
+      "criteria": [
+        "PROFILE_009"
+      ]
+    },
+    {
+      "key": "profile.link_broken",
+      "type": "boolean",
+      "unit": "none",
+      "source": "manual",
+      "description": "Lien du profil vérifié comme cassé",
+      "criteria": [
+        "PROFILE_009",
+        "SEO_009"
+      ]
+    },
+    {
+      "key": "profile.inconsistencies",
+      "type": "number",
+      "unit": "count",
+      "source": "profile",
+      "description": "Informations contradictoires entre profils ou avec le kit de marque",
+      "criteria": [
+        "PROFILE_010"
+      ]
+    },
+    {
+      "key": "profile.username_consistent",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Identifiant (@) identique sur les réseaux de l’espace",
+      "criteria": [
+        "SEO_010"
+      ]
+    },
+    {
+      "key": "profile.services_described",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Section services ou produits renseignée",
+      "criteria": [
+        "SEO_006"
+      ]
+    },
+    {
+      "key": "visual.palette_defined",
+      "type": "boolean",
+      "unit": "none",
+      "source": "context",
+      "description": "Couleurs de marque définies dans le kit",
+      "criteria": [
+        "VISUAL_001"
+      ]
+    },
+    {
+      "key": "visual.fonts_defined",
+      "type": "boolean",
+      "unit": "none",
+      "source": "context",
+      "description": "Polices de marque définies dans le kit",
+      "criteria": [
+        "VISUAL_002"
+      ]
+    },
+    {
+      "key": "visual.brand_coverage",
+      "type": "number",
+      "unit": "percent",
+      "source": "visual",
+      "description": "Part moyenne des palettes proche des couleurs de marque (ΔE2000 ≤ 10)",
+      "criteria": [
+        "VISUAL_001",
+        "VISUAL_008"
+      ]
+    },
+    {
+      "key": "visual.below_size_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "visual",
+      "description": "Part des images sous la taille recommandée de leur format",
+      "criteria": [
+        "VISUAL_003"
+      ]
+    },
+    {
+      "key": "visual.clipped_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "visual",
+      "description": "Part des images dont plus de 20 % des pixels sont écrêtés (convention)",
+      "criteria": [
+        "VISUAL_003"
+      ]
+    },
+    {
+      "key": "visual.low_text_contrast_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "visual",
+      "description": "Part des zones de texte mesurées sous le contraste WCAG de 4,5:1",
+      "criteria": [
+        "VISUAL_007",
+        "VISUAL_005",
+        "VISUAL_010"
+      ]
+    },
+    {
+      "key": "visual.format_match_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "visual",
+      "description": "Part des images au format recommandé de la plateforme",
+      "criteria": [
+        "VISUAL_009"
+      ]
+    },
+    {
+      "key": "visual.logo_presence_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "manual",
+      "description": "Part des visuels de marque portant le logo",
+      "criteria": [
+        "VISUAL_008"
+      ]
+    },
+    {
+      "key": "visual.alt_text_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "profile",
+      "description": "Part des images avec texte alternatif",
+      "criteria": [
+        "VISUAL_010",
+        "SEO_008"
+      ]
+    },
+    {
+      "key": "content.dominant_format_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "analytics",
+      "description": "Part du format le plus utilisé",
+      "criteria": [
+        "CONTENT_006"
+      ]
+    },
+    {
+      "key": "content.duplicate_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes identiques à une légende précédente",
+      "criteria": [
+        "CONTENT_005"
+      ]
+    },
+    {
+      "key": "content.uppercase_heavy_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes écrites à plus de 50 % en capitales",
+      "criteria": [
+        "CONTENT_002"
+      ]
+    },
+    {
+      "key": "content.long_sentence_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes contenant une phrase de plus de 25 mots",
+      "criteria": [
+        "CONTENT_004"
+      ]
+    },
+    {
+      "key": "content.spelling_errors_per_100_words",
+      "type": "number",
+      "unit": "count",
+      "source": "manual",
+      "description": "Fautes relevées pour 100 mots (relecture)",
+      "criteria": [
+        "CONTENT_003"
+      ]
+    },
+    {
+      "key": "content.question_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes contenant une question",
+      "criteria": [
+        "ENGAGEMENT_008"
+      ]
+    },
+    {
+      "key": "content.personal_data_exposed",
+      "type": "boolean",
+      "unit": "none",
+      "source": "manual",
+      "description": "Données personnelles de clients visibles publiquement (vérifié)",
+      "criteria": [
+        "SERVICE_004"
+      ]
+    },
+    {
+      "key": "engagement.interactions_growth",
+      "type": "number",
+      "unit": "percent",
+      "source": "analytics",
+      "description": "Évolution des interactions sur période de durée comparable",
+      "criteria": [
+        "ENGAGEMENT_006"
+      ]
+    },
+    {
+      "key": "engagement.audience_growth",
+      "type": "number",
+      "unit": "percent",
+      "source": "analytics",
+      "description": "Évolution du nombre d’abonnés sur la période",
+      "criteria": [
+        "ENGAGEMENT_007"
+      ]
+    },
+    {
+      "key": "engagement.comment_reply_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "manual",
+      "description": "Part des commentaires ayant reçu une réponse de la marque",
+      "criteria": [
+        "ENGAGEMENT_003"
+      ]
+    },
+    {
+      "key": "engagement.best_format_ratio",
+      "type": "number",
+      "unit": "ratio",
+      "source": "analytics",
+      "description": "Interactions moyennes du meilleur format ÷ moyenne générale",
+      "criteria": [
+        "ENGAGEMENT_009"
+      ]
+    },
+    {
+      "key": "engagement.interactions_variation",
+      "type": "number",
+      "unit": "percent",
+      "source": "analytics",
+      "description": "Coefficient de variation des interactions par publication",
+      "criteria": [
+        "ENGAGEMENT_010"
+      ]
+    },
+    {
+      "key": "regularity.posting_frequency",
+      "type": "number",
+      "unit": "per_week",
+      "source": "analytics",
+      "description": "Publications par semaine (liste complète)",
+      "criteria": [
+        "REGULARITY_001"
+      ]
+    },
+    {
+      "key": "regularity.frequency_vs_objective",
+      "type": "number",
+      "unit": "percent",
+      "source": "analytics",
+      "description": "Fréquence réelle ÷ fréquence déclarée dans les objectifs × 100",
+      "criteria": [
+        "REGULARITY_001"
+      ]
+    },
+    {
+      "key": "regularity.planned_published_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "manual",
+      "description": "Part des publications planifiées effectivement publiées",
+      "criteria": [
+        "REGULARITY_002"
+      ]
+    },
+    {
+      "key": "regularity.calendar_defined",
+      "type": "boolean",
+      "unit": "none",
+      "source": "context",
+      "description": "Calendrier éditorial défini",
+      "criteria": [
+        "REGULARITY_002"
+      ]
+    },
+    {
+      "key": "regularity.weekday_concentration",
+      "type": "number",
+      "unit": "percent",
+      "source": "analytics",
+      "description": "Part des publications le jour le plus utilisé",
+      "criteria": [
+        "REGULARITY_003"
+      ]
+    },
+    {
+      "key": "regularity.active_weeks_ratio",
+      "type": "number",
+      "unit": "percent",
+      "source": "analytics",
+      "description": "Part des blocs de 7 jours avec au moins une publication",
+      "criteria": [
+        "REGULARITY_004"
+      ]
+    },
+    {
+      "key": "regularity.days_since_last_post",
+      "type": "number",
+      "unit": "days",
+      "source": "analytics",
+      "description": "Jours depuis la dernière publication",
+      "criteria": [
+        "REGULARITY_005",
+        "REGULARITY_006"
+      ]
+    },
+    {
+      "key": "regularity.longest_gap_days",
+      "type": "number",
+      "unit": "days",
+      "source": "analytics",
+      "description": "Plus long silence de la période (jours)",
+      "criteria": [
+        "REGULARITY_006"
+      ]
+    },
+    {
+      "key": "regularity.objectives_defined",
+      "type": "boolean",
+      "unit": "none",
+      "source": "context",
+      "description": "Objectifs éditoriaux définis pour l’espace",
+      "criteria": [
+        "REGULARITY_010"
+      ]
+    },
+    {
+      "key": "commerce.cta_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes avec appel à l’action",
+      "criteria": [
+        "COMMERCE_001"
+      ]
+    },
+    {
+      "key": "commerce.catalog_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Catalogue, menu ou boutique présent",
+      "criteria": [
+        "COMMERCE_002"
+      ]
+    },
+    {
+      "key": "commerce.price_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes indiquant un prix",
+      "criteria": [
+        "COMMERCE_004"
+      ]
+    },
+    {
+      "key": "commerce.payment_info_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "editorial",
+      "description": "Moyens de paiement indiqués (profil ou publications)",
+      "criteria": [
+        "COMMERCE_004"
+      ]
+    },
+    {
+      "key": "commerce.contact_in_posts_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes rappelant un moyen de contact",
+      "criteria": [
+        "COMMERCE_005"
+      ]
+    },
+    {
+      "key": "commerce.conversion_path_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Chemin d’achat direct (bouton, lien WhatsApp, formulaire)",
+      "criteria": [
+        "COMMERCE_006"
+      ]
+    },
+    {
+      "key": "commerce.trust_signal_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes avec un signal de confiance (garantie, avis, références)",
+      "criteria": [
+        "COMMERCE_008"
+      ]
+    },
+    {
+      "key": "commerce.promotion_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes annonçant une promotion",
+      "criteria": [
+        "COMMERCE_009"
+      ]
+    },
+    {
+      "key": "seo.post_keyword_coverage",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des mots-clés métier présents dans les légendes",
+      "criteria": [
+        "SEO_003"
+      ]
+    },
+    {
+      "key": "seo.hashtag_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes avec au moins un hashtag",
+      "criteria": [
+        "SEO_004"
+      ]
+    },
+    {
+      "key": "seo.mean_hashtags",
+      "type": "number",
+      "unit": "count",
+      "source": "editorial",
+      "description": "Hashtags par légende (moyenne)",
+      "criteria": [
+        "SEO_004"
+      ]
+    },
+    {
+      "key": "seo.location_mention_share",
+      "type": "number",
+      "unit": "percent",
+      "source": "editorial",
+      "description": "Part des légendes mentionnant un lieu",
+      "criteria": [
+        "SEO_005"
+      ]
+    },
+    {
+      "key": "service.channels",
+      "type": "number",
+      "unit": "count",
+      "source": "profile",
+      "description": "Canaux de service client suivis",
+      "criteria": [
+        "SERVICE_001"
+      ]
+    },
+    {
+      "key": "service.response_rate",
+      "type": "number",
+      "unit": "percent",
+      "source": "manual",
+      "description": "Taux de réponse aux messages indiqué par la plateforme",
+      "criteria": [
+        "SERVICE_002"
+      ]
+    },
+    {
+      "key": "service.response_time_hours",
+      "type": "number",
+      "unit": "hours",
+      "source": "manual",
+      "description": "Délai de réponse moyen indiqué par la plateforme (heures)",
+      "criteria": [
+        "SERVICE_003"
+      ]
+    },
+    {
+      "key": "service.reviews_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "Avis clients visibles",
+      "criteria": [
+        "SERVICE_005"
+      ]
+    },
+    {
+      "key": "service.unanswered_complaints",
+      "type": "number",
+      "unit": "count",
+      "source": "manual",
+      "description": "Réclamations publiques sans réponse",
+      "criteria": [
+        "SERVICE_006"
+      ]
+    },
+    {
+      "key": "service.faq_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "profile",
+      "description": "FAQ ou réponses aux questions fréquentes publiées",
+      "criteria": [
+        "SERVICE_007"
+      ]
+    },
+    {
+      "key": "service.follow_up_process",
+      "type": "boolean",
+      "unit": "none",
+      "source": "context",
+      "description": "Suivi client après achat ou prestation en place",
+      "criteria": [
+        "SERVICE_009"
+      ]
+    },
+    {
+      "key": "service.auto_reply_present",
+      "type": "boolean",
+      "unit": "none",
+      "source": "manual",
+      "description": "Réponses automatiques de messagerie configurées",
+      "criteria": [
+        "SERVICE_010"
+      ]
+    }
+  ]
+}

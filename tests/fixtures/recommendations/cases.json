@@ -1,0 +1,52 @@
+{
+  "description": "Scénarios établis à la main : priorités calculées par 0,4 impact + 0,3 urgence + 0,2 facilité + 0,1 accessibilité financière.",
+  "cases": [
+    {
+      "id": "boutique-mode-instagram",
+      "input": {
+        "platform": "Instagram",
+        "sector": "mode",
+        "criteria": {
+          "PROFILE_004": { "status": "evaluated", "score": 25, "evidenceIds": ["capture-profil"] },
+          "SERVICE_002": { "status": "unavailable", "score": null }
+        },
+        "facts": {
+          "profile.bio_present": { "value": true, "evidenceIds": ["capture-profil"] },
+          "profile.bio_words": { "value": 6, "evidenceIds": ["capture-profil"] },
+          "commerce.cta_share": { "value": 0, "evidenceIds": ["export-csv"] },
+          "service.unanswered_complaints": { "value": 2, "evidenceIds": ["capture-commentaires"] }
+        }
+      },
+      "expected": {
+        "ruleIds": ["REC_148", "REC_012", "REC_026", "REC_027", "REC_164"],
+        "levels": ["very_high", "high", "high", "medium", "medium"],
+        "suppressed": []
+      }
+    },
+    {
+      "id": "preuve-manquante",
+      "input": {
+        "platform": null,
+        "sector": null,
+        "criteria": {},
+        "facts": { "profile.contact_channels": { "value": 0, "evidenceIds": [] } }
+      },
+      "expected": { "ruleIds": [], "levels": [], "suppressed": ["REC_002"] }
+    },
+    {
+      "id": "baisse-et-compte-inactif-tiktok",
+      "input": {
+        "platform": "TikTok",
+        "sector": "createur",
+        "criteria": {},
+        "facts": {
+          "engagement.interactions_growth": { "value": -45, "evidenceIds": ["export-1", "export-2"] },
+          "regularity.days_since_last_post": { "value": 120, "evidenceIds": ["export-2"] },
+          "service.response_rate": { "value": 10, "evidenceIds": ["capture"] },
+          "profile.hours_present": { "value": false, "evidenceIds": ["capture"] }
+        }
+      },
+      "expected": { "ruleIds": ["REC_098", "REC_079"], "levels": ["very_high", "high"], "suppressed": [] }
+    }
+  ]
+}
