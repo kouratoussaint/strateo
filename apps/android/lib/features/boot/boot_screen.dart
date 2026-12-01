@@ -2,6 +2,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/app.dart';
 import '../../design/tokens.g.dart';
+import '../design_system/design_system_screen.dart';
 
 /// Écran d'amorçage de la phase d'initialisation. Aucune donnée, statistique ni
 /// fonctionnalité n'est simulée : les modules arrivent selon PLAN.md.
@@ -86,6 +87,16 @@ class _BootScreenState extends State<BootScreen> with SingleTickerProviderStateM
                               ],
                               selected: {mode},
                               onSelectionChanged: (s) => widget.themeController.value = s.first,
+                            ),
+                          ),
+                          const SizedBox(height: 16),
+                          Align(
+                            alignment: Alignment.centerLeft,
+                            child: TextButton(
+                              onPressed: () =>
+                                  Navigator.of(context)
+                                      .push(MaterialPageRoute<void>(builder: (_) => const DesignSystemScreen())),
+                              child: const Text('Voir le Design System'),
                             ),
                           ),
                         ],

@@ -122,7 +122,19 @@ abstract final class StTheme {
           borderRadius: BorderRadius.circular(StRadius.button),
           borderSide: BorderSide(color: inputBorder),
         ),
-        errorStyle: TextStyle(color: errorText),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(StRadius.button),
+          borderSide: BorderSide(color: inputBorder),
+        ),
+        errorBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(StRadius.button),
+          borderSide: BorderSide(color: errorText),
+        ),
+        // Aide et erreur en taille secondaire (14) avec les couleurs de texte accessibles.
+        labelStyle: _style(StType.bodySize, StType.bodyHeight, StType.bodyWeight, secondaryText),
+        hintStyle: _style(StType.bodySize, StType.bodyHeight, StType.bodyWeight, secondaryText),
+        helperStyle: _style(StType.secondarySize, StType.secondaryHeight, StType.secondaryWeight, secondaryText),
+        errorStyle: _style(StType.secondarySize, StType.secondaryHeight, StType.secondaryWeight, errorText),
       ),
       pageTransitionsTheme: const PageTransitionsTheme(
         builders: {TargetPlatform.android: FadeForwardsPageTransitionsBuilder()},
