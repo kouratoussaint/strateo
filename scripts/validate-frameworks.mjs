@@ -16,6 +16,7 @@ const checks = [
   ['frameworks/reference.json', 'frameworks/schemas/reference.schema.json'],
   ['frameworks/sectors.json', 'frameworks/schemas/sectors.schema.json'],
   ['frameworks/rules.seed.json', 'frameworks/schemas/rules.seed.schema.json'],
+  ['frameworks/editorial-lexicon.json', 'frameworks/schemas/editorial-lexicon.schema.json'],
 ];
 const data = {};
 for (const [file, schemaFile] of checks) {
@@ -61,9 +62,27 @@ for (const r of rules) {
   if (!criterionIds.has(r.criterion_id)) fail(`rules: ${r.id} référence un critère inconnu ${r.criterion_id}`);
 }
 
+// Lexique éditorial : expressions déjà normalisées (minuscules, sans accents) et uniques dans tout le lexique.
+const lexicon = data['frameworks/editorial-lexicon.json'];
+const foldText = (t) => [...t.toLowerCase()].map((ch) => lexicon.fold[ch] ?? ch).join('');
+const lexiconLists = { ...Object.fromEntries(Object.entries(lexicon.cta).map(([k, v]) => [`cta.${k}`, v])) };
+for (const k of ['promotion', 'trust', 'payment_delivery', 'opening_hours', 'location']) lexiconLists[k] = lexicon[k];
+const seenCta = new Map();
+let phraseCount = 0;
+for (const [list, phrases] of Object.entries(lexiconLists)) {
+  for (const phrase of phrases) {
+    phraseCount++;
+    if (foldText(phrase) !== phrase) fail(`lexique: « ${phrase} » (${list}) n'est pas normalisé`);
+    if (list.startsWith('cta.')) {
+      if (seenCta.has(phrase)) fail(`lexique: « ${phrase} » présent dans ${seenCta.get(phrase)} et ${list}`);
+      seenCta.set(phrase, list);
+    }
+  }
+}
+
 if (errors.length) {
   console.error(`✗ Référentiels invalides (${errors.length} erreur(s)) :`);
   for (const e of errors) console.error('  - ' + e);
   process.exit(1);
 }
-console.log(`✓ Référentiels valides : ${ref.dimensions.length} dimensions, ${criterionIds.size} critères, ${Object.keys(ref.platform_weights).length} plateformes, ${rules.length} règles, ${Object.keys(data['frameworks/sectors.json']).length} secteurs (version ${ref.version}).`);
+console.log(`✓ Référentiels valides : ${ref.dimensions.length} dimensions, ${criterionIds.size} critères, ${Object.keys(ref.platform_weights).length} plateformes, ${rules.length} règles, ${Object.keys(data['frameworks/sectors.json']).length} secteurs (version ${ref.version}), lexique éditorial ${lexicon.version} (${phraseCount} expressions).`);

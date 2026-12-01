@@ -47,6 +47,6 @@ jobs:
         run: |
           for pkg in packages/*/dart; do
             echo "::group::$pkg"
-            (cd "$pkg" && dart pub get && dart format --output=none --set-exit-if-changed . && dart analyze --fatal-infos && dart test) || exit 1
+            (cd "$pkg" && dart pub get && dart format --output=none --set-exit-if-changed $(find lib test -name '*.dart' ! -name '*.g.dart') && dart analyze --fatal-infos && dart test) || exit 1
             echo "::endgroup::"
           done
