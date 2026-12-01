@@ -32,6 +32,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
   - TypeScript : 184 tests dont **chaque règle testée** (déclenchée, non déclenchée, écartée sans preuve) et 3 scénarios établis à la main. Dart : 15 tests dont parité sur 353 cas. pgTAP : 9 assertions (≥ 150 règles, contraintes).
 - **Identité** : symbole vectoriel validé ; icônes générées (`scripts/logo/generer_icones.py`) pour Android (classique, adaptative, monochrome, écran de lancement) et le Web (favicon SVG/PNG, Apple, PWA 192/512/masquable, manifeste) ; 4 tests Web (tailles, déclarations).
 - **Web** : React/Vite/TS + Tailwind 4 branché sur les tokens, composants du Design System (boutons, champs, cartes, badges, messages, états vide/erreur/chargement, jauge du Stratéo Score, progression d'audit), galerie `/#/design-system` ; 24 tests dont audit axe-core et contrastes ; build 279 Ko JS (88 Ko gzip).
+- **Laboratoire des moteurs** (`#/laboratoire`, ADR-0014) : outil interne pour essayer les moteurs sur ses propres données (texte, images, statistiques, score, recommandations), calculs dans le navigateur, absent des builds de production sauf `VITE_LABORATOIRE=1` ; faits repris des mesures seulement s'ils correspondent exactement au catalogue. 42 tests (lecture des saisies, faits établis à la main, parcours complets, axe-core).
 - **Android** : Flutter Material 3, thèmes issus des tokens, composants du Design System miroirs du Web (dont jauge du score et progression d'audit), galerie ; 23 tests : comportements, contraste du texte rendu en clair et sombre, cibles tactiles, goldens, réduction du mouvement.
 - **Base de données** (`supabase/`) : 7 migrations (41 tables, RLS partout, anonymes sans accès), clés composites anti-références croisées, pipeline d'audit à transitions contrôlées, résultats figés après la fin d'un audit, quotas IA atomiques, bucket privé par espace. 106 assertions pgTAP (isolation/IDOR, escalade de rôle, références croisées, N/D ≠ 0, stockage, quotas, suppression) ; tests de mutation : les failles introduites sont détectées.
 - **Sécurité** : aucun secret détecté (gitleaks), `pnpm audit` sans vulnérabilité, actions GitHub épinglées par SHA, permissions minimales.
@@ -40,7 +41,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 
 | Indicateur | Objectif | Mesure |
 |---|---|---|
-| Tests automatisés | 100 % verts | 676 tests verts (353 TS moteurs, 28 Web, 172 Dart moteurs, 23 Android, 115 pgTAP) |
+| Tests automatisés | 100 % verts | 733 tests verts (353 TS moteurs, 70 Web, 172 Dart moteurs, 23 Android, 115 pgTAP) |
 | Taille APK | < 50 Mo | Mesurée par `android-ci` (résumé du job) |
 | Démarrage, score, PDF | < 3 s, < 1 s, < 5 s | Non mesuré (phases 9–12) |
 
@@ -65,6 +66,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 |---|---|
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
+| 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0014) : texte, images, statistiques, score et recommandations sur ses propres données. |
 | 2026-12-01 | Phase 7 terminée : symbole vectoriel validé par le propriétaire ; icônes Android (adaptative, monochrome, lancement), favicon, icônes et manifeste PWA. |
 | 2026-12-01 | Phase 8 : 164 règles de recommandation structurées, catalogue de faits, moteur TS/Dart à parité, migration, ADR-0013. |
 | 2026-12-01 | Phase 8 : moteur visuel TS/Dart à parité, formats d'image sourcés, ADR-0012. |
