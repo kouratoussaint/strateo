@@ -1,0 +1,65 @@
+import type { ReactNode } from 'react';
+import { usePageTitle } from '../hooks/usePageTitle';
+
+function Section({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <section className="flex flex-col gap-2">
+      <h2 className="text-h3 font-semibold text-fg">{title}</h2>
+      <div className="flex flex-col gap-2 text-fg-muted">{children}</div>
+    </section>
+  );
+}
+
+/**
+ * Règles de confidentialité de la version de test : uniquement ce que l'application fait réellement.
+ * Une version validée juridiquement (obligations locales) est requise avant la bêta publique.
+ */
+export function PrivacyPage() {
+  usePageTitle('Confidentialité');
+  return (
+    <main id="contenu" tabIndex={-1} className="mx-auto flex max-w-3xl flex-col gap-6 p-(--st-screen-margin) py-10">
+      <a href="/" className="text-secondary text-primary-fg underline underline-offset-4">
+        ← Retour
+      </a>
+      <h1 className="text-h1 font-bold text-fg">Confidentialité et utilisation</h1>
+      <p className="text-secondary text-fg-muted">Version de test. Ce texte décrit le fonctionnement actuel de l’application.</p>
+      <Section title="Données de votre compte">
+        <p>
+          Adresse e-mail, nom affiché et préférences. Le mot de passe est géré par le service d’authentification et
+          n’est jamais stocké en clair.
+        </p>
+      </Section>
+      <Section title="Réseaux sociaux">
+        <p>
+          Stratéo ne vous demande jamais le mot de passe d’un réseau social. Les audits reposent sur les données que vous
+          saisissez ou importez, et sur l’adresse publique d’un profil.
+        </p>
+      </Section>
+      <Section title="Hébergement et isolation">
+        <p>
+          Les données sont enregistrées dans une base PostgreSQL hébergée par Supabase, dans l’Union européenne. Chaque
+          espace (entreprise, créateur, client ou prospect) est isolé : seules les personnes qui en sont membres peuvent
+          y accéder.
+        </p>
+      </Section>
+      <Section title="Intelligence artificielle">
+        <p>
+          L’analyse repose par défaut sur le moteur Stratéo Core, qui fonctionne sans service d’IA externe. Aucune donnée
+          n’est transmise à un fournisseur d’IA sans votre consentement explicite.
+        </p>
+      </Section>
+      <Section title="Stockage dans ce navigateur">
+        <p>
+          Votre session de connexion et votre préférence de thème sont conservées dans ce navigateur. La déconnexion
+          supprime la session de cet appareil.
+        </p>
+      </Section>
+      <Section title="Résultats et recommandations">
+        <p>
+          Le Stratéo Score et les recommandations sont calculés à partir des données disponibles, avec leurs preuves et
+          leurs limites. Ils ne garantissent ni ventes ni résultats.
+        </p>
+      </Section>
+    </main>
+  );
+}

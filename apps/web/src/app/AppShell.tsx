@@ -1,0 +1,69 @@
+import { CircleUserRound } from 'lucide-react';
+import { Link, NavLink, Outlet } from 'react-router';
+import { cn } from '../lib/cn';
+import { NAV_ITEMS } from './navigation';
+
+const navLinkClass = ({ isActive }: { isActive: boolean }) =>
+  cn(
+    'flex min-h-(--st-size-touch-min) items-center gap-3 rounded-button px-3 font-medium transition-colors duration-(--st-motion-tab) ease-out motion-reduce:transition-none',
+    isActive ? 'bg-primary text-on-primary' : 'text-fg hover:bg-background',
+  );
+
+/** Coque de l'application connectée : en-tête, barre latérale (grand écran) ou barre inférieure (mobile). */
+export function AppShell() {
+  return (
+    <div className="flex min-h-screen flex-col">
+      <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-surface px-(--st-screen-margin)">
+        <Link to="/" className="flex items-center gap-3 rounded-button" aria-label="Stratéo, accueil">
+          <img src="/brand/symbole.svg" alt="" width={28} height={33} className="h-8 w-auto" />
+          <span className="text-h3 font-semibold text-fg">Stratéo</span>
+        </Link>
+        <Link
+          to="/profil"
+          className="grid size-(--st-size-touch-min) place-items-center rounded-full text-fg hover:bg-background"
+          aria-label="Profil et paramètres"
+        >
+          <CircleUserRound aria-hidden className="size-7" />
+        </Link>
+      </header>
+      <div className="flex flex-1">
+        <nav aria-label="Navigation principale" className="hidden w-60 shrink-0 border-r border-border bg-surface p-3 lg:block">
+          <ul className="flex flex-col gap-1">
+            {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+              <li key={to}>
+                <NavLink to={to} end={end} className={navLinkClass}>
+                  <Icon aria-hidden className="size-5" />
+                  {label}
+                </NavLink>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <main id="contenu" tabIndex={-1} className="min-w-0 flex-1 px-(--st-screen-margin) pt-6 pb-28 lg:pb-10">
+          <Outlet />
+        </main>
+      </div>
+      <nav aria-label="Navigation principale mobile" className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface lg:hidden">
+        <ul className="flex justify-around">
+          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+            <li key={to} className="flex-1">
+              <NavLink
+                to={to}
+                end={end}
+                className={({ isActive }) =>
+                  cn(
+                    'flex min-h-16 flex-col items-center justify-center gap-1 text-secondary font-medium',
+                    isActive ? 'text-primary-fg' : 'text-fg-muted',
+                  )
+                }
+              >
+                <Icon aria-hidden className="size-6" />
+                {label}
+              </NavLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  );
+}

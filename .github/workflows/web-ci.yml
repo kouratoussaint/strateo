@@ -36,6 +36,13 @@ jobs:
             echo "::error::Le laboratoire des moteurs se trouve dans le build de production."
             exit 1
           fi
+      - name: Aucune clé secrète dans le build (ADR-0008)
+        run: |
+          # Seules l'URL du projet et la clé « publishable » sont autorisées côté client.
+          if grep -rEq --exclude='*.map' 'sb_secret_[A-Za-z0-9_-]{8,}' apps/web/dist; then
+            echo "::error::Une clé secrète Supabase se trouve dans le build Web."
+            exit 1
+          fi
       - name: Taille du build
         run: |
           echo "### Build Web" >> "$GITHUB_STEP_SUMMARY"

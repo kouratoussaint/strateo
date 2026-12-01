@@ -46,7 +46,7 @@ export function DesignSystemPage({ theme, onThemeChange }: { theme: ThemePrefere
   return (
     <main id="contenu" tabIndex={-1} className="mx-auto flex max-w-5xl flex-col gap-10 p-(--st-screen-margin) py-10">
       <header className="flex flex-col gap-3">
-        <a href="#/" className="text-secondary text-primary-fg underline underline-offset-4">
+        <a href="/" className="text-secondary text-primary-fg underline underline-offset-4">
           ← Retour
         </a>
         <h1 className="text-h1 font-bold">Design System Stratéo</h1>

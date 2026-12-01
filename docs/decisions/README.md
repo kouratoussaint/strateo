@@ -21,3 +21,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0014](ADR-0014-audit-core.md) | Audit Core : faits, notation par paliers, évaluations humaines, périmètres, pipeline | Acceptée (à calibrer) |
 | [0015](ADR-0015-laboratoire-moteurs.md) | Laboratoire des moteurs : outil Web interne, absent des builds de production | Acceptée |
 | [0016](ADR-0016-passerelle-ia.md) | Contrat strict de réponse IA, minimisation, consentement, quotas, cache, mode dégradé | Acceptée |
+| [0017](ADR-0017-authentification-web.md) | Authentification Web (PKCE, liens à usage unique, sans énumération), navigation et coque | Acceptée |
