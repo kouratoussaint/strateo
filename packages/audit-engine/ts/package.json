@@ -1,0 +1,38 @@
+{
+  "name": "@strateo/audit-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Audit en mode Core : faits mesurés, notation des critères, score, recommandations, pipeline ; parité avec strateo_audit_engine en Dart.",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "strateo-source": "./src/index.ts",
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist",
+    "src"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "parity:generate": "node --conditions=strateo-source --experimental-strip-types scripts/generate-parity.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  },
+  "dependencies": {
+    "@strateo/analytics-engine": "workspace:*",
+    "@strateo/editorial-engine": "workspace:*",
+    "@strateo/recommendation-engine": "workspace:*",
+    "@strateo/score-engine": "workspace:*"
+  }
+}

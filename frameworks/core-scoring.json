@@ -1,0 +1,1820 @@
+{
+ "version": "1.0.0",
+ "framework_version": "1.0.0-draft",
+ "description": "Notation des critères en mode Core (sans IA) : premier palier dont la condition est vraie, sur l’échelle 0/25/50/75/100 du kit. Seuils de base « convention » à calibrer (pilote). Critère sans palier satisfait : N/D, jamais 0. Les critères absents de ce fichier ne sont notés qu’avec une évaluation humaine ou l’IA. Périmètre par type d’audit : critères hors périmètre exclus du score (N/A).",
+ "scopes": {
+  "full": {
+   "dimensions": [
+    "profile",
+    "visual",
+    "content",
+    "engagement",
+    "regularity",
+    "commerce",
+    "seo",
+    "service"
+   ],
+   "criteria": []
+  },
+  "profile": {
+   "dimensions": [
+    "profile"
+   ],
+   "criteria": [
+    "SEO_001",
+    "SEO_002",
+    "SEO_005",
+    "SEO_006",
+    "SEO_009",
+    "SEO_010",
+    "SERVICE_001"
+   ]
+  },
+  "visual": {
+   "dimensions": [
+    "visual"
+   ],
+   "criteria": []
+  },
+  "text": {
+   "dimensions": [
+    "content"
+   ],
+   "criteria": [
+    "SEO_003",
+    "SEO_004",
+    "COMMERCE_001",
+    "COMMERCE_007",
+    "COMMERCE_009"
+   ]
+  },
+  "performance": {
+   "dimensions": [
+    "engagement",
+    "regularity"
+   ],
+   "criteria": []
+  },
+  "creative_ad": {
+   "dimensions": [
+    "visual",
+    "content"
+   ],
+   "criteria": [
+    "COMMERCE_001",
+    "COMMERCE_003",
+    "COMMERCE_006",
+    "COMMERCE_007"
+   ]
+  },
+  "prospect": {
+   "dimensions": [
+    "profile",
+    "visual",
+    "content",
+    "regularity",
+    "commerce",
+    "seo"
+   ],
+   "criteria": []
+  }
+ },
+ "specs": [
+  {
+   "criterion": "PROFILE_001",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.name_present",
+      "op": "is_false"
+     },
+     "score": 0
+    },
+    {
+     "when": {
+      "fact": "profile.name_matches_brand",
+      "op": "is_false"
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "profile.name_present",
+      "op": "is_true"
+     },
+     "score": 100
+    }
+   ],
+   "note": "Nom absent : 0 ; différent du kit de marque : 50 ; présent : 100."
+  },
+  {
+   "criterion": "PROFILE_002",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.photo_present",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : seule l’absence est notée sans vérification humaine."
+  },
+  {
+   "criterion": "PROFILE_003",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.cover_present",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ],
+   "not_applicable_platforms": [
+    "Instagram",
+    "TikTok"
+   ],
+   "note": "Hybride : seule l’absence est notée ; sans objet sur Instagram et TikTok."
+  },
+  {
+   "criterion": "PROFILE_004",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.bio_present",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Qualité de la biographie : IA ou relecture humaine."
+  },
+  {
+   "criterion": "PROFILE_005",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.category_present",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : seule l’absence est notée."
+  },
+  {
+   "criterion": "PROFILE_006",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.contact_channels",
+      "op": "gte",
+      "value": 2
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "profile.contact_channels",
+      "op": "eq",
+      "value": 1
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "profile.contact_channels",
+      "op": "eq",
+      "value": 0
+     },
+     "score": 0
+    }
+   ],
+   "note": "Deux canaux ou plus : 100 ; un : 50 ; aucun : 0."
+  },
+  {
+   "criterion": "PROFILE_007",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.location_present",
+      "op": "is_true"
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "profile.location_present",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ]
+  },
+  {
+   "criterion": "PROFILE_008",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.hours_present",
+      "op": "is_true"
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "profile.hours_present",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ]
+  },
+  {
+   "criterion": "PROFILE_009",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.link_broken",
+      "op": "is_true"
+     },
+     "score": 0
+    },
+    {
+     "when": {
+      "fact": "profile.link_present",
+      "op": "is_true"
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "profile.link_present",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Lien cassé ou absent : 0 ; lien présent : 100."
+  },
+  {
+   "criterion": "PROFILE_010",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.inconsistencies",
+      "op": "gt",
+      "value": 0
+     },
+     "score": 0
+    }
+   ],
+   "note": "Contradiction constatée : 0 ; cohérence fine : vérification humaine."
+  },
+  {
+   "criterion": "VISUAL_001",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "visual.palette_defined",
+        "op": "is_true"
+       },
+       {
+        "fact": "visual.brand_coverage",
+        "op": "gte",
+        "value": 75
+       }
+      ]
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "visual.palette_defined",
+        "op": "is_true"
+       },
+       {
+        "fact": "visual.brand_coverage",
+        "op": "gte",
+        "value": 50
+       }
+      ]
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "visual.palette_defined",
+        "op": "is_true"
+       },
+       {
+        "fact": "visual.brand_coverage",
+        "op": "gte",
+        "value": 25
+       }
+      ]
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "visual.palette_defined",
+        "op": "is_true"
+       },
+       {
+        "fact": "visual.brand_coverage",
+        "op": "gt",
+        "value": 0
+       }
+      ]
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "visual.palette_defined",
+        "op": "is_true"
+       },
+       {
+        "fact": "visual.brand_coverage",
+        "op": "present"
+       }
+      ]
+     },
+     "score": 0
+    }
+   ],
+   "note": "Part moyenne de palette proche des couleurs de marque (ΔE2000 ≤ 10) : ≥ 75 % : 100 ; ≥ 50 : 75 ; ≥ 25 : 50 ; > 0 : 25 ; 0 : 0."
+  },
+  {
+   "criterion": "VISUAL_003",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "visual.below_size_share",
+        "op": "eq",
+        "value": 0
+       },
+       {
+        "fact": "visual.clipped_share",
+        "op": "lte",
+        "value": 20
+       }
+      ]
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "visual.below_size_share",
+      "op": "lte",
+      "value": 25
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "visual.below_size_share",
+      "op": "lte",
+      "value": 50
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "visual.below_size_share",
+      "op": "lte",
+      "value": 75
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "visual.below_size_share",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Images à la taille recommandée et peu écrêtées : 100 ; sinon selon la part sous la taille recommandée."
+  },
+  {
+   "criterion": "VISUAL_007",
+   "basis": "standard",
+   "bands": [
+    {
+     "when": {
+      "fact": "visual.low_text_contrast_share",
+      "op": "eq",
+      "value": 0
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "visual.low_text_contrast_share",
+      "op": "lte",
+      "value": 25
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "visual.low_text_contrast_share",
+      "op": "lte",
+      "value": 50
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "visual.low_text_contrast_share",
+      "op": "lte",
+      "value": 75
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "visual.low_text_contrast_share",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Part des zones de texte sous 4,5:1 (WCAG) : 0 % : 100 ; ≤ 25 : 75 ; ≤ 50 : 50 ; ≤ 75 : 25 ; au-delà : 0."
+  },
+  {
+   "criterion": "VISUAL_009",
+   "basis": "platform_guideline",
+   "bands": [
+    {
+     "when": {
+      "fact": "visual.format_match_share",
+      "op": "gte",
+      "value": 90
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "visual.format_match_share",
+      "op": "gte",
+      "value": 75
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "visual.format_match_share",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "visual.format_match_share",
+      "op": "gte",
+      "value": 25
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "visual.format_match_share",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Part des images au format recommandé de la plateforme."
+  },
+  {
+   "criterion": "CONTENT_003",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "content.spelling_errors_per_100_words",
+      "op": "lte",
+      "value": 0.5
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "content.spelling_errors_per_100_words",
+      "op": "lte",
+      "value": 1
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "content.spelling_errors_per_100_words",
+      "op": "lte",
+      "value": 2
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "content.spelling_errors_per_100_words",
+      "op": "lte",
+      "value": 4
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "content.spelling_errors_per_100_words",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Relecture humaine : fautes pour 100 mots."
+  },
+  {
+   "criterion": "CONTENT_005",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "content.duplicate_share",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : légendes majoritairement répétées : 0 ; originalité : vérification humaine."
+  },
+  {
+   "criterion": "CONTENT_006",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "content.posts_analyzed",
+        "op": "gte",
+        "value": 5
+       },
+       {
+        "fact": "content.dominant_format_share",
+        "op": "lte",
+        "value": 50
+       }
+      ]
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "content.posts_analyzed",
+        "op": "gte",
+        "value": 5
+       },
+       {
+        "fact": "content.dominant_format_share",
+        "op": "lte",
+        "value": 65
+       }
+      ]
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "content.posts_analyzed",
+        "op": "gte",
+        "value": 5
+       },
+       {
+        "fact": "content.dominant_format_share",
+        "op": "lte",
+        "value": 80
+       }
+      ]
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "content.posts_analyzed",
+        "op": "gte",
+        "value": 5
+       },
+       {
+        "fact": "content.dominant_format_share",
+        "op": "lt",
+        "value": 100
+       }
+      ]
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "content.posts_analyzed",
+        "op": "gte",
+        "value": 5
+       },
+       {
+        "fact": "content.dominant_format_share",
+        "op": "present"
+       }
+      ]
+     },
+     "score": 0
+    }
+   ],
+   "note": "Au moins 5 publications ; part du format dominant ≤ 50 % : 100 … un seul format : 0."
+  },
+  {
+   "criterion": "ENGAGEMENT_001",
+   "basis": "objective",
+   "bands": [
+    {
+     "when": {
+      "fact": "engagement.rate_vs_objective",
+      "op": "gte",
+      "value": 100
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "engagement.rate_vs_objective",
+      "op": "gte",
+      "value": 75
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "engagement.rate_vs_objective",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "engagement.rate_vs_objective",
+      "op": "gte",
+      "value": 25
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "engagement.rate_vs_objective",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Taux mesuré rapporté à l’objectif déclaré ; sans objectif : N/D (aucun repère de marché inventé)."
+  },
+  {
+   "criterion": "ENGAGEMENT_006",
+   "basis": "trend",
+   "bands": [
+    {
+     "when": {
+      "fact": "engagement.interactions_growth",
+      "op": "gte",
+      "value": 10
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "engagement.interactions_growth",
+      "op": "gte",
+      "value": 0
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "engagement.interactions_growth",
+      "op": "gte",
+      "value": -10
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "engagement.interactions_growth",
+      "op": "gte",
+      "value": -30
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "engagement.interactions_growth",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Évolution sur période de durée comparable : ≥ +10 % : 100 ; ≥ 0 : 75 ; ≥ −10 : 50 ; ≥ −30 : 25 ; au-delà : 0."
+  },
+  {
+   "criterion": "ENGAGEMENT_007",
+   "basis": "trend",
+   "bands": [
+    {
+     "when": {
+      "fact": "engagement.audience_growth",
+      "op": "gte",
+      "value": 5
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "engagement.audience_growth",
+      "op": "gte",
+      "value": 1
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "engagement.audience_growth",
+      "op": "gte",
+      "value": 0
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "engagement.audience_growth",
+      "op": "gte",
+      "value": -5
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "engagement.audience_growth",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Évolution des abonnés : ≥ +5 % : 100 ; ≥ +1 : 75 ; ≥ 0 : 50 ; ≥ −5 : 25 ; au-delà : 0."
+  },
+  {
+   "criterion": "ENGAGEMENT_010",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "engagement.interactions_variation",
+      "op": "lte",
+      "value": 50
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "engagement.interactions_variation",
+      "op": "lte",
+      "value": 75
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "engagement.interactions_variation",
+      "op": "lte",
+      "value": 100
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "engagement.interactions_variation",
+      "op": "lte",
+      "value": 150
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "engagement.interactions_variation",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Coefficient de variation des interactions par publication."
+  },
+  {
+   "criterion": "REGULARITY_001",
+   "basis": "objective",
+   "bands": [
+    {
+     "when": {
+      "fact": "regularity.frequency_vs_objective",
+      "op": "gte",
+      "value": 100
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "regularity.frequency_vs_objective",
+      "op": "gte",
+      "value": 75
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "regularity.frequency_vs_objective",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "regularity.frequency_vs_objective",
+      "op": "gte",
+      "value": 25
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "regularity.frequency_vs_objective",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Fréquence rapportée à l’objectif déclaré ; sans objectif : N/D."
+  },
+  {
+   "criterion": "REGULARITY_002",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "regularity.calendar_defined",
+      "op": "is_false"
+     },
+     "score": 0
+    },
+    {
+     "when": {
+      "fact": "regularity.planned_published_share",
+      "op": "gte",
+      "value": 90
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "regularity.planned_published_share",
+      "op": "gte",
+      "value": 75
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "regularity.planned_published_share",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "regularity.planned_published_share",
+      "op": "gte",
+      "value": 25
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "regularity.planned_published_share",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Sans calendrier : 0 ; sinon part des publications planifiées effectivement publiées."
+  },
+  {
+   "criterion": "REGULARITY_003",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "content.posts_analyzed",
+        "op": "gte",
+        "value": 5
+       },
+       {
+        "fact": "regularity.weekday_concentration",
+        "op": "lte",
+        "value": 40
+       }
+      ]
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "content.posts_analyzed",
+        "op": "gte",
+        "value": 5
+       },
+       {
+        "fact": "regularity.weekday_concentration",
+        "op": "lte",
+        "value": 50
+       }
+      ]
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "content.posts_analyzed",
+        "op": "gte",
+        "value": 5
+       },
+       {
+        "fact": "regularity.weekday_concentration",
+        "op": "lte",
+        "value": 60
+       }
+      ]
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "content.posts_analyzed",
+        "op": "gte",
+        "value": 5
+       },
+       {
+        "fact": "regularity.weekday_concentration",
+        "op": "lte",
+        "value": 80
+       }
+      ]
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "content.posts_analyzed",
+        "op": "gte",
+        "value": 5
+       },
+       {
+        "fact": "regularity.weekday_concentration",
+        "op": "present"
+       }
+      ]
+     },
+     "score": 0
+    }
+   ],
+   "note": "Au moins 5 publications ; part du jour le plus utilisé."
+  },
+  {
+   "criterion": "REGULARITY_004",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "regularity.active_weeks_ratio",
+      "op": "gte",
+      "value": 90
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "regularity.active_weeks_ratio",
+      "op": "gte",
+      "value": 75
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "regularity.active_weeks_ratio",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "regularity.active_weeks_ratio",
+      "op": "gte",
+      "value": 25
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "regularity.active_weeks_ratio",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Part des semaines avec au moins une publication."
+  },
+  {
+   "criterion": "REGULARITY_005",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "regularity.days_since_last_post",
+      "op": "lte",
+      "value": 7
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "regularity.days_since_last_post",
+      "op": "lte",
+      "value": 14
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "regularity.days_since_last_post",
+      "op": "lte",
+      "value": 30
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "regularity.days_since_last_post",
+      "op": "lte",
+      "value": 60
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "regularity.days_since_last_post",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Jours depuis la dernière publication."
+  },
+  {
+   "criterion": "REGULARITY_006",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "regularity.longest_gap_days",
+      "op": "lte",
+      "value": 7
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "regularity.longest_gap_days",
+      "op": "lte",
+      "value": 14
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "regularity.longest_gap_days",
+      "op": "lte",
+      "value": 30
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "regularity.longest_gap_days",
+      "op": "lte",
+      "value": 60
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "regularity.longest_gap_days",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Plus long silence de la période."
+  },
+  {
+   "criterion": "REGULARITY_010",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "regularity.objectives_defined",
+      "op": "is_true"
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "regularity.objectives_defined",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ]
+  },
+  {
+   "criterion": "COMMERCE_001",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "commerce.cta_share",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "commerce.cta_share",
+      "op": "gte",
+      "value": 25
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "commerce.cta_share",
+      "op": "gt",
+      "value": 0
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "commerce.cta_share",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : 75 au plus sans vérification humaine ; aucun appel à l’action : 0."
+  },
+  {
+   "criterion": "COMMERCE_004",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "commerce.price_share",
+        "op": "gt",
+        "value": 0
+       },
+       {
+        "fact": "commerce.payment_info_present",
+        "op": "is_true"
+       }
+      ]
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "any": [
+       {
+        "fact": "commerce.price_share",
+        "op": "gt",
+        "value": 0
+       },
+       {
+        "fact": "commerce.payment_info_present",
+        "op": "is_true"
+       }
+      ]
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "commerce.price_share",
+        "op": "eq",
+        "value": 0
+       },
+       {
+        "fact": "commerce.payment_info_present",
+        "op": "is_false"
+       }
+      ]
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : prix et paiement indiqués : 75 ; l’un des deux : 50 ; aucun : 0."
+  },
+  {
+   "criterion": "COMMERCE_005",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "commerce.contact_in_posts_share",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "commerce.contact_in_posts_share",
+      "op": "gte",
+      "value": 30
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "commerce.contact_in_posts_share",
+      "op": "gte",
+      "value": 15
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "commerce.contact_in_posts_share",
+      "op": "gt",
+      "value": 0
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "commerce.contact_in_posts_share",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Part des légendes rappelant un moyen de contact."
+  },
+  {
+   "criterion": "COMMERCE_008",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "commerce.trust_signal_share",
+      "op": "eq",
+      "value": 0
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : aucune preuve de confiance : 0."
+  },
+  {
+   "criterion": "SEO_002",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.bio_keyword_coverage",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "profile.bio_keyword_coverage",
+      "op": "gte",
+      "value": 25
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "profile.bio_keyword_coverage",
+      "op": "gt",
+      "value": 0
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "profile.bio_keyword_coverage",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : 75 au plus sans vérification humaine."
+  },
+  {
+   "criterion": "SEO_003",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "seo.post_keyword_coverage",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "seo.post_keyword_coverage",
+      "op": "gte",
+      "value": 25
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "seo.post_keyword_coverage",
+      "op": "gt",
+      "value": 0
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "seo.post_keyword_coverage",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : 75 au plus sans vérification humaine."
+  },
+  {
+   "criterion": "SEO_004",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "seo.hashtag_share",
+      "op": "eq",
+      "value": 0
+     },
+     "score": 0
+    },
+    {
+     "when": {
+      "fact": "seo.mean_hashtags",
+      "op": "gt",
+      "value": 15
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "seo.hashtag_share",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "seo.hashtag_share",
+      "op": "gt",
+      "value": 0
+     },
+     "score": 50
+    }
+   ],
+   "note": "Hybride : 75 au plus."
+  },
+  {
+   "criterion": "SEO_005",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.location_present",
+      "op": "is_false"
+     },
+     "score": 0
+    },
+    {
+     "when": {
+      "fact": "seo.location_mention_share",
+      "op": "gte",
+      "value": 30
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "seo.location_mention_share",
+      "op": "gte",
+      "value": 15
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "profile.location_present",
+      "op": "is_true"
+     },
+     "score": 50
+    }
+   ],
+   "note": "Localisation au profil et mentions de lieu dans les légendes."
+  },
+  {
+   "criterion": "SEO_008",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "visual.alt_text_share",
+      "op": "gte",
+      "value": 90
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "visual.alt_text_share",
+      "op": "gte",
+      "value": 75
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "visual.alt_text_share",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "visual.alt_text_share",
+      "op": "gte",
+      "value": 25
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "visual.alt_text_share",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ],
+   "not_applicable_platforms": [
+    "TikTok",
+    "YouTube"
+   ],
+   "note": "Part des images avec texte alternatif."
+  },
+  {
+   "criterion": "SEO_009",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.link_broken",
+      "op": "is_true"
+     },
+     "score": 0
+    },
+    {
+     "when": {
+      "fact": "profile.link_present",
+      "op": "is_true"
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "profile.link_present",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ]
+  },
+  {
+   "criterion": "SEO_010",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "profile.username_consistent",
+      "op": "is_true"
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "profile.username_consistent",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ]
+  },
+  {
+   "criterion": "SERVICE_001",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "service.channels",
+      "op": "gte",
+      "value": 2
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "service.channels",
+      "op": "eq",
+      "value": 1
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "service.channels",
+      "op": "eq",
+      "value": 0
+     },
+     "score": 0
+    }
+   ]
+  },
+  {
+   "criterion": "SERVICE_002",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "service.response_rate",
+      "op": "gte",
+      "value": 90
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "service.response_rate",
+      "op": "gte",
+      "value": 75
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "service.response_rate",
+      "op": "gte",
+      "value": 50
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "service.response_rate",
+      "op": "gte",
+      "value": 25
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "service.response_rate",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ]
+  },
+  {
+   "criterion": "SERVICE_003",
+   "basis": "convention",
+   "bands": [
+    {
+     "when": {
+      "fact": "service.response_time_hours",
+      "op": "lte",
+      "value": 1
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "fact": "service.response_time_hours",
+      "op": "lte",
+      "value": 4
+     },
+     "score": 75
+    },
+    {
+     "when": {
+      "fact": "service.response_time_hours",
+      "op": "lte",
+      "value": 24
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "fact": "service.response_time_hours",
+      "op": "lte",
+      "value": 72
+     },
+     "score": 25
+    },
+    {
+     "when": {
+      "fact": "service.response_time_hours",
+      "op": "present"
+     },
+     "score": 0
+    }
+   ]
+  },
+  {
+   "criterion": "SERVICE_005",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "service.reviews_present",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : aucun avis : 0."
+  },
+  {
+   "criterion": "SERVICE_006",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "service.unanswered_complaints",
+      "op": "gt",
+      "value": 0
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : réclamation publique sans réponse : 0."
+  },
+  {
+   "criterion": "SERVICE_009",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "fact": "service.follow_up_process",
+      "op": "is_false"
+     },
+     "score": 0
+    }
+   ],
+   "note": "Hybride : aucun suivi : 0."
+  },
+  {
+   "criterion": "SERVICE_010",
+   "basis": "observation",
+   "bands": [
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "service.auto_reply_present",
+        "op": "is_true"
+       },
+       {
+        "fact": "service.faq_present",
+        "op": "is_true"
+       }
+      ]
+     },
+     "score": 100
+    },
+    {
+     "when": {
+      "any": [
+       {
+        "fact": "service.auto_reply_present",
+        "op": "is_true"
+       },
+       {
+        "fact": "service.faq_present",
+        "op": "is_true"
+       }
+      ]
+     },
+     "score": 50
+    },
+    {
+     "when": {
+      "all": [
+       {
+        "fact": "service.auto_reply_present",
+        "op": "is_false"
+       },
+       {
+        "fact": "service.faq_present",
+        "op": "is_false"
+       }
+      ]
+     },
+     "score": 0
+    }
+   ]
+  }
+ ]
+}

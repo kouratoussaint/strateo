@@ -1,7 +1,9 @@
 export * from './types.ts';
 export {
   DEFAULT_RULES,
+  evaluateCondition,
   evaluateRules,
+  type ConditionOutcome,
   FACT_CATALOG,
   loadFacts,
   loadRules,

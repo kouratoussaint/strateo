@@ -153,6 +153,27 @@ _Outcome _evaluate(Condition c, _Context ctx) {
   }
 }
 
+class ConditionOutcome {
+  const ConditionOutcome(this.ok, this.reasons, this.evidenceIds);
+  final bool ok;
+  final List<Reason> reasons;
+
+  /// Preuves des feuilles satisfaites, sans doublon, dans l'ordre d'évaluation.
+  final List<String> evidenceIds;
+}
+
+/// Évalue une condition (même grammaire que les règles) sur des critères et des faits.
+ConditionOutcome evaluateCondition(
+  Condition condition, {
+  Map<String, CriterionState> criteria = const {},
+  Map<String, FactValue> facts = const {},
+  Map<String, String> labels = const {},
+  Map<String, FactDefinition>? catalog,
+}) {
+  final o = _evaluate(condition, _Context(criteria, facts, labels, catalog ?? factCatalog));
+  return ConditionOutcome(o.ok, o.reasons, <String>{...o.evidence}.toList());
+}
+
 void _checkInput(RecommendationInput input, Set<String> criterionIds, Map<String, FactDefinition> catalog) {
   for (final e in input.criteria.entries) {
     final s = e.value;
