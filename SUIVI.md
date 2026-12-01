@@ -13,7 +13,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 5 | Workflows GitHub Actions | 🟡 | 6 workflows de CI + 3 déploiements manuels préparés (`database-deploy`, `web-deploy`, `android-release`) ; `release` et sauvegarde planifiée à venir |
 | 6 | Base de données | ✅ | Schéma V1, RLS, stockage, 115 tests pgTAP (ADR-0009, ADR-0013) ; **projet distant en service** (`tyqkdufxzhvjuvlsfssc`) |
 | 7 | Design System | ✅ | Web et Android (composants miroirs, galeries, contrastes mesurés, goldens) ; **symbole vectoriel validé** (`design/branding/vectoriel/`), icônes Android adaptatives et thématiques, favicon, icônes PWA |
-| 8 | Moteur Stratéo Core | 🟡 | Six moteurs TS + Dart à parité : score, statistiques, éditorial, visuel, recommandations (164 règles), **audit Core** (faits, notation de 46 critères sans IA, périmètres, pipeline) ; **passerelle IA** prête et désactivée (contrat strict, consentement, quotas, cache) |
+| 8 | Moteur Stratéo Core | ✅ | Critères de fin atteints (parité Dart/TS, 164 règles testées, mode dégradé sans IA). Six moteurs TS + Dart à parité : score, statistiques, éditorial, visuel, recommandations (164 règles), **audit Core** (faits, notation de 46 critères sans IA, périmètres, pipeline) ; **passerelle IA** prête et désactivée (contrat strict, consentement, quotas, cache) |
 | 9–15 | Modules, interfaces, motion, recette, APK, Web, versions | ⏳ | Voir PLAN.md |
 
 ## Ce qui fonctionne et est testé
@@ -68,6 +68,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 |---|---|
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
+| 2026-12-01 | **Phase 8 terminée** : critères de fin du plan vérifiés en CI. |
 | 2026-12-01 | Phase 8 : passerelle IA (contrat strict, minimisation, consentement, quotas, cache, mode dégradé), Edge Function vérifiée sous Deno, ADR-0016. |
 | 2026-12-01 | Phase 8 : moteur d'audit Core TS/Dart (faits, notation sans IA, périmètres, pipeline), ADR-0014 ; secrets Supabase configurés par le propriétaire, déploiement des migrations par GitHub Actions opérationnel. |
 | 2026-12-01 | Phase 7 terminée : symbole vectoriel validé par le propriétaire ; icônes Android (adaptative, monochrome, lancement), favicon, icônes et manifeste PWA. |

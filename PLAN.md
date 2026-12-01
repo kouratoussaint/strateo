@@ -41,7 +41,7 @@ V2 : connecteurs officiels Facebook/Instagram/YouTube puis TikTok, benchmarks, p
 | Client OAuth Google (facultatif) | 9 | Connexion Google |
 | Compte Cloudflare + jeton API restreint à Pages | 14 | Déploiement Web |
 | Clé de signature Android (keystore) | 13 | APK de release |
-| Clé API Gemini (facultatif) + décision sur l'usage des données | 8 | IA générative ; désactivée par défaut |
-| Validation du SVG du logo | 7 | Interdiction de modifier le logo |
+| Clé API Gemini (facultatif) + décision sur l'usage des données | — | IA générative ; passerelle prête (ADR-0016), désactivée par défaut |
+| ~~Validation du SVG du logo~~ | 7 | Fait le 2026-12-01 (`design/branding/vectoriel/`) |
 | Licence du code | — | Dépôt public sans licence = tous droits réservés |
 | Disponibilité du nom/marque et de `com.strateo.app` | 15 | Avant publication |
