@@ -54,12 +54,21 @@ jobs:
         run: supabase migration list --remote --password "$SUPABASE_DB_PASSWORD"
       - name: Essai à blanc et contrôle des opérations destructrices
         run: |
-          supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD" | tee /tmp/dry-run.txt
+          set -o pipefail
+          # La CLI écrit la liste sur la sortie d'erreur : capturer les deux flux.
+          supabase db push --remote --dry-run --password "$SUPABASE_DB_PASSWORD" 2>&1 | tee /tmp/dry-run.txt
           pending=$(grep -oE '[0-9]{14}_[a-z0-9_]+\.sql' /tmp/dry-run.txt | sort -u || true)
           echo "Migrations en attente : ${pending:-aucune}"
+          if [ -z "$pending" ] && grep -q "Would push" /tmp/dry-run.txt; then
+            echo "::error::Liste des migrations en attente illisible : contrôle des opérations destructrices impossible."
+            exit 1
+          fi
+          for f in $pending; do
+            [ -f "supabase/migrations/$f" ] || { echo "::error::Migration $f absente du dépôt."; exit 1; }
+          done
           destructive=""
           for f in $pending; do
-            if grep -qiE '\b(drop[[:space:]]+(table|column|schema|function|type|policy)|truncate)\b' "supabase/migrations/$f"; then
+            if grep -qiE '\b(drop[[:space:]]+(table|column|schema|function|type|policy|view|materialized|index|trigger|constraint|extension)|truncate|delete[[:space:]]+from)\b' "supabase/migrations/$f"; then
               destructive="$destructive $f"
             fi
           done
