@@ -25,4 +25,4 @@ Développer en français. Android Flutter/Dart, Web React/Vite/TypeScript, backe
 - `for p in packages/*/dart; do (cd $p && dart test); done`
 - `cd apps/android && flutter analyze && flutter test`
 - `./scripts/db-test-local.sh` (migrations + pgTAP sans Docker ; la CI utilise `supabase start` + `supabase test db`)
-- `node scripts/generate-framework-sql.mjs` après toute modification de `frameworks/*.json` ; `node scripts/generate-lexicon.mjs` (lexique éditorial) et `node scripts/generate-visual-formats.mjs` (formats d'image) après modification de leur JSON
+- `node scripts/generate-framework-sql.mjs` après toute modification de `frameworks/*.json` ; `node scripts/generate-lexicon.mjs` (lexique éditorial), `node scripts/generate-visual-formats.mjs` (formats d'image) et `node scripts/generate-rules.mjs` (règles, faits, migration de données) après modification de leur JSON

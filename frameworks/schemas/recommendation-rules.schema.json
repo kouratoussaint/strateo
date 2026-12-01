@@ -1,0 +1,112 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://strateo.app/schemas/recommendation-rules.schema.json",
+  "title": "Règles de recommandation structurées",
+  "type": "object",
+  "required": ["version", "framework_version", "description", "rules"],
+  "additionalProperties": false,
+  "$defs": {
+    "score": { "type": "number", "minimum": 0, "maximum": 100 },
+    "condition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "required": ["criterion", "op", "value"],
+          "additionalProperties": false,
+          "properties": {
+            "criterion": { "type": "string", "pattern": "^[A-Z]+_\\d{3}$" },
+            "op": { "enum": ["lt", "lte", "gt", "gte", "eq", "neq"] },
+            "value": { "$ref": "#/$defs/score" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["criterion", "status"],
+          "additionalProperties": false,
+          "properties": {
+            "criterion": { "type": "string", "pattern": "^[A-Z]+_\\d{3}$" },
+            "status": { "enum": ["evaluated", "unavailable", "not_applicable"] }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["fact", "op"],
+          "additionalProperties": false,
+          "properties": {
+            "fact": { "type": "string", "pattern": "^[a-z]+\\.[a-z0-9_]+$" },
+            "op": { "enum": ["lt", "lte", "gt", "gte", "eq", "neq", "is_true", "is_false", "present", "absent"] },
+            "value": { "type": "number" }
+          }
+        },
+        {
+          "type": "object",
+          "required": ["all"],
+          "additionalProperties": false,
+          "properties": { "all": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/condition" } } }
+        },
+        {
+          "type": "object",
+          "required": ["any"],
+          "additionalProperties": false,
+          "properties": { "any": { "type": "array", "minItems": 2, "items": { "$ref": "#/$defs/condition" } } }
+        },
+        {
+          "type": "object",
+          "required": ["not"],
+          "additionalProperties": false,
+          "properties": { "not": { "$ref": "#/$defs/condition" } }
+        }
+      ]
+    },
+    "input": { "type": "integer", "minimum": 0, "maximum": 100 }
+  },
+  "properties": {
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+$" },
+    "framework_version": { "type": "string", "minLength": 1 },
+    "description": { "type": "string", "minLength": 1 },
+    "rules": {
+      "type": "array",
+      "minItems": 150,
+      "items": {
+        "type": "object",
+        "required": ["id", "criterion_id", "title", "action", "when", "basis", "requires_evidence", "priority", "effort", "cost_fcfa", "kpi"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^REC_\\d{3}$" },
+          "criterion_id": { "type": "string", "pattern": "^[A-Z]+_\\d{3}$" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 120 },
+          "action": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "when": { "$ref": "#/$defs/condition" },
+          "basis": {
+            "enum": ["observation", "criterion", "objective", "trend", "standard", "platform_guideline", "convention", "missing_data"]
+          },
+          "requires_evidence": { "type": "boolean" },
+          "priority": {
+            "type": "object",
+            "required": ["impact", "urgency", "ease", "affordability"],
+            "additionalProperties": false,
+            "properties": {
+              "impact": { "$ref": "#/$defs/input" },
+              "urgency": { "$ref": "#/$defs/input" },
+              "ease": { "$ref": "#/$defs/input" },
+              "affordability": { "$ref": "#/$defs/input" }
+            }
+          },
+          "effort": { "enum": ["low", "medium", "high"] },
+          "cost_fcfa": { "type": ["integer", "null"], "minimum": 0 },
+          "kpi": { "type": "string", "minLength": 1, "maxLength": 200 },
+          "platforms": {
+            "type": "array",
+            "minItems": 1,
+            "uniqueItems": true,
+            "items": { "enum": ["Facebook", "Instagram", "TikTok", "LinkedIn", "YouTube"] }
+          },
+          "sectors": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
+          "exclude_sectors": { "type": "array", "minItems": 1, "uniqueItems": true, "items": { "type": "string" } },
+          "override": { "enum": ["critical", "confidentiality"] },
+          "example": { "type": "string", "minLength": 1, "maxLength": 300 }
+        }
+      }
+    }
+  }
+}

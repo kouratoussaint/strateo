@@ -17,3 +17,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0010](ADR-0010-statistiques.md) | Moteur de statistiques : N/D motivé, échantillons, temps en arithmétique entière | Acceptée |
 | [0011](ADR-0011-moteur-editorial.md) | Moteur éditorial : signaux sans note, lexique unique généré, regex communes | Acceptée |
 | [0012](ADR-0012-moteur-visuel.md) | Moteur visuel : mesures sans jugement esthétique, arithmétique entière, formats sourcés | Acceptée |
+| [0013](ADR-0013-regles-recommandation.md) | Règles de recommandation structurées, faits typés, base affichée, preuve exigée | Acceptée (à calibrer) |

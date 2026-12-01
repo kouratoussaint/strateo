@@ -18,6 +18,8 @@ const checks = [
   ['frameworks/rules.seed.json', 'frameworks/schemas/rules.seed.schema.json'],
   ['frameworks/editorial-lexicon.json', 'frameworks/schemas/editorial-lexicon.schema.json'],
   ['frameworks/visual-formats.json', 'frameworks/schemas/visual-formats.schema.json'],
+  ['frameworks/fact-catalog.json', 'frameworks/schemas/fact-catalog.schema.json'],
+  ['frameworks/recommendation-rules.json', 'frameworks/schemas/recommendation-rules.schema.json'],
 ];
 const data = {};
 for (const [file, schemaFile] of checks) {
@@ -81,6 +83,49 @@ for (const [list, phrases] of Object.entries(lexiconLists)) {
   }
 }
 
+// Catalogue des faits et règles structurées.
+const facts = new Map(data['frameworks/fact-catalog.json'].facts.map((f) => [f.key, f]));
+if (facts.size !== data['frameworks/fact-catalog.json'].facts.length) fail('faits: clés en double');
+for (const f of facts.values()) for (const c of f.criteria) if (!criterionIds.has(c)) fail(`faits: ${f.key} référence un critère inconnu ${c}`);
+const sectorIds = new Set(Object.keys(data['frameworks/sectors.json']));
+const structured = data['frameworks/recommendation-rules.json'];
+if (structured.framework_version !== ref.version) fail(`règles: framework_version ${structured.framework_version} ≠ ${ref.version}`);
+const NUMERIC_OPS = new Set(['lt', 'lte', 'gt', 'gte', 'eq', 'neq']);
+function checkCondition(rule, c) {
+  if ('all' in c) return c.all.forEach((x) => checkCondition(rule, x));
+  if ('any' in c) return c.any.forEach((x) => checkCondition(rule, x));
+  if ('not' in c) return checkCondition(rule, c.not);
+  if ('criterion' in c) {
+    if (!criterionIds.has(c.criterion)) fail(`règles: ${rule.id} critère inconnu ${c.criterion}`);
+    return;
+  }
+  const f = facts.get(c.fact);
+  if (f === undefined) return fail(`règles: ${rule.id} fait inconnu ${c.fact}`);
+  const boolOp = c.op === 'is_true' || c.op === 'is_false';
+  if (NUMERIC_OPS.has(c.op) && (f.type !== 'number' || typeof c.value !== 'number')) fail(`règles: ${rule.id} ${c.fact} ${c.op} exige un fait numérique et une valeur`);
+  if (boolOp && f.type !== 'boolean') fail(`règles: ${rule.id} ${c.fact} ${c.op} exige un fait booléen`);
+  if (!NUMERIC_OPS.has(c.op) && 'value' in c) fail(`règles: ${rule.id} ${c.fact} ${c.op} n'accepte pas de valeur`);
+}
+const structuredIds = structured.rules.map((r) => r.id);
+structured.rules.forEach((r, i) => {
+  const expected = `REC_${String(i + 1).padStart(3, '0')}`;
+  if (r.id !== expected) fail(`règles: ${r.id} hors séquence (attendu ${expected})`);
+  if (!criterionIds.has(r.criterion_id)) fail(`règles: ${r.id} critère inconnu ${r.criterion_id}`);
+  checkCondition(r, r.when);
+  if (r.requires_evidence !== (r.basis !== 'missing_data')) fail(`règles: ${r.id} preuve exigée sauf pour les données manquantes`);
+  for (const s of [...(r.sectors ?? []), ...(r.exclude_sectors ?? [])]) if (!sectorIds.has(s)) fail(`règles: ${r.id} secteur inconnu ${s}`);
+  const expectedEffort = r.priority.ease >= 80 ? 'low' : r.priority.ease >= 55 ? 'medium' : 'high';
+  if (r.effort !== expectedEffort) fail(`règles: ${r.id} effort ${r.effort} incohérent avec la facilité ${r.priority.ease}`);
+  if ((r.cost_fcfa === 0) !== (r.priority.affordability === 100)) fail(`règles: ${r.id} coût nul ⇔ accessibilité financière 100`);
+});
+if (new Set(structuredIds).size !== structuredIds.length) fail('règles: identifiants en double');
+const covered = new Set(structured.rules.map((r) => r.criterion_id));
+for (const c of criterionIds) if (!covered.has(c)) fail(`règles: aucun conseil pour le critère ${c}`);
+for (const s of rules) {
+  const r = structured.rules.find((x) => x.id === s.id);
+  if (r === undefined || r.criterion_id !== s.criterion_id) fail(`règles: ${s.id} du kit absente ou sur un autre critère`);
+}
+
 const formats = data['frameworks/visual-formats.json'].formats;
 const formatIds = formats.map((f) => f.id);
 if (new Set(formatIds).size !== formatIds.length) fail('formats: identifiants en double');
@@ -90,4 +135,4 @@ if (errors.length) {
   for (const e of errors) console.error('  - ' + e);
   process.exit(1);
 }
-console.log(`✓ Référentiels valides : ${ref.dimensions.length} dimensions, ${criterionIds.size} critères, ${Object.keys(ref.platform_weights).length} plateformes, ${rules.length} règles, ${Object.keys(data['frameworks/sectors.json']).length} secteurs (version ${ref.version}), lexique éditorial ${lexicon.version} (${phraseCount} expressions), ${formats.length} formats d'image.`);
+console.log(`✓ Référentiels valides : ${ref.dimensions.length} dimensions, ${criterionIds.size} critères, ${Object.keys(ref.platform_weights).length} plateformes, ${rules.length} règles, ${Object.keys(data['frameworks/sectors.json']).length} secteurs (version ${ref.version}), lexique éditorial ${lexicon.version} (${phraseCount} expressions), ${formats.length} formats d'image, ${facts.size} faits, ${structured.rules.length} règles structurées.`);

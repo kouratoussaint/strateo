@@ -1,0 +1,3949 @@
+{
+ "version": "1.0.0",
+ "framework_version": "1.0.0-draft",
+ "description": "Règles de recommandation structurées. Priorité = 0,4 impact + 0,3 urgence + 0,2 facilité + 0,1 accessibilité financière (docs/specifications/04-score.md) ; valeurs d’expert à calibrer (pilote). REC_001 à REC_018 reprennent les règles du kit.",
+ "rules": [
+  {
+   "id": "REC_001",
+   "criterion_id": "PROFILE_004",
+   "title": "Biographie absente",
+   "action": "Rédiger une description claire : activité, public servi, zone et moyen de contact.",
+   "when": {
+    "fact": "profile.bio_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 70,
+    "urgency": 70,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Biographie présente au prochain audit",
+   "example": "« Couture sur mesure à Ouagadougou (Gounghin). Tenues de cérémonie en 7 jours. WhatsApp : lien ci-dessous. »"
+  },
+  {
+   "id": "REC_002",
+   "criterion_id": "PROFILE_006",
+   "title": "Contact absent",
+   "action": "Ajouter un canal professionnel (téléphone, WhatsApp Business ou e-mail) visible sur le profil.",
+   "when": {
+    "fact": "profile.contact_channels",
+    "op": "eq",
+    "value": 0
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 80,
+    "urgency": 90,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au moins un canal de contact affiché"
+  },
+  {
+   "id": "REC_003",
+   "criterion_id": "PROFILE_007",
+   "title": "Localisation absente",
+   "action": "Préciser la zone de service ou l’adresse, avec un repère connu.",
+   "when": {
+    "fact": "profile.location_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 50,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Localisation indiquée au prochain audit",
+   "exclude_sectors": [
+    "createur"
+   ]
+  },
+  {
+   "id": "REC_004",
+   "criterion_id": "PROFILE_003",
+   "title": "Couverture obsolète vérifiée",
+   "action": "Actualiser la bannière avec l’offre ou l’information en cours.",
+   "when": {
+    "fact": "profile.cover_outdated",
+    "op": "is_true"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 60,
+    "ease": 75,
+    "affordability": 90
+   },
+   "effort": "medium",
+   "cost_fcfa": null,
+   "kpi": "Couverture à jour au prochain audit",
+   "platforms": [
+    "Facebook",
+    "YouTube",
+    "LinkedIn"
+   ]
+  },
+  {
+   "id": "REC_005",
+   "criterion_id": "VISUAL_003",
+   "title": "Qualité technique insuffisante",
+   "action": "Exporter les images en meilleure qualité (taille recommandée, compression modérée, photo nette).",
+   "when": {
+    "criterion": "VISUAL_003",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 45,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_003 ≥ 75 au prochain audit"
+  },
+  {
+   "id": "REC_006",
+   "criterion_id": "VISUAL_007",
+   "title": "Contraste insuffisant",
+   "action": "Renforcer le contraste du texte (au moins 4,5:1) : texte foncé sur fond clair ou bandeau uni.",
+   "when": {
+    "fact": "visual.low_text_contrast_share",
+    "op": "gt",
+    "value": 0
+   },
+   "basis": "standard",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 50,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Aucune zone de texte mesurée sous 4,5:1"
+  },
+  {
+   "id": "REC_007",
+   "criterion_id": "VISUAL_001",
+   "title": "Palette incohérente",
+   "action": "Définir une palette de marque (2 à 4 couleurs) et l’appliquer à tous les visuels.",
+   "when": {
+    "any": [
+     {
+      "criterion": "VISUAL_001",
+      "op": "lte",
+      "value": 50
+     },
+     {
+      "fact": "visual.brand_coverage",
+      "op": "lt",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 35,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Part de palette proche de la marque ≥ 50 %"
+  },
+  {
+   "id": "REC_008",
+   "criterion_id": "VISUAL_005",
+   "title": "Texte illisible",
+   "action": "Agrandir ou simplifier les textes : quelques mots, grande taille, lisibles sur téléphone.",
+   "when": {
+    "criterion": "VISUAL_005",
+    "op": "lte",
+    "value": 25
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 50,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_005 ≥ 75 au prochain audit"
+  },
+  {
+   "id": "REC_009",
+   "criterion_id": "REGULARITY_001",
+   "title": "Fréquence inférieure à l’objectif déclaré",
+   "action": "Planifier un rythme réaliste et tenable, au besoin en ajustant l’objectif.",
+   "when": {
+    "all": [
+     {
+      "fact": "regularity.frequency_vs_objective",
+      "op": "gte",
+      "value": 50
+     },
+     {
+      "fact": "regularity.frequency_vs_objective",
+      "op": "lt",
+      "value": 100
+     }
+    ]
+   },
+   "basis": "objective",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 40,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Fréquence ≥ 100 % de l’objectif déclaré"
+  },
+  {
+   "id": "REC_010",
+   "criterion_id": "CONTENT_006",
+   "title": "Formats répétitifs",
+   "action": "Tester un autre format pertinent (carrousel, vidéo courte, story) sur quelques publications.",
+   "when": {
+    "any": [
+     {
+      "fact": "content.dominant_format_share",
+      "op": "gte",
+      "value": 80
+     },
+     {
+      "criterion": "CONTENT_006",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Format dominant < 80 % des publications"
+  },
+  {
+   "id": "REC_011",
+   "criterion_id": "COMMERCE_003",
+   "title": "Offre peu claire",
+   "action": "Préciser avantages et conditions : pour qui, quoi, à quel prix, comment l’obtenir.",
+   "when": {
+    "all": [
+     {
+      "criterion": "COMMERCE_003",
+      "op": "lte",
+      "value": 50
+     },
+     {
+      "criterion": "COMMERCE_003",
+      "op": "gt",
+      "value": 25
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 45,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_003 ≥ 75 au prochain audit"
+  },
+  {
+   "id": "REC_012",
+   "criterion_id": "COMMERCE_001",
+   "title": "Appel à l’action absent",
+   "action": "Ajouter une invitation explicite (commander, réserver, écrire) avec le canal à utiliser.",
+   "when": {
+    "fact": "commerce.cta_share",
+    "op": "eq",
+    "value": 0
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 60,
+    "urgency": 50,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Appel à l’action dans au moins la moitié des publications commerciales",
+   "example": "« Commandez par WhatsApp au numéro du profil, livraison le jour même à Ouaga. »"
+  },
+  {
+   "id": "REC_013",
+   "criterion_id": "ENGAGEMENT_006",
+   "title": "Baisse mesurée sur période comparable",
+   "action": "Examiner les contenus de la période et tester un changement (format, sujet, heure) sur 4 semaines.",
+   "when": {
+    "all": [
+     {
+      "fact": "engagement.interactions_growth",
+      "op": "lt",
+      "value": 0
+     },
+     {
+      "fact": "engagement.interactions_growth",
+      "op": "gt",
+      "value": -30
+     }
+    ]
+   },
+   "basis": "trend",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 55,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Évolution des interactions ≥ 0 sur la période suivante"
+  },
+  {
+   "id": "REC_014",
+   "criterion_id": "PROFILE_009",
+   "title": "Lien utile absent",
+   "action": "Ajouter un lien professionnel (catalogue, WhatsApp, formulaire ou site).",
+   "when": {
+    "fact": "profile.link_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 40,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Lien utile présent au prochain audit"
+  },
+  {
+   "id": "REC_015",
+   "criterion_id": "PROFILE_010",
+   "title": "Informations contradictoires",
+   "action": "Harmoniser les informations (nom, téléphone, adresse, horaires) sur tous les profils et le kit de marque.",
+   "when": {
+    "fact": "profile.inconsistencies",
+    "op": "gt",
+    "value": 0
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 75,
+    "urgency": 85,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Aucune contradiction relevée au prochain audit",
+   "override": "critical"
+  },
+  {
+   "id": "REC_016",
+   "criterion_id": "SERVICE_004",
+   "title": "Réponses peu claires",
+   "action": "Préparer des modèles de réponses pour les questions fréquentes (prix, délais, livraison, paiement).",
+   "when": {
+    "criterion": "SERVICE_004",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 45,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SERVICE_004 ≥ 75 au prochain audit"
+  },
+  {
+   "id": "REC_017",
+   "criterion_id": "REGULARITY_002",
+   "title": "Calendrier non respecté",
+   "action": "Adapter le calendrier à la capacité réelle de production.",
+   "when": {
+    "fact": "regularity.planned_published_share",
+    "op": "lt",
+    "value": 80
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 40,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au moins 80 % des publications planifiées publiées"
+  },
+  {
+   "id": "REC_018",
+   "criterion_id": "SEO_002",
+   "title": "Mots-clés pertinents absents",
+   "action": "Décrire l’activité et le secteur dans la biographie avec les mots employés par les clients.",
+   "when": {
+    "fact": "profile.bio_keyword_coverage",
+    "op": "eq",
+    "value": 0
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 35,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au moins un mot-clé métier dans la biographie"
+  },
+  {
+   "id": "REC_019",
+   "criterion_id": "PROFILE_001",
+   "title": "Nom commercial absent",
+   "action": "Renseigner le nom commercial exact, tel qu’il figure sur l’enseigne et les documents.",
+   "when": {
+    "fact": "profile.name_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 80,
+    "urgency": 80,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Nom commercial présent"
+  },
+  {
+   "id": "REC_020",
+   "criterion_id": "PROFILE_001",
+   "title": "Nom différent du kit de marque",
+   "action": "Aligner le nom du profil sur le nom de marque (même orthographe, mêmes accents).",
+   "when": {
+    "fact": "profile.name_matches_brand",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 45,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Nom identique au kit de marque"
+  },
+  {
+   "id": "REC_021",
+   "criterion_id": "PROFILE_002",
+   "title": "Photo de profil absente",
+   "action": "Ajouter une photo de profil : logo net et centré pour une entreprise, portrait professionnel pour un créateur.",
+   "when": {
+    "fact": "profile.photo_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 75,
+    "urgency": 75,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Photo de profil présente"
+  },
+  {
+   "id": "REC_022",
+   "criterion_id": "PROFILE_002",
+   "title": "Photo de profil peu lisible",
+   "action": "Remplacer la photo par une version nette, centrée et lisible en petit cercle.",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.photo_present",
+      "op": "is_true"
+     },
+     {
+      "criterion": "PROFILE_002",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 40,
+    "ease": 80,
+    "affordability": 90
+   },
+   "effort": "low",
+   "cost_fcfa": null,
+   "kpi": "Critère PROFILE_002 ≥ 75"
+  },
+  {
+   "id": "REC_023",
+   "criterion_id": "PROFILE_002",
+   "title": "Photo différente du logo",
+   "action": "Utiliser le logo officiel (ou son symbole) comme photo de profil pour être reconnu d’un réseau à l’autre.",
+   "when": {
+    "fact": "profile.photo_matches_logo",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Photo de profil = logo officiel",
+   "exclude_sectors": [
+    "createur"
+   ]
+  },
+  {
+   "id": "REC_024",
+   "criterion_id": "PROFILE_003",
+   "title": "Couverture absente",
+   "action": "Ajouter une image de couverture présentant l’offre principale et la zone desservie.",
+   "when": {
+    "fact": "profile.cover_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 45,
+    "ease": 70,
+    "affordability": 90
+   },
+   "effort": "medium",
+   "cost_fcfa": null,
+   "kpi": "Couverture présente",
+   "platforms": [
+    "Facebook",
+    "YouTube",
+    "LinkedIn"
+   ]
+  },
+  {
+   "id": "REC_025",
+   "criterion_id": "PROFILE_003",
+   "title": "Couverture peu efficace",
+   "action": "Refaire la couverture au format recommandé : texte court, zone centrale dégagée, lisible sur mobile.",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.cover_present",
+      "op": "is_true"
+     },
+     {
+      "criterion": "PROFILE_003",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 60,
+    "affordability": 90
+   },
+   "effort": "medium",
+   "cost_fcfa": null,
+   "kpi": "Critère PROFILE_003 ≥ 75",
+   "platforms": [
+    "Facebook",
+    "YouTube",
+    "LinkedIn"
+   ]
+  },
+  {
+   "id": "REC_026",
+   "criterion_id": "PROFILE_004",
+   "title": "Biographie trop courte",
+   "action": "Compléter la biographie : activité, public servi, bénéfice principal, zone et contact.",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.bio_present",
+      "op": "is_true"
+     },
+     {
+      "fact": "profile.bio_words",
+      "op": "lt",
+      "value": 10
+     }
+    ]
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 45,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Biographie d’au moins 10 mots"
+  },
+  {
+   "id": "REC_027",
+   "criterion_id": "PROFILE_004",
+   "title": "Biographie peu explicite",
+   "action": "Réécrire la biographie en une ou deux phrases : ce que vous faites, pour qui, où.",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.bio_present",
+      "op": "is_true"
+     },
+     {
+      "criterion": "PROFILE_004",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 40,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère PROFILE_004 ≥ 75"
+  },
+  {
+   "id": "REC_028",
+   "criterion_id": "PROFILE_004",
+   "title": "Biographie sans appel à l’action",
+   "action": "Terminer la biographie par une invitation claire (« Écrivez-nous sur WhatsApp », « Réservez via le lien »).",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.bio_present",
+      "op": "is_true"
+     },
+     {
+      "fact": "profile.bio_has_cta",
+      "op": "is_false"
+     }
+    ]
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Appel à l’action présent dans la biographie"
+  },
+  {
+   "id": "REC_029",
+   "criterion_id": "PROFILE_005",
+   "title": "Catégorie d’activité absente",
+   "action": "Choisir la catégorie d’activité la plus précise proposée par la plateforme.",
+   "when": {
+    "fact": "profile.category_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 50,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Catégorie renseignée"
+  },
+  {
+   "id": "REC_030",
+   "criterion_id": "PROFILE_005",
+   "title": "Activité peu compréhensible",
+   "action": "Préciser l’activité (catégorie, services principaux) pour qu’elle soit comprise en quelques secondes.",
+   "when": {
+    "criterion": "PROFILE_005",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 35,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère PROFILE_005 ≥ 75"
+  },
+  {
+   "id": "REC_031",
+   "criterion_id": "PROFILE_006",
+   "title": "Un seul canal de contact",
+   "action": "Ajouter un second canal (téléphone, WhatsApp ou e-mail professionnel) pour ne pas perdre de demandes.",
+   "when": {
+    "fact": "profile.contact_channels",
+    "op": "eq",
+    "value": 1
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 35,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au moins deux canaux de contact"
+  },
+  {
+   "id": "REC_032",
+   "criterion_id": "PROFILE_006",
+   "title": "Pas de numéro joignable",
+   "action": "Afficher un numéro joignable (appel ou WhatsApp) : il facilite les commandes et réservations rapides.",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.contact_channels",
+      "op": "gte",
+      "value": 1
+     },
+     {
+      "fact": "profile.phone_present",
+      "op": "is_false"
+     }
+    ]
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 40,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Numéro affiché",
+   "sectors": [
+    "restaurant",
+    "mode",
+    "commerce",
+    "artisanat",
+    "tourisme",
+    "immobilier",
+    "services",
+    "education"
+   ]
+  },
+  {
+   "id": "REC_033",
+   "criterion_id": "PROFILE_007",
+   "title": "Localisation imprécise",
+   "action": "Préciser l’adresse ou un repère connu (quartier, carrefour) et ajouter le lien de localisation.",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.location_present",
+      "op": "is_true"
+     },
+     {
+      "criterion": "PROFILE_007",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 35,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère PROFILE_007 ≥ 75",
+   "exclude_sectors": [
+    "createur"
+   ]
+  },
+  {
+   "id": "REC_034",
+   "criterion_id": "PROFILE_008",
+   "title": "Horaires absents",
+   "action": "Indiquer les jours et heures d’ouverture, y compris les jours fériés s’ils diffèrent.",
+   "when": {
+    "fact": "profile.hours_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 40,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Horaires présents",
+   "exclude_sectors": [
+    "createur",
+    "agence",
+    "institution"
+   ]
+  },
+  {
+   "id": "REC_035",
+   "criterion_id": "PROFILE_008",
+   "title": "Horaires à actualiser",
+   "action": "Mettre à jour les horaires (fêtes, Ramadan, congés) et les publier quand ils changent.",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.hours_present",
+      "op": "is_true"
+     },
+     {
+      "criterion": "PROFILE_008",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 40,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère PROFILE_008 ≥ 75",
+   "exclude_sectors": [
+    "createur"
+   ]
+  },
+  {
+   "id": "REC_036",
+   "criterion_id": "PROFILE_009",
+   "title": "Lien cassé",
+   "action": "Corriger ou remplacer le lien cassé du profil.",
+   "when": {
+    "fact": "profile.link_broken",
+    "op": "is_true"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 60,
+    "urgency": 90,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Lien fonctionnel vérifié"
+  },
+  {
+   "id": "REC_037",
+   "criterion_id": "PROFILE_009",
+   "title": "Lien peu utile",
+   "action": "Rediriger le lien vers une page utile (catalogue, WhatsApp, formulaire), pas vers une page générique.",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.link_present",
+      "op": "is_true"
+     },
+     {
+      "criterion": "PROFILE_009",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère PROFILE_009 ≥ 75"
+  },
+  {
+   "id": "REC_038",
+   "criterion_id": "PROFILE_010",
+   "title": "Identité peu cohérente entre réseaux",
+   "action": "Harmoniser nom, photo, biographie et contacts sur tous les réseaux à partir du kit de marque.",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.inconsistencies",
+      "op": "eq",
+      "value": 0
+     },
+     {
+      "criterion": "PROFILE_010",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 35,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère PROFILE_010 ≥ 75"
+  },
+  {
+   "id": "REC_039",
+   "criterion_id": "VISUAL_001",
+   "title": "Couleurs de marque non définies",
+   "action": "Définir 2 à 4 couleurs de marque (codes hexadécimaux) dans le kit et les réutiliser.",
+   "when": {
+    "fact": "visual.palette_defined",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 30,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Couleurs renseignées dans le kit de marque"
+  },
+  {
+   "id": "REC_040",
+   "criterion_id": "VISUAL_001",
+   "title": "Couleurs de marque peu présentes",
+   "action": "Intégrer les couleurs de marque aux visuels (fond, bandeau, titres) pour être reconnu dans le fil.",
+   "when": {
+    "all": [
+     {
+      "fact": "visual.palette_defined",
+      "op": "is_true"
+     },
+     {
+      "fact": "visual.brand_coverage",
+      "op": "lt",
+      "value": 25
+     }
+    ]
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 70,
+    "affordability": 90
+   },
+   "effort": "medium",
+   "cost_fcfa": null,
+   "kpi": "Part de palette proche de la marque ≥ 25 %"
+  },
+  {
+   "id": "REC_041",
+   "criterion_id": "VISUAL_002",
+   "title": "Polices de marque non définies",
+   "action": "Choisir 1 ou 2 polices lisibles (titres, texte) et les utiliser partout.",
+   "when": {
+    "fact": "visual.fonts_defined",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 20,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Polices renseignées dans le kit de marque"
+  },
+  {
+   "id": "REC_042",
+   "criterion_id": "VISUAL_002",
+   "title": "Typographie hétérogène",
+   "action": "Limiter le nombre de polices par visuel et éviter les polices décoratives pour les informations importantes.",
+   "when": {
+    "criterion": "VISUAL_002",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_002 ≥ 75"
+  },
+  {
+   "id": "REC_043",
+   "criterion_id": "VISUAL_003",
+   "title": "Images sous la taille recommandée",
+   "action": "Exporter les images aux dimensions recommandées par la plateforme pour leur format.",
+   "when": {
+    "fact": "visual.below_size_share",
+    "op": "gt",
+    "value": 0
+   },
+   "basis": "platform_guideline",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 40,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Toutes les images à la taille recommandée"
+  },
+  {
+   "id": "REC_044",
+   "criterion_id": "VISUAL_003",
+   "title": "Exposition à corriger",
+   "action": "Corriger l’exposition (zones noires ou blanches sans détail) : lumière naturelle, retouche de luminosité.",
+   "when": {
+    "fact": "visual.clipped_share",
+    "op": "gt",
+    "value": 20
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Part d’images écrêtées ≤ 20 %"
+  },
+  {
+   "id": "REC_045",
+   "criterion_id": "VISUAL_004",
+   "title": "Composition chargée",
+   "action": "Simplifier : un sujet principal, un message, de l’espace autour du texte.",
+   "when": {
+    "criterion": "VISUAL_004",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 65,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_004 ≥ 75"
+  },
+  {
+   "id": "REC_046",
+   "criterion_id": "VISUAL_005",
+   "title": "Lisibilité partielle",
+   "action": "Augmenter la taille du texte et réduire sa quantité : le visuel doit se lire sur un téléphone.",
+   "when": {
+    "all": [
+     {
+      "criterion": "VISUAL_005",
+      "op": "gt",
+      "value": 25
+     },
+     {
+      "criterion": "VISUAL_005",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_005 ≥ 75"
+  },
+  {
+   "id": "REC_047",
+   "criterion_id": "VISUAL_006",
+   "title": "Hiérarchie visuelle faible",
+   "action": "Hiérarchiser : un titre dominant, une information secondaire, un appel à l’action distinct.",
+   "when": {
+    "criterion": "VISUAL_006",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_006 ≥ 75"
+  },
+  {
+   "id": "REC_048",
+   "criterion_id": "VISUAL_007",
+   "title": "Texte posé sur des photos chargées",
+   "action": "Placer le texte sur un aplat ou un bandeau uni plutôt que directement sur une photo chargée.",
+   "when": {
+    "criterion": "VISUAL_007",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 35,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_007 ≥ 75"
+  },
+  {
+   "id": "REC_049",
+   "criterion_id": "VISUAL_008",
+   "title": "Logo rarement présent",
+   "action": "Ajouter le logo de façon discrète et constante (même coin, même taille) sur les visuels de marque.",
+   "when": {
+    "fact": "visual.logo_presence_share",
+    "op": "lt",
+    "value": 50
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Logo sur au moins la moitié des visuels de marque",
+   "exclude_sectors": [
+    "createur"
+   ]
+  },
+  {
+   "id": "REC_050",
+   "criterion_id": "VISUAL_008",
+   "title": "Identité visuelle peu reconnaissable",
+   "action": "Créer 3 ou 4 modèles de visuels aux couleurs et polices de la marque pour produire plus vite.",
+   "when": {
+    "criterion": "VISUAL_008",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 30,
+    "ease": 60,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_008 ≥ 75"
+  },
+  {
+   "id": "REC_051",
+   "criterion_id": "VISUAL_009",
+   "title": "Formats non adaptés",
+   "action": "Produire les visuels directement au format de la plateforme (ex. 4:5 ou 9:16) au lieu de laisser l’application recadrer.",
+   "when": {
+    "fact": "visual.format_match_share",
+    "op": "lt",
+    "value": 50
+   },
+   "basis": "platform_guideline",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au moins 50 % des images au format recommandé"
+  },
+  {
+   "id": "REC_052",
+   "criterion_id": "VISUAL_009",
+   "title": "Déclinaisons de format manquantes",
+   "action": "Prévoir une déclinaison par format (publication, story, couverture) pour chaque visuel important.",
+   "when": {
+    "criterion": "VISUAL_009",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_009 ≥ 75"
+  },
+  {
+   "id": "REC_053",
+   "criterion_id": "VISUAL_010",
+   "title": "Textes alternatifs absents",
+   "action": "Ajouter un texte alternatif décrivant l’image (produit, information clé) pour les lecteurs d’écran.",
+   "when": {
+    "fact": "visual.alt_text_share",
+    "op": "lt",
+    "value": 50
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Texte alternatif sur au moins la moitié des images",
+   "platforms": [
+    "Facebook",
+    "Instagram",
+    "LinkedIn"
+   ]
+  },
+  {
+   "id": "REC_054",
+   "criterion_id": "VISUAL_010",
+   "title": "Information portée par la seule couleur",
+   "action": "Ne pas transmettre une information uniquement par la couleur : la doubler par un mot ou une icône.",
+   "when": {
+    "criterion": "VISUAL_010",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 30,
+    "urgency": 20,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_010 ≥ 75"
+  },
+  {
+   "id": "REC_055",
+   "criterion_id": "CONTENT_001",
+   "title": "Contenus peu pertinents",
+   "action": "Recentrer les publications sur les besoins du public : questions fréquentes, problèmes résolus, usages.",
+   "when": {
+    "all": [
+     {
+      "criterion": "CONTENT_001",
+      "op": "gt",
+      "value": 25
+     },
+     {
+      "criterion": "CONTENT_001",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 60,
+    "urgency": 40,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_001 ≥ 75"
+  },
+  {
+   "id": "REC_056",
+   "criterion_id": "CONTENT_001",
+   "title": "Contenus hors sujet",
+   "action": "Établir 5 thèmes liés à l’activité et rattacher chaque publication à l’un d’eux.",
+   "when": {
+    "criterion": "CONTENT_001",
+    "op": "lte",
+    "value": 25
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 70,
+    "urgency": 50,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_001 ≥ 50"
+  },
+  {
+   "id": "REC_057",
+   "criterion_id": "CONTENT_002",
+   "title": "Abus de majuscules",
+   "action": "Éviter les textes entièrement en capitales : les réserver à quelques mots-clés.",
+   "when": {
+    "fact": "content.uppercase_heavy_share",
+    "op": "gt",
+    "value": 20
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 25,
+    "urgency": 20,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Légendes majoritairement en capitales ≤ 20 %"
+  },
+  {
+   "id": "REC_058",
+   "criterion_id": "CONTENT_002",
+   "title": "Légendes peu structurées",
+   "action": "Structurer les légendes : accroche en première ligne, paragraphes courts, appel à l’action à la fin.",
+   "when": {
+    "criterion": "CONTENT_002",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_002 ≥ 75"
+  },
+  {
+   "id": "REC_059",
+   "criterion_id": "CONTENT_003",
+   "title": "Fautes fréquentes",
+   "action": "Relire chaque texte avant publication (relecture par une autre personne ou correcteur gratuit).",
+   "when": {
+    "criterion": "CONTENT_003",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_003 ≥ 75"
+  },
+  {
+   "id": "REC_060",
+   "criterion_id": "CONTENT_003",
+   "title": "Fautes dans les informations commerciales",
+   "action": "Corriger en priorité les fautes dans les prix, horaires et noms de produits.",
+   "when": {
+    "fact": "content.spelling_errors_per_100_words",
+    "op": "gt",
+    "value": 2
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 45,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au plus 2 fautes pour 100 mots"
+  },
+  {
+   "id": "REC_061",
+   "criterion_id": "CONTENT_004",
+   "title": "Messages peu clairs",
+   "action": "Un message par publication, des phrases courtes, des mots compris par vos clients.",
+   "when": {
+    "criterion": "CONTENT_004",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_004 ≥ 75"
+  },
+  {
+   "id": "REC_062",
+   "criterion_id": "CONTENT_004",
+   "title": "Phrases trop longues",
+   "action": "Raccourcir les phrases de plus de 25 mots.",
+   "when": {
+    "fact": "content.long_sentence_share",
+    "op": "gt",
+    "value": 30
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 30,
+    "urgency": 20,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Légendes avec phrase de plus de 25 mots ≤ 30 %"
+  },
+  {
+   "id": "REC_063",
+   "criterion_id": "CONTENT_005",
+   "title": "Légendes répétées",
+   "action": "Varier les légendes : adapter le texte à chaque publication, même pour un produit déjà présenté.",
+   "when": {
+    "fact": "content.duplicate_share",
+    "op": "gt",
+    "value": 0
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Aucune légende identique"
+  },
+  {
+   "id": "REC_064",
+   "criterion_id": "CONTENT_005",
+   "title": "Contenus peu originaux",
+   "action": "Montrer ce qui vous distingue : coulisses, savoir-faire, réalisations locales, clients satisfaits (avec accord).",
+   "when": {
+    "criterion": "CONTENT_005",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 30,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_005 ≥ 75"
+  },
+  {
+   "id": "REC_065",
+   "criterion_id": "CONTENT_006",
+   "title": "Contenus très uniformes",
+   "action": "Alterner les types de contenus : information, démonstration, témoignage, coulisses, offre.",
+   "when": {
+    "criterion": "CONTENT_006",
+    "op": "lte",
+    "value": 25
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_006 ≥ 50"
+  },
+  {
+   "id": "REC_066",
+   "criterion_id": "CONTENT_007",
+   "title": "Peu de valeur ajoutée",
+   "action": "Publier des contenus utiles en eux-mêmes (conseils, tutoriels, comparatifs), pas seulement des annonces.",
+   "when": {
+    "all": [
+     {
+      "criterion": "CONTENT_007",
+      "op": "gt",
+      "value": 25
+     },
+     {
+      "criterion": "CONTENT_007",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 60,
+    "urgency": 35,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_007 ≥ 75"
+  },
+  {
+   "id": "REC_067",
+   "criterion_id": "CONTENT_007",
+   "title": "Contenus presque uniquement commerciaux",
+   "action": "Introduire régulièrement des publications utiles entre les publications commerciales.",
+   "when": {
+    "criterion": "CONTENT_007",
+    "op": "lte",
+    "value": 25
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 65,
+    "urgency": 45,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_007 ≥ 50"
+  },
+  {
+   "id": "REC_068",
+   "criterion_id": "CONTENT_008",
+   "title": "Ton irrégulier",
+   "action": "Définir le ton (vouvoiement ou tutoiement, formalité) dans le kit de marque et s’y tenir.",
+   "when": {
+    "criterion": "CONTENT_008",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 30,
+    "urgency": 20,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_008 ≥ 75"
+  },
+  {
+   "id": "REC_069",
+   "criterion_id": "CONTENT_009",
+   "title": "Public cible flou",
+   "action": "Décrire le client type (besoins, situation, zone, budget) et rédiger pour lui.",
+   "when": {
+    "all": [
+     {
+      "criterion": "CONTENT_009",
+      "op": "gt",
+      "value": 25
+     },
+     {
+      "criterion": "CONTENT_009",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 30,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_009 ≥ 75"
+  },
+  {
+   "id": "REC_070",
+   "criterion_id": "CONTENT_009",
+   "title": "Public cible non identifié",
+   "action": "Demander à quelques clients réels quels contenus les aident à acheter, puis adapter les thèmes.",
+   "when": {
+    "criterion": "CONTENT_009",
+    "op": "lte",
+    "value": 25
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 35,
+    "ease": 60,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_009 ≥ 50"
+  },
+  {
+   "id": "REC_071",
+   "criterion_id": "CONTENT_010",
+   "title": "Narration absente",
+   "action": "Raconter : situation de départ, solution apportée, résultat (avec l’accord du client, sans données personnelles).",
+   "when": {
+    "criterion": "CONTENT_010",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 20,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_010 ≥ 75"
+  },
+  {
+   "id": "REC_072",
+   "criterion_id": "ENGAGEMENT_001",
+   "title": "Engagement modéré",
+   "action": "Analyser les 3 publications les plus engageantes de la période et reproduire leurs points communs.",
+   "when": {
+    "all": [
+     {
+      "criterion": "ENGAGEMENT_001",
+      "op": "gt",
+      "value": 25
+     },
+     {
+      "criterion": "ENGAGEMENT_001",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 60,
+    "urgency": 45,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère ENGAGEMENT_001 ≥ 75"
+  },
+  {
+   "id": "REC_073",
+   "criterion_id": "ENGAGEMENT_001",
+   "title": "Engagement faible",
+   "action": "Inviter à réagir : question simple, choix entre deux options, demande d’avis.",
+   "when": {
+    "criterion": "ENGAGEMENT_001",
+    "op": "lte",
+    "value": 25
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 50,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère ENGAGEMENT_001 ≥ 50"
+  },
+  {
+   "id": "REC_074",
+   "criterion_id": "ENGAGEMENT_002",
+   "title": "Peu de réactions",
+   "action": "Soigner la première image et la première ligne : elles décident de la réaction en quelques secondes.",
+   "when": {
+    "criterion": "ENGAGEMENT_002",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère ENGAGEMENT_002 ≥ 75"
+  },
+  {
+   "id": "REC_075",
+   "criterion_id": "ENGAGEMENT_003",
+   "title": "Peu de commentaires",
+   "action": "Terminer certaines publications par une question ouverte liée à l’expérience du client.",
+   "when": {
+    "criterion": "ENGAGEMENT_003",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 35,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère ENGAGEMENT_003 ≥ 75"
+  },
+  {
+   "id": "REC_076",
+   "criterion_id": "ENGAGEMENT_003",
+   "title": "Commentaires sans réponse",
+   "action": "Répondre aux commentaires restés sans réponse : une réponse visible encourage d’autres échanges.",
+   "when": {
+    "fact": "engagement.comment_reply_share",
+    "op": "lt",
+    "value": 80
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 50,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au moins 80 % des commentaires avec réponse"
+  },
+  {
+   "id": "REC_077",
+   "criterion_id": "ENGAGEMENT_004",
+   "title": "Peu de partages",
+   "action": "Créer des contenus faciles à transmettre : astuces, listes, informations pratiques (prix, horaires, adresse).",
+   "when": {
+    "criterion": "ENGAGEMENT_004",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère ENGAGEMENT_004 ≥ 75"
+  },
+  {
+   "id": "REC_078",
+   "criterion_id": "ENGAGEMENT_005",
+   "title": "Peu d’enregistrements",
+   "action": "Publier des contenus de référence à garder (guides, tableaux de tailles, menus, tutoriels).",
+   "when": {
+    "criterion": "ENGAGEMENT_005",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère ENGAGEMENT_005 ≥ 75"
+  },
+  {
+   "id": "REC_079",
+   "criterion_id": "ENGAGEMENT_006",
+   "title": "Forte baisse des interactions",
+   "action": "Identifier les changements récents (rythme, formats, heures, sujets) qui coïncident avec la baisse et revenir à ce qui fonctionnait.",
+   "when": {
+    "fact": "engagement.interactions_growth",
+    "op": "lte",
+    "value": -30
+   },
+   "basis": "trend",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 70,
+    "urgency": 75,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Évolution des interactions > −30 % sur la période suivante"
+  },
+  {
+   "id": "REC_080",
+   "criterion_id": "ENGAGEMENT_007",
+   "title": "Audience en baisse",
+   "action": "Repérer les publications suivies de désabonnements (ton, rythme, sujet hors cible) et ajuster.",
+   "when": {
+    "fact": "engagement.audience_growth",
+    "op": "lt",
+    "value": 0
+   },
+   "basis": "trend",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 55,
+    "ease": 65,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Évolution de l’audience ≥ 0"
+  },
+  {
+   "id": "REC_081",
+   "criterion_id": "ENGAGEMENT_007",
+   "title": "Croissance d’audience lente",
+   "action": "Faire connaître le compte hors ligne : QR code en boutique, sur les emballages et cartes de visite.",
+   "when": {
+    "all": [
+     {
+      "fact": "engagement.audience_growth",
+      "op": "gte",
+      "value": 0
+     },
+     {
+      "criterion": "ENGAGEMENT_007",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 80,
+    "affordability": 80
+   },
+   "effort": "low",
+   "cost_fcfa": null,
+   "kpi": "Critère ENGAGEMENT_007 ≥ 75"
+  },
+  {
+   "id": "REC_082",
+   "criterion_id": "ENGAGEMENT_008",
+   "title": "Échanges peu qualitatifs",
+   "action": "Favoriser les échanges utiles (questions, avis, demandes de devis) plutôt que les réactions rapides.",
+   "when": {
+    "criterion": "ENGAGEMENT_008",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 30,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère ENGAGEMENT_008 ≥ 75"
+  },
+  {
+   "id": "REC_083",
+   "criterion_id": "ENGAGEMENT_008",
+   "title": "Peu de questions posées",
+   "action": "Inclure régulièrement une question ou un sondage pour ouvrir la conversation.",
+   "when": {
+    "fact": "content.question_share",
+    "op": "lt",
+    "value": 10
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Question dans au moins 10 % des légendes"
+  },
+  {
+   "id": "REC_084",
+   "criterion_id": "ENGAGEMENT_009",
+   "title": "Un format nettement plus performant",
+   "action": "Augmenter la part du format qui obtient le plus d’interactions par publication sur la période.",
+   "when": {
+    "fact": "engagement.best_format_ratio",
+    "op": "gte",
+    "value": 1.5
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 40,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Part du meilleur format en hausse au prochain audit"
+  },
+  {
+   "id": "REC_085",
+   "criterion_id": "ENGAGEMENT_009",
+   "title": "Formats peu exploités",
+   "action": "Tester pendant 4 semaines un format peu utilisé (vidéo courte, carrousel) et comparer sur une période de même durée.",
+   "when": {
+    "criterion": "ENGAGEMENT_009",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 60,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère ENGAGEMENT_009 ≥ 75"
+  },
+  {
+   "id": "REC_086",
+   "criterion_id": "ENGAGEMENT_010",
+   "title": "Résultats très irréguliers",
+   "action": "Identifier ce qui distingue les publications très performantes des autres pour rendre les résultats plus réguliers.",
+   "when": {
+    "fact": "engagement.interactions_variation",
+    "op": "gt",
+    "value": 100
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Coefficient de variation ≤ 100 %"
+  },
+  {
+   "id": "REC_087",
+   "criterion_id": "ENGAGEMENT_010",
+   "title": "Qualité de publication inégale",
+   "action": "Garder un niveau minimal constant : visuel net, légende claire, appel à l’action.",
+   "when": {
+    "criterion": "ENGAGEMENT_010",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère ENGAGEMENT_010 ≥ 75"
+  },
+  {
+   "id": "REC_088",
+   "criterion_id": "REGULARITY_001",
+   "title": "Fréquence très inférieure à l’objectif",
+   "action": "Revoir l’objectif ou les moyens : un rythme tenable vaut mieux qu’un objectif non tenu.",
+   "when": {
+    "fact": "regularity.frequency_vs_objective",
+    "op": "lt",
+    "value": 50
+   },
+   "basis": "objective",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 55,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Fréquence ≥ 50 % de l’objectif déclaré"
+  },
+  {
+   "id": "REC_089",
+   "criterion_id": "REGULARITY_001",
+   "title": "Rythme faible sans objectif",
+   "action": "Fixer un objectif de rythme réaliste (par exemple une publication par semaine) dans les objectifs de l’espace.",
+   "when": {
+    "all": [
+     {
+      "fact": "regularity.posting_frequency",
+      "op": "lt",
+      "value": 1
+     },
+     {
+      "fact": "regularity.frequency_vs_objective",
+      "op": "absent"
+     }
+    ]
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 40,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Objectif de fréquence défini"
+  },
+  {
+   "id": "REC_090",
+   "criterion_id": "REGULARITY_002",
+   "title": "Pas de calendrier éditorial",
+   "action": "Préparer un calendrier simple sur 4 semaines (date, thème, format, responsable).",
+   "when": {
+    "fact": "regularity.calendar_defined",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 35,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Calendrier défini pour la période suivante"
+  },
+  {
+   "id": "REC_091",
+   "criterion_id": "REGULARITY_003",
+   "title": "Publications concentrées sur un jour",
+   "action": "Répartir les publications sur plusieurs jours de la semaine.",
+   "when": {
+    "fact": "regularity.weekday_concentration",
+    "op": "gte",
+    "value": 60
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 30,
+    "urgency": 20,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Jour le plus utilisé < 60 % des publications"
+  },
+  {
+   "id": "REC_092",
+   "criterion_id": "REGULARITY_003",
+   "title": "Répartition irrégulière",
+   "action": "Programmer les publications à l’avance avec l’outil gratuit de la plateforme pour lisser le rythme.",
+   "when": {
+    "criterion": "REGULARITY_003",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère REGULARITY_003 ≥ 75"
+  },
+  {
+   "id": "REC_093",
+   "criterion_id": "REGULARITY_004",
+   "title": "Semaines sans publication",
+   "action": "Publier au moins une fois par semaine pour rester visible, quitte à réduire le nombre total.",
+   "when": {
+    "fact": "regularity.active_weeks_ratio",
+    "op": "lt",
+    "value": 50
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 45,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au moins 50 % des semaines actives"
+  },
+  {
+   "id": "REC_094",
+   "criterion_id": "REGULARITY_004",
+   "title": "Continuité fragile",
+   "action": "Préparer une réserve de 4 à 6 publications pour les semaines chargées.",
+   "when": {
+    "criterion": "REGULARITY_004",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère REGULARITY_004 ≥ 75"
+  },
+  {
+   "id": "REC_095",
+   "criterion_id": "REGULARITY_005",
+   "title": "Compte non actualisé depuis plus d’un mois",
+   "action": "Publier une actualité (nouveauté, disponibilité, horaires) pour montrer que l’activité continue.",
+   "when": {
+    "all": [
+     {
+      "fact": "regularity.days_since_last_post",
+      "op": "gt",
+      "value": 30
+     },
+     {
+      "fact": "regularity.days_since_last_post",
+      "op": "lt",
+      "value": 90
+     }
+    ]
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 60,
+    "urgency": 70,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Publication dans les 30 derniers jours"
+  },
+  {
+   "id": "REC_096",
+   "criterion_id": "REGULARITY_005",
+   "title": "Informations à la une périmées",
+   "action": "Mettre à jour les publications épinglées et les informations à la une (offres expirées, anciens prix).",
+   "when": {
+    "criterion": "REGULARITY_005",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 50,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère REGULARITY_005 ≥ 75"
+  },
+  {
+   "id": "REC_097",
+   "criterion_id": "REGULARITY_006",
+   "title": "Longs silences",
+   "action": "Éviter les silences prolongés : prévoir des publications simples (photo du jour, rappel d’horaires).",
+   "when": {
+    "fact": "regularity.longest_gap_days",
+    "op": "gte",
+    "value": 30
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 45,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Plus long silence < 30 jours"
+  },
+  {
+   "id": "REC_098",
+   "criterion_id": "REGULARITY_006",
+   "title": "Compte inactif",
+   "action": "Annoncer la reprise ou indiquer clairement que le compte n’est plus suivi, avec un contact actif.",
+   "when": {
+    "fact": "regularity.days_since_last_post",
+    "op": "gte",
+    "value": 90
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 70,
+    "urgency": 90,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Publication ou message de redirection publié",
+   "override": "critical"
+  },
+  {
+   "id": "REC_099",
+   "criterion_id": "REGULARITY_007",
+   "title": "Pas de rendez-vous réguliers",
+   "action": "Installer des rendez-vous (ex. astuce du mardi, nouveauté du vendredi) pour que l’audience sache quoi attendre.",
+   "when": {
+    "criterion": "REGULARITY_007",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 20,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère REGULARITY_007 ≥ 75"
+  },
+  {
+   "id": "REC_100",
+   "criterion_id": "REGULARITY_008",
+   "title": "Horaires de publication non exploités",
+   "action": "Comparer les interactions selon l’heure de publication sur vos propres données et privilégier les créneaux qui fonctionnent.",
+   "when": {
+    "criterion": "REGULARITY_008",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère REGULARITY_008 ≥ 75"
+  },
+  {
+   "id": "REC_101",
+   "criterion_id": "REGULARITY_009",
+   "title": "Temps forts non anticipés",
+   "action": "Anticiper les temps forts locaux (Tabaski, Ramadan, rentrée scolaire, Noël, SIAO, FESPACO) dans le calendrier.",
+   "when": {
+    "criterion": "REGULARITY_009",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère REGULARITY_009 ≥ 75"
+  },
+  {
+   "id": "REC_102",
+   "criterion_id": "REGULARITY_010",
+   "title": "Objectifs éditoriaux absents",
+   "action": "Définir 1 à 3 objectifs mesurables par période (ex. demandes WhatsApp, visites en boutique) et y relier les publications.",
+   "when": {
+    "fact": "regularity.objectives_defined",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Objectifs définis dans l’espace"
+  },
+  {
+   "id": "REC_103",
+   "criterion_id": "REGULARITY_010",
+   "title": "Publications non reliées aux objectifs",
+   "action": "Associer chaque publication à un objectif (notoriété, vente, fidélisation) dans le calendrier.",
+   "when": {
+    "all": [
+     {
+      "fact": "regularity.objectives_defined",
+      "op": "is_true"
+     },
+     {
+      "criterion": "REGULARITY_010",
+      "op": "lte",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère REGULARITY_010 ≥ 75"
+  },
+  {
+   "id": "REC_104",
+   "criterion_id": "COMMERCE_001",
+   "title": "Appels à l’action rares",
+   "action": "Ajouter un appel à l’action concret aux publications commerciales (commander, réserver, écrire).",
+   "when": {
+    "all": [
+     {
+      "fact": "commerce.cta_share",
+      "op": "gt",
+      "value": 0
+     },
+     {
+      "fact": "commerce.cta_share",
+      "op": "lt",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 40,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Appel à l’action dans au moins 50 % des légendes"
+  },
+  {
+   "id": "REC_105",
+   "criterion_id": "COMMERCE_001",
+   "title": "Appels à l’action imprécis",
+   "action": "Un seul appel à l’action par publication, avec le canal précis (numéro, lien).",
+   "when": {
+    "criterion": "COMMERCE_001",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_001 ≥ 75"
+  },
+  {
+   "id": "REC_106",
+   "criterion_id": "COMMERCE_002",
+   "title": "Pas de catalogue",
+   "action": "Créer un catalogue ou un menu (fonction catalogue de la plateforme, album, lien) avec photos, noms et prix.",
+   "when": {
+    "fact": "commerce.catalog_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 60,
+    "urgency": 45,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Catalogue ou menu disponible",
+   "sectors": [
+    "restaurant",
+    "mode",
+    "commerce",
+    "artisanat",
+    "tourisme",
+    "immobilier"
+   ]
+  },
+  {
+   "id": "REC_107",
+   "criterion_id": "COMMERCE_002",
+   "title": "Produits mal présentés",
+   "action": "Présenter chaque produit avec photo nette, nom, prix et disponibilité.",
+   "when": {
+    "criterion": "COMMERCE_002",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 55,
+    "urgency": 40,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_002 ≥ 75",
+   "sectors": [
+    "restaurant",
+    "mode",
+    "commerce",
+    "artisanat",
+    "tourisme",
+    "immobilier"
+   ]
+  },
+  {
+   "id": "REC_108",
+   "criterion_id": "COMMERCE_003",
+   "title": "Offre absente ou incompréhensible",
+   "action": "Formuler une offre principale claire : pour qui, quoi, à quel prix, comment l’obtenir.",
+   "when": {
+    "criterion": "COMMERCE_003",
+    "op": "lte",
+    "value": 25
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 65,
+    "urgency": 50,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_003 ≥ 50"
+  },
+  {
+   "id": "REC_109",
+   "criterion_id": "COMMERCE_004",
+   "title": "Prix jamais indiqués",
+   "action": "Afficher les prix ou une fourchette de prix : sinon chaque client doit écrire pour les connaître.",
+   "when": {
+    "fact": "commerce.price_share",
+    "op": "eq",
+    "value": 0
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 40,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Prix indiqué dans les publications de produits",
+   "sectors": [
+    "restaurant",
+    "mode",
+    "commerce",
+    "artisanat",
+    "tourisme",
+    "immobilier"
+   ]
+  },
+  {
+   "id": "REC_110",
+   "criterion_id": "COMMERCE_004",
+   "title": "Moyens de paiement non indiqués",
+   "action": "Indiquer les moyens de paiement acceptés (espèces, Orange Money, Moov Money, carte) et les conditions de livraison.",
+   "when": {
+    "fact": "commerce.payment_info_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 40,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Moyens de paiement indiqués",
+   "sectors": [
+    "restaurant",
+    "mode",
+    "commerce",
+    "artisanat",
+    "tourisme",
+    "immobilier",
+    "services",
+    "education"
+   ]
+  },
+  {
+   "id": "REC_111",
+   "criterion_id": "COMMERCE_004",
+   "title": "Conditions de vente floues",
+   "action": "Préciser les conditions : livraison, délais, retours, garanties.",
+   "when": {
+    "criterion": "COMMERCE_004",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_004 ≥ 75"
+  },
+  {
+   "id": "REC_112",
+   "criterion_id": "COMMERCE_005",
+   "title": "Contact rarement rappelé",
+   "action": "Rappeler le canal de commande (numéro WhatsApp, lien) dans les publications commerciales.",
+   "when": {
+    "fact": "commerce.contact_in_posts_share",
+    "op": "lt",
+    "value": 30
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 35,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Contact rappelé dans au moins 30 % des légendes"
+  },
+  {
+   "id": "REC_113",
+   "criterion_id": "COMMERCE_005",
+   "title": "Contact commercial peu professionnel",
+   "action": "Utiliser un numéro professionnel dédié (WhatsApp Business, gratuit) pour séparer vie privée et clients.",
+   "when": {
+    "criterion": "COMMERCE_005",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_005 ≥ 75"
+  },
+  {
+   "id": "REC_114",
+   "criterion_id": "COMMERCE_006",
+   "title": "Pas de chemin d’achat direct",
+   "action": "Créer un chemin d’achat simple : bouton d’action du profil vers WhatsApp, formulaire ou page de commande.",
+   "when": {
+    "fact": "commerce.conversion_path_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 65,
+    "urgency": 50,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Chemin d’achat direct disponible",
+   "sectors": [
+    "restaurant",
+    "mode",
+    "commerce",
+    "artisanat",
+    "tourisme",
+    "immobilier",
+    "services",
+    "education"
+   ]
+  },
+  {
+   "id": "REC_115",
+   "criterion_id": "COMMERCE_006",
+   "title": "Achat trop compliqué",
+   "action": "Réduire les étapes entre la publication et l’achat (lien direct, message WhatsApp pré-rempli).",
+   "when": {
+    "criterion": "COMMERCE_006",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 35,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_006 ≥ 75",
+   "example": "Lien wa.me avec un message pré-rempli : « Bonjour, je souhaite commander… »"
+  },
+  {
+   "id": "REC_116",
+   "criterion_id": "COMMERCE_007",
+   "title": "Bénéfices peu visibles",
+   "action": "Mettre en avant les bénéfices pour le client (gain de temps, qualité, proximité) plutôt que les seules caractéristiques.",
+   "when": {
+    "criterion": "COMMERCE_007",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 30,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_007 ≥ 75"
+  },
+  {
+   "id": "REC_117",
+   "criterion_id": "COMMERCE_008",
+   "title": "Aucune preuve de confiance",
+   "action": "Montrer des preuves : avis publiés avec accord, réalisations, années d’expérience, garanties.",
+   "when": {
+    "fact": "commerce.trust_signal_share",
+    "op": "eq",
+    "value": 0
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 35,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Signal de confiance présent dans les publications"
+  },
+  {
+   "id": "REC_118",
+   "criterion_id": "COMMERCE_008",
+   "title": "Confiance peu travaillée",
+   "action": "Publier régulièrement des témoignages vérifiables (avec accord écrit) et répondre publiquement aux avis.",
+   "when": {
+    "criterion": "COMMERCE_008",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 35,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_008 ≥ 75"
+  },
+  {
+   "id": "REC_119",
+   "criterion_id": "COMMERCE_009",
+   "title": "Promotions mal annoncées",
+   "action": "Annoncer les promotions avec une date de fin, des conditions claires et le prix avant/après.",
+   "when": {
+    "criterion": "COMMERCE_009",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 30,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_009 ≥ 75"
+  },
+  {
+   "id": "REC_120",
+   "criterion_id": "COMMERCE_009",
+   "title": "Promotions permanentes",
+   "action": "Espacer les promotions et alterner avec des contenus de valeur pour préserver l’image de prix.",
+   "when": {
+    "fact": "commerce.promotion_share",
+    "op": "gte",
+    "value": 50
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Promotions < 50 % des publications"
+  },
+  {
+   "id": "REC_121",
+   "criterion_id": "COMMERCE_010",
+   "title": "Objectifs commerciaux non suivis",
+   "action": "Relier les publications commerciales à un objectif chiffré que vous fixez (ex. demandes par semaine) et le suivre.",
+   "when": {
+    "criterion": "COMMERCE_010",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_010 ≥ 75"
+  },
+  {
+   "id": "REC_122",
+   "criterion_id": "SEO_001",
+   "title": "Nom peu descriptif",
+   "action": "Ajouter au nom affiché un mot décrivant l’activité si la plateforme l’autorise.",
+   "when": {
+    "criterion": "SEO_001",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_001 ≥ 75",
+   "example": "« Atelier Kaboré – Couture sur mesure »"
+  },
+  {
+   "id": "REC_123",
+   "criterion_id": "SEO_002",
+   "title": "Peu de mots-clés dans la biographie",
+   "action": "Ajouter dans la biographie les termes que vos clients recherchent (produit, service, ville).",
+   "when": {
+    "all": [
+     {
+      "fact": "profile.bio_keyword_coverage",
+      "op": "gt",
+      "value": 0
+     },
+     {
+      "fact": "profile.bio_keyword_coverage",
+      "op": "lt",
+      "value": 50
+     }
+    ]
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au moins 50 % des mots-clés métier dans la biographie"
+  },
+  {
+   "id": "REC_124",
+   "criterion_id": "SEO_003",
+   "title": "Peu de mots-clés dans les légendes",
+   "action": "Employer naturellement les mots-clés de l’activité dans les légendes (produit, ville, usage).",
+   "when": {
+    "fact": "seo.post_keyword_coverage",
+    "op": "lt",
+    "value": 50
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au moins 50 % des mots-clés employés sur la période"
+  },
+  {
+   "id": "REC_125",
+   "criterion_id": "SEO_003",
+   "title": "Vocabulaire métier absent",
+   "action": "Établir une liste de 10 mots-clés métier et en utiliser 1 ou 2 par publication.",
+   "when": {
+    "criterion": "SEO_003",
+    "op": "lte",
+    "value": 25
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_003 ≥ 50"
+  },
+  {
+   "id": "REC_126",
+   "criterion_id": "SEO_004",
+   "title": "Aucun hashtag",
+   "action": "Ajouter quelques hashtags précis (activité, ville, marque) plutôt que des hashtags très génériques.",
+   "when": {
+    "fact": "seo.hashtag_share",
+    "op": "eq",
+    "value": 0
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 30,
+    "urgency": 20,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Hashtags présents dans les publications",
+   "platforms": [
+    "Instagram",
+    "TikTok",
+    "LinkedIn",
+    "Facebook"
+   ]
+  },
+  {
+   "id": "REC_127",
+   "criterion_id": "SEO_004",
+   "title": "Trop de hashtags",
+   "action": "Réduire le nombre de hashtags et garder les plus pertinents.",
+   "when": {
+    "fact": "seo.mean_hashtags",
+    "op": "gt",
+    "value": 15
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 25,
+    "urgency": 20,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au plus 15 hashtags par légende en moyenne"
+  },
+  {
+   "id": "REC_128",
+   "criterion_id": "SEO_004",
+   "title": "Hashtags peu travaillés",
+   "action": "Créer un hashtag de marque et l’utiliser de façon constante.",
+   "when": {
+    "criterion": "SEO_004",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 25,
+    "urgency": 15,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_004 ≥ 75"
+  },
+  {
+   "id": "REC_129",
+   "criterion_id": "SEO_005",
+   "title": "Lieu rarement mentionné",
+   "action": "Mentionner la ville ou le quartier et utiliser l’identification de lieu de la plateforme.",
+   "when": {
+    "fact": "seo.location_mention_share",
+    "op": "lt",
+    "value": 20
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Lieu mentionné dans au moins 20 % des légendes",
+   "exclude_sectors": [
+    "createur"
+   ]
+  },
+  {
+   "id": "REC_130",
+   "criterion_id": "SEO_005",
+   "title": "Fiche locale à créer ou vérifier",
+   "action": "Créer ou vérifier la fiche d’établissement gratuite Google Business Profile avec la même adresse.",
+   "when": {
+    "criterion": "SEO_005",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 35,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_005 ≥ 75",
+   "exclude_sectors": [
+    "createur"
+   ]
+  },
+  {
+   "id": "REC_131",
+   "criterion_id": "SEO_006",
+   "title": "Services non décrits",
+   "action": "Lister vos principaux services ou produits dans la section dédiée du profil.",
+   "when": {
+    "fact": "profile.services_described",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 35,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Section services renseignée"
+  },
+  {
+   "id": "REC_132",
+   "criterion_id": "SEO_006",
+   "title": "Services décrits sans les mots des clients",
+   "action": "Décrire chaque service en une phrase avec le mot que le client emploierait pour le chercher.",
+   "when": {
+    "criterion": "SEO_006",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_006 ≥ 75"
+  },
+  {
+   "id": "REC_133",
+   "criterion_id": "SEO_007",
+   "title": "Titres peu explicites",
+   "action": "Rédiger des titres qui commencent par le sujet principal et restent courts.",
+   "when": {
+    "criterion": "SEO_007",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 30,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_007 ≥ 75",
+   "platforms": [
+    "YouTube"
+   ]
+  },
+  {
+   "id": "REC_134",
+   "criterion_id": "SEO_007",
+   "title": "Descriptions de vidéos absentes",
+   "action": "Ajouter sous chaque vidéo une description détaillée (contenu, liens, contacts, chapitres).",
+   "when": {
+    "criterion": "SEO_007",
+    "op": "lte",
+    "value": 25
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_007 ≥ 50",
+   "platforms": [
+    "YouTube"
+   ]
+  },
+  {
+   "id": "REC_135",
+   "criterion_id": "SEO_008",
+   "title": "Textes alternatifs peu descriptifs",
+   "action": "Renseigner le texte alternatif des images avec une description précise et des mots-clés naturels.",
+   "when": {
+    "criterion": "SEO_008",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 25,
+    "urgency": 15,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_008 ≥ 75",
+   "platforms": [
+    "Facebook",
+    "Instagram",
+    "LinkedIn"
+   ]
+  },
+  {
+   "id": "REC_136",
+   "criterion_id": "SEO_009",
+   "title": "Liens peu explicites",
+   "action": "Utiliser des liens courts, explicites et fonctionnels ; vérifier qu’ils s’ouvrent sur mobile.",
+   "when": {
+    "criterion": "SEO_009",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 30,
+    "urgency": 30,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_009 ≥ 75"
+  },
+  {
+   "id": "REC_137",
+   "criterion_id": "SEO_010",
+   "title": "Identifiants différents selon les réseaux",
+   "action": "Harmoniser l’identifiant (@nom) sur tous les réseaux pour être trouvé facilement.",
+   "when": {
+    "fact": "profile.username_consistent",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Identifiant identique sur les réseaux"
+  },
+  {
+   "id": "REC_138",
+   "criterion_id": "SEO_010",
+   "title": "Identifiant difficile à retenir",
+   "action": "Choisir un identifiant court, sans chiffres inutiles, proche du nom commercial.",
+   "when": {
+    "criterion": "SEO_010",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 20,
+    "ease": 70,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_010 ≥ 75"
+  },
+  {
+   "id": "REC_139",
+   "criterion_id": "SERVICE_001",
+   "title": "Aucun canal de service client suivi",
+   "action": "Ouvrir au moins un canal suivi (messagerie de la page, WhatsApp Business).",
+   "when": {
+    "fact": "service.channels",
+    "op": "eq",
+    "value": 0
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 70,
+    "urgency": 70,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Au moins un canal de service suivi"
+  },
+  {
+   "id": "REC_140",
+   "criterion_id": "SERVICE_001",
+   "title": "Canaux peu clairs",
+   "action": "Indiquer quel canal utiliser pour quelle demande (commande, réclamation, information).",
+   "when": {
+    "criterion": "SERVICE_001",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SERVICE_001 ≥ 75"
+  },
+  {
+   "id": "REC_141",
+   "criterion_id": "SERVICE_002",
+   "title": "Beaucoup de messages sans réponse",
+   "action": "Répondre à tous les messages, au minimum par une réponse d’attente indiquant le délai.",
+   "when": {
+    "fact": "service.response_rate",
+    "op": "lt",
+    "value": 50
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 70,
+    "urgency": 70,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Taux de réponse ≥ 50 %"
+  },
+  {
+   "id": "REC_142",
+   "criterion_id": "SERVICE_002",
+   "title": "Taux de réponse à améliorer",
+   "action": "Enregistrer des réponses types pour les questions fréquentes afin de répondre à chaque message.",
+   "when": {
+    "all": [
+     {
+      "fact": "service.response_rate",
+      "op": "gte",
+      "value": 50
+     },
+     {
+      "fact": "service.response_rate",
+      "op": "lt",
+      "value": 90
+     }
+    ]
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 45,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Taux de réponse ≥ 90 %"
+  },
+  {
+   "id": "REC_143",
+   "criterion_id": "SERVICE_003",
+   "title": "Réponses lentes",
+   "action": "Consulter les messages à heures fixes (par exemple trois fois par jour) pour réduire le délai.",
+   "when": {
+    "fact": "service.response_time_hours",
+    "op": "gt",
+    "value": 24
+   },
+   "basis": "convention",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 60,
+    "urgency": 55,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Délai moyen ≤ 24 heures"
+  },
+  {
+   "id": "REC_144",
+   "criterion_id": "SERVICE_003",
+   "title": "Délai non annoncé",
+   "action": "Activer un message d’absence indiquant les horaires de réponse.",
+   "when": {
+    "criterion": "SERVICE_003",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 95,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SERVICE_003 ≥ 75"
+  },
+  {
+   "id": "REC_145",
+   "criterion_id": "SERVICE_004",
+   "title": "Données personnelles de clients exposées",
+   "action": "Retirer ou masquer immédiatement les données personnelles visibles et poursuivre l’échange en privé.",
+   "when": {
+    "fact": "content.personal_data_exposed",
+    "op": "is_true"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 90,
+    "urgency": 100,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Aucune donnée personnelle visible",
+   "override": "confidentiality"
+  },
+  {
+   "id": "REC_146",
+   "criterion_id": "SERVICE_005",
+   "title": "Aucun avis client",
+   "action": "Inviter les clients satisfaits à laisser un avis (lien direct après achat), sans contrepartie.",
+   "when": {
+    "fact": "service.reviews_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Avis clients visibles"
+  },
+  {
+   "id": "REC_147",
+   "criterion_id": "SERVICE_005",
+   "title": "Avis sans réponse",
+   "action": "Répondre à chaque avis, positif ou négatif, avec courtoisie et une solution concrète.",
+   "when": {
+    "criterion": "SERVICE_005",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 45,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SERVICE_005 ≥ 75"
+  },
+  {
+   "id": "REC_148",
+   "criterion_id": "SERVICE_006",
+   "title": "Réclamations publiques sans réponse",
+   "action": "Traiter en priorité ces réclamations : reconnaître le problème, proposer une solution, poursuivre en privé.",
+   "when": {
+    "fact": "service.unanswered_complaints",
+    "op": "gt",
+    "value": 0
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 80,
+    "urgency": 95,
+    "ease": 80,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Aucune réclamation publique sans réponse",
+   "override": "critical"
+  },
+  {
+   "id": "REC_149",
+   "criterion_id": "SERVICE_006",
+   "title": "Traitement des réclamations à organiser",
+   "action": "Écrire une procédure simple : qui répond, en combien de temps, avec quelles solutions.",
+   "when": {
+    "criterion": "SERVICE_006",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 50,
+    "urgency": 40,
+    "ease": 75,
+    "affordability": 100
+   },
+   "effort": "medium",
+   "cost_fcfa": 0,
+   "kpi": "Critère SERVICE_006 ≥ 75"
+  },
+  {
+   "id": "REC_150",
+   "criterion_id": "SERVICE_007",
+   "title": "Pas de réponses aux questions fréquentes",
+   "action": "Publier une FAQ (épinglée ou en story à la une) : prix, livraison, paiement, horaires.",
+   "when": {
+    "fact": "service.faq_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 45,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "FAQ publiée"
+  },
+  {
+   "id": "REC_151",
+   "criterion_id": "SERVICE_007",
+   "title": "Réponses incomplètes",
+   "action": "Donner des réponses complètes en un message : réponse, prochaine étape, contact.",
+   "when": {
+    "criterion": "SERVICE_007",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SERVICE_007 ≥ 75"
+  },
+  {
+   "id": "REC_152",
+   "criterion_id": "SERVICE_008",
+   "title": "Ton des réponses inégal",
+   "action": "Adopter un ton courtois et constant dans toutes les réponses, même face aux critiques.",
+   "when": {
+    "criterion": "SERVICE_008",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SERVICE_008 ≥ 75"
+  },
+  {
+   "id": "REC_153",
+   "criterion_id": "SERVICE_009",
+   "title": "Pas de suivi après achat",
+   "action": "Recontacter le client après livraison ou prestation pour vérifier sa satisfaction.",
+   "when": {
+    "fact": "service.follow_up_process",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 25,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Suivi après achat en place"
+  },
+  {
+   "id": "REC_154",
+   "criterion_id": "SERVICE_009",
+   "title": "Demandes suivies au cas par cas",
+   "action": "Noter les demandes en cours dans un tableau simple pour n’en oublier aucune.",
+   "when": {
+    "criterion": "SERVICE_009",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SERVICE_009 ≥ 75"
+  },
+  {
+   "id": "REC_155",
+   "criterion_id": "SERVICE_010",
+   "title": "Réponses automatiques absentes",
+   "action": "Configurer les réponses automatiques gratuites de la messagerie (accueil, absence, questions fréquentes).",
+   "when": {
+    "fact": "service.auto_reply_present",
+    "op": "is_false"
+   },
+   "basis": "observation",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 40,
+    "urgency": 30,
+    "ease": 90,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Réponses automatiques configurées",
+   "platforms": [
+    "Facebook",
+    "Instagram"
+   ]
+  },
+  {
+   "id": "REC_156",
+   "criterion_id": "SERVICE_010",
+   "title": "Assistance hors horaires absente",
+   "action": "Prévoir une solution hors horaires : message d’absence, FAQ, numéro d’urgence si pertinent.",
+   "when": {
+    "criterion": "SERVICE_010",
+    "op": "lte",
+    "value": 50
+   },
+   "basis": "criterion",
+   "requires_evidence": true,
+   "priority": {
+    "impact": 35,
+    "urgency": 25,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SERVICE_010 ≥ 75"
+  },
+  {
+   "id": "REC_157",
+   "criterion_id": "PROFILE_004",
+   "title": "Profil non documenté",
+   "action": "Ajouter une capture de l’en-tête du profil (nom, photo, biographie, contacts) pour l’évaluer.",
+   "when": {
+    "criterion": "PROFILE_004",
+    "status": "unavailable"
+   },
+   "basis": "missing_data",
+   "requires_evidence": false,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère PROFILE_004 évalué au prochain audit"
+  },
+  {
+   "id": "REC_158",
+   "criterion_id": "VISUAL_003",
+   "title": "Visuels non fournis",
+   "action": "Ajouter des visuels récents (captures ou fichiers) à l’audit pour évaluer leur qualité technique.",
+   "when": {
+    "criterion": "VISUAL_003",
+    "status": "unavailable"
+   },
+   "basis": "missing_data",
+   "requires_evidence": false,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère VISUAL_003 évalué au prochain audit"
+  },
+  {
+   "id": "REC_159",
+   "criterion_id": "CONTENT_001",
+   "title": "Publications non fournies",
+   "action": "Importer les légendes et visuels de la période pour évaluer la pertinence des contenus.",
+   "when": {
+    "criterion": "CONTENT_001",
+    "status": "unavailable"
+   },
+   "basis": "missing_data",
+   "requires_evidence": false,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère CONTENT_001 évalué au prochain audit"
+  },
+  {
+   "id": "REC_160",
+   "criterion_id": "ENGAGEMENT_001",
+   "title": "Statistiques non fournies",
+   "action": "Importer les statistiques de la période (export de la plateforme) pour mesurer l’engagement.",
+   "when": {
+    "criterion": "ENGAGEMENT_001",
+    "status": "unavailable"
+   },
+   "basis": "missing_data",
+   "requires_evidence": false,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère ENGAGEMENT_001 évalué au prochain audit"
+  },
+  {
+   "id": "REC_161",
+   "criterion_id": "REGULARITY_001",
+   "title": "Liste des publications incomplète",
+   "action": "Importer la liste complète des publications de la période (export) pour mesurer le rythme.",
+   "when": {
+    "criterion": "REGULARITY_001",
+    "status": "unavailable"
+   },
+   "basis": "missing_data",
+   "requires_evidence": false,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère REGULARITY_001 évalué au prochain audit"
+  },
+  {
+   "id": "REC_162",
+   "criterion_id": "COMMERCE_001",
+   "title": "Légendes non fournies",
+   "action": "Importer les légendes des publications pour vérifier la présence d’appels à l’action.",
+   "when": {
+    "criterion": "COMMERCE_001",
+    "status": "unavailable"
+   },
+   "basis": "missing_data",
+   "requires_evidence": false,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère COMMERCE_001 évalué au prochain audit"
+  },
+  {
+   "id": "REC_163",
+   "criterion_id": "SEO_002",
+   "title": "Mots-clés métier non définis",
+   "action": "Renseigner les mots-clés de l’activité dans l’espace pour évaluer le référencement.",
+   "when": {
+    "criterion": "SEO_002",
+    "status": "unavailable"
+   },
+   "basis": "missing_data",
+   "requires_evidence": false,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SEO_002 évalué au prochain audit"
+  },
+  {
+   "id": "REC_164",
+   "criterion_id": "SERVICE_002",
+   "title": "Taux de réponse non fourni",
+   "action": "Relever le taux et le délai de réponse indiqués par la plateforme et les saisir.",
+   "when": {
+    "criterion": "SERVICE_002",
+    "status": "unavailable"
+   },
+   "basis": "missing_data",
+   "requires_evidence": false,
+   "priority": {
+    "impact": 40,
+    "urgency": 35,
+    "ease": 85,
+    "affordability": 100
+   },
+   "effort": "low",
+   "cost_fcfa": 0,
+   "kpi": "Critère SERVICE_002 évalué au prochain audit"
+  }
+ ]
+}
