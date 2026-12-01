@@ -40,3 +40,6 @@ secrets/
 Thumbs.db
 *.log
 .wrangler/
+
+# Sorties des tests d’images (goldens) en échec
+**/test/failures/
