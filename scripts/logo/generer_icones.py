@@ -73,6 +73,11 @@ def main():
         t = round(108 * d)
         png(compose(t, t * 48 / 108, fond=None), os.path.join(res, f'mipmap-{nom}/ic_launcher_foreground.png'), t)
         png(compose(t, t * 48 / 108, fond=None, blanc=True), os.path.join(res, f'mipmap-{nom}/ic_launcher_monochrome.png'), t)
+
+    # Symbole seul, fond transparent, pour l'en-tête de l'application Android (hauteur 56 dp × 3).
+    chemin = os.path.join(RACINE, 'apps/android/assets/brand/symbole.png')
+    subprocess.run(['rsvg-convert', '-h', '168', '-o', chemin, SOURCE], check=True)
+    print('✓', os.path.relpath(chemin, RACINE))
     return 0
 
 

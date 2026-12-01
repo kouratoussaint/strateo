@@ -13,6 +13,11 @@ dependencies:
   lucide_icons_flutter: ^4.0.5
   strateo_score_engine:
     path: ../../packages/score-engine/dart
+  supabase_flutter: 2.18.3
+  go_router: 18.1.5
+  flutter_riverpod: 3.5.0
+  flutter_secure_storage: 11.2.0
+  shared_preferences: 2.5.6
 
 dev_dependencies:
   flutter_test:
@@ -23,6 +28,7 @@ flutter:
   uses-material-design: true
   assets:
     - assets/brand/logo_horizontal_fond_sombre.png
+    - assets/brand/symbole.png
   fonts:
     - family: Inter
       fonts:

@@ -1,36 +1,63 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../config/supabase_config.dart';
 import '../design/theme.dart';
 import '../design/tokens.g.dart';
-import '../features/boot/boot_screen.dart';
+import '../features/config/config_missing_screen.dart';
+import 'router.dart';
+import 'services.dart';
+import 'theme_controller.dart';
 
-/// Préférence de thème : clair par défaut (docs/05-ux-design.md).
-/// Persistance prévue avec les paramètres (phase 9) ; en mémoire pour l'instant.
-class ThemeController extends ValueNotifier<ThemeMode> {
-  ThemeController([super.value = ThemeMode.light]);
-}
-
+/// Racine de l'application : services fournis (Supabase en production, doubles dans les tests).
 class StrateoApp extends StatelessWidget {
-  const StrateoApp({super.key, this.themeController});
+  const StrateoApp({super.key, required this.services});
 
-  final ThemeController? themeController;
+  final AppServices services;
 
   @override
   Widget build(BuildContext context) {
-    final controller = themeController ?? ThemeController();
-    return ValueListenableBuilder<ThemeMode>(
-      valueListenable: controller,
-      builder: (context, mode, _) => MaterialApp(
-        title: 'Stratéo',
-        debugShowCheckedModeBanner: false,
-        theme: StTheme.light(),
-        darkTheme: StTheme.dark(),
-        themeMode: mode,
-        themeAnimationDuration: StMotion.theme,
-        themeAnimationCurve: Curves.easeOut,
-        locale: const Locale('fr'),
-        home: BootScreen(themeController: controller),
-      ),
+    return ProviderScope(
+      overrides: [servicesProvider.overrideWithValue(services)],
+      // Pas de nouvelle tentative automatique : les erreurs sont présentées avec une action « Réessayer ».
+      retry: (_, _) => null,
+      child: const _RouterApp(),
     );
   }
+}
+
+class _RouterApp extends ConsumerWidget {
+  const _RouterApp();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    return MaterialApp.router(
+      title: 'Stratéo',
+      debugShowCheckedModeBanner: false,
+      theme: StTheme.light(),
+      darkTheme: StTheme.dark(),
+      themeMode: ref.watch(themeModeProvider),
+      themeAnimationDuration: StMotion.theme,
+      themeAnimationCurve: Curves.easeOut,
+      locale: const Locale('fr'),
+      routerConfig: ref.watch(routerProvider),
+    );
+  }
+}
+
+/// Build sans configuration valide : un seul écran explicatif, aucun appel réseau.
+class UnconfiguredApp extends StatelessWidget {
+  const UnconfiguredApp({super.key, required this.problem});
+
+  final ConfigProblem problem;
+
+  @override
+  Widget build(BuildContext context) => MaterialApp(
+    title: 'Stratéo',
+    debugShowCheckedModeBanner: false,
+    theme: StTheme.light(),
+    darkTheme: StTheme.dark(),
+    locale: const Locale('fr'),
+    home: ConfigMissingScreen(problem: problem),
+  );
 }

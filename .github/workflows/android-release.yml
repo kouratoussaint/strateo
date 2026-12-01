@@ -68,7 +68,10 @@ jobs:
       - run: flutter pub get
       - run: flutter test
       - name: Compilation APK release signé
-        run: flutter build apk --release || { echo "Nouvelle tentative dans 60 s"; sleep 60; flutter build apk --release; }
+        env:
+          # Configuration PUBLIQUE uniquement (URL + clé publishable, ADR-0008/0017).
+          DEFINES: --dart-define-from-file=../../config/supabase.public.json
+        run: flutter build apk --release $DEFINES || { echo "Nouvelle tentative dans 60 s"; sleep 60; flutter build apk --release $DEFINES; }
       - name: Renommer et calculer les sommes de contrôle
         run: |
           version="${GITHUB_REF_NAME#v}"

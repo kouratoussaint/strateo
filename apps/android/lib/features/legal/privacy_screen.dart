@@ -1,0 +1,73 @@
+import 'package:material_ui/material_ui.dart';
+
+import '../../design/tokens.g.dart';
+
+/// Règles de confidentialité de la version de test : uniquement ce que l'application fait réellement
+/// (même contenu que la page Web). Une version validée juridiquement est requise avant la bêta publique.
+class PrivacyScreen extends StatelessWidget {
+  const PrivacyScreen({super.key});
+
+  static const sections = [
+    (
+      'Données de votre compte',
+      'Adresse e-mail, nom affiché et préférences. Le mot de passe est géré par le service d’authentification et '
+          'n’est jamais stocké en clair.',
+    ),
+    (
+      'Réseaux sociaux',
+      'Stratéo ne vous demande jamais le mot de passe d’un réseau social. Les audits reposent sur les données que vous '
+          'saisissez ou importez, et sur l’adresse publique d’un profil.',
+    ),
+    (
+      'Hébergement et isolation',
+      'Les données sont enregistrées dans une base PostgreSQL hébergée par Supabase, dans l’Union européenne. Chaque '
+          'espace (entreprise, créateur, client ou prospect) est isolé : seules les personnes qui en sont membres '
+          'peuvent y accéder.',
+    ),
+    (
+      'Intelligence artificielle',
+      'L’analyse repose par défaut sur le moteur Stratéo Core, qui fonctionne sans service d’IA externe. Aucune '
+          'donnée n’est transmise à un fournisseur d’IA sans votre consentement explicite.',
+    ),
+    (
+      'Stockage sur cet appareil',
+      'Votre session de connexion est conservée dans le stockage chiffré d’Android, votre préférence de thème dans '
+          'les préférences de l’application. La déconnexion supprime la session de cet appareil.',
+    ),
+    (
+      'Résultats et recommandations',
+      'Le Stratéo Score et les recommandations sont calculés à partir des données disponibles, avec leurs preuves et '
+          'leurs limites. Ils ne garantissent ni ventes ni résultats.',
+    ),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Scaffold(
+      appBar: AppBar(title: const Text('Confidentialité')),
+      body: SafeArea(
+        child: ListView(
+          padding: const EdgeInsets.all(StSpace.screenMargin),
+          children: [
+            Semantics(
+              header: true,
+              child: Text('Confidentialité et utilisation', style: theme.textTheme.headlineLarge),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              'Version de test. Ce texte décrit le fonctionnement actuel de l’application.',
+              style: theme.textTheme.bodyMedium,
+            ),
+            for (final (title, body) in sections) ...[
+              const SizedBox(height: 20),
+              Semantics(header: true, child: Text(title, style: theme.textTheme.titleLarge)),
+              const SizedBox(height: 6),
+              Text(body, style: theme.textTheme.bodyLarge),
+            ],
+          ],
+        ),
+      ),
+    );
+  }
+}

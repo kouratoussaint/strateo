@@ -14,7 +14,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 6 | Base de données | ✅ | Schéma V1, RLS, stockage, 115 tests pgTAP (ADR-0009, ADR-0013) ; **projet distant en service** (`tyqkdufxzhvjuvlsfssc`) |
 | 7 | Design System | ✅ | Web et Android (composants miroirs, galeries, contrastes mesurés, goldens) ; **symbole vectoriel validé** (`design/branding/vectoriel/`), icônes Android adaptatives et thématiques, favicon, icônes PWA |
 | 8 | Moteur Stratéo Core | ✅ | Critères de fin atteints (parité Dart/TS, 164 règles testées, mode dégradé sans IA). Six moteurs TS + Dart à parité : score, statistiques, éditorial, visuel, recommandations (164 règles), **audit Core** (faits, notation de 46 critères sans IA, périmètres, pipeline) ; **passerelle IA** prête et désactivée (contrat strict, consentement, quotas, cache) |
-| 9 | Modules fonctionnels | 🟡 | **Web** : authentification complète (inscription, confirmation, connexion, récupération), coque de l'application, profil (ADR-0017). Android et autres modules à suivre. |
+| 9 | Modules fonctionnels | 🟡 | **Authentification complète Web et Android** (inscription, confirmation, connexion, récupération), coque de l'application, profil (ADR-0017, ADR-0018) ; projet distant configuré (règles du mot de passe, URL de redirection). Autres modules à suivre. |
 | 10–15 | Interfaces, motion, recette, APK, Web, versions | ⏳ | Voir PLAN.md |
 
 ## Ce qui fonctionne et est testé
@@ -38,6 +38,8 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
   - 58 tests Node (16 réponses de référence, concordance validateur/schéma, injection, 13 scénarios de passerelle) ; vérification Deno des types et analyse statique en CI.
 - **Authentification Web** (ADR-0017) : inscription (règles du mot de passe affichées, conditions), confirmation par lien PKCE à usage unique, connexion (renvoi de l'e-mail de confirmation), mot de passe oublié et réinitialisation, réponses neutres (pas d'énumération des comptes), garde des pages connectées sans redirection ouverte, déconnexion locale avec vidage du cache, configuration publique vérifiée (clé secrète refusée, absente du build), page de confidentialité factuelle ; coque (en-tête, barre latérale, barre inférieure mobile, seuls les modules livrés), accueil et profil (nom affiché, thème).
   - 100 tests Web de plus : parcours complets avec doubles en mémoire et mode strict, traduction des erreurs Supabase, politique de mot de passe, configuration, axe-core sur chaque écran.
+- **Authentification Android** (ADR-0018) : mêmes parcours et règles que le Web, liens de retour `com.strateo.app://login-callback`, session et vérificateur PKCE dans le stockage chiffré, Riverpod (session, profil, thème mémorisé), go_router (redirection pure testée), coque avec barre inférieure (Accueil, Profil), confidentialité, écran « configuration requise ».
+  - 52 tests Android de plus : parcours complets avec doubles en mémoire, configuration, mot de passe, erreurs Supabase, routage, cibles tactiles, libellés et contraste.
 - **Web** : React/Vite/TS + Tailwind 4 branché sur les tokens, composants du Design System (boutons, champs, cartes, badges, messages, états vide/erreur/chargement, jauge du Stratéo Score, progression d'audit), galerie `/#/design-system` ; 24 tests dont audit axe-core et contrastes ; build 279 Ko JS (88 Ko gzip).
 - **Laboratoire des moteurs** (`#/laboratoire`, ADR-0015) : outil interne pour essayer les moteurs sur ses propres données (texte, images, statistiques, score, recommandations), calculs dans le navigateur, absent des builds de production sauf `VITE_LABORATOIRE=1` ; faits repris des mesures seulement s'ils correspondent exactement au catalogue. 42 tests (lecture des saisies, faits établis à la main, parcours complets, axe-core).
 - **Android** : Flutter Material 3, thèmes issus des tokens, composants du Design System miroirs du Web (dont jauge du score et progression d'audit), galerie ; 23 tests : comportements, contraste du texte rendu en clair et sombre, cibles tactiles, goldens, réduction du mouvement.
@@ -48,7 +50,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 
 | Indicateur | Objectif | Mesure |
 |---|---|---|
-| Tests automatisés | 100 % verts | 911 tests verts (368 TS moteurs, 58 passerelle IA, 170 Web, 177 Dart moteurs, 23 Android, 115 pgTAP) |
+| Tests automatisés | 100 % verts | 963 tests verts (368 TS moteurs, 58 passerelle IA, 170 Web, 177 Dart moteurs, 75 Android, 115 pgTAP) |
 | Taille APK | < 50 Mo | Mesurée par `android-ci` (résumé du job) |
 | Démarrage, score, PDF | < 3 s, < 1 s, < 5 s | Non mesuré (phases 9–12) |
 
@@ -56,8 +58,6 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 
 | Sujet | Bloque | Détail |
 |---|---|---|
-| Renommer le projet Supabase en `STRATEO` | — | Cosmétique : Project Settings → General → Project name (le connecteur ne le permet pas). |
-| Règles de mot de passe, URL de redirection et inscription du projet distant | Phase 9 | Authentication : longueur ≥ 10, minuscules/majuscules/chiffres, confirmation d'e-mail (comme `supabase/config.jsonc`). |
 | SMTP gratuit + domaine d'envoi | Phase 9 | Indispensable : le SMTP intégré n'écrit qu'aux membres de l'équipe. |
 | Cloudflare (compte, jeton restreint Pages, ID de compte) | Phase 14 | Secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. |
 | Clé de signature Android | Phase 13 | Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. |
@@ -73,6 +73,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
 | 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0015) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-01 | Phase 9 : authentification Android (PKCE, liens de retour, session chiffrée), ADR-0018 ; configuration d'authentification appliquée au projet distant par le workflow `supabase-config` (règles du mot de passe, URL de redirection, changement de mot de passe sécurisé). |
 | 2026-12-01 | Phase 9 : authentification Web (PKCE, sans énumération), routeur, coque, profil, ADR-0017. |
 | 2026-12-01 | **Phase 8 terminée** : critères de fin du plan vérifiés en CI. |
 | 2026-12-01 | Phase 8 : passerelle IA (contrat strict, minimisation, consentement, quotas, cache, mode dégradé), Edge Function vérifiée sous Deno, ADR-0016. |
