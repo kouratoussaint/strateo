@@ -1,118 +1,86 @@
+@import 'tailwindcss';
 @import './tokens.css';
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
+/* Le thème sombre est piloté par les variables CSS (tokens.css) ; la variante « dark: »
+   suit l'attribut data-theme pour les rares cas où une classe dédiée est nécessaire. */
+@custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
+
+@theme inline {
+  --font-sans: var(--st-font-family);
+
+  --color-background: var(--st-background);
+  --color-surface: var(--st-surface);
+  --color-fg: var(--st-text);
+  --color-fg-muted: var(--st-text-secondary);
+  --color-border: var(--st-border);
+  --color-input: var(--st-input-border);
+  --color-navy: var(--st-brand-navy);
+
+  --color-primary: var(--st-primary);
+  --color-on-primary: var(--st-on-primary);
+  --color-primary-fg: var(--st-primary-text);
+  --color-info: var(--st-info);
+  --color-on-info: var(--st-on-info);
+  --color-info-fg: var(--st-info-text);
+  --color-success: var(--st-success-fill);
+  --color-on-success: var(--st-on-success-fill);
+  --color-success-fg: var(--st-success-text);
+  --color-warning: var(--st-warning-fill);
+  --color-on-warning: var(--st-on-warning-fill);
+  --color-warning-fg: var(--st-warning-text);
+  --color-danger: var(--st-error-fill);
+  --color-on-danger: var(--st-on-error-fill);
+  --color-danger-fg: var(--st-error-text);
+
+  --radius-card: var(--st-radius-card);
+  --radius-button: var(--st-radius-button);
+
+  --text-h1: var(--st-font-size-h1);
+  --text-h1--line-height: var(--st-line-height-h1);
+  --text-h2: var(--st-font-size-h2);
+  --text-h2--line-height: var(--st-line-height-h2);
+  --text-h3: var(--st-font-size-h3);
+  --text-h3--line-height: var(--st-line-height-h3);
+  --text-body: var(--st-font-size-body);
+  --text-body--line-height: var(--st-line-height-body);
+  --text-secondary: var(--st-font-size-secondary);
+  --text-secondary--line-height: var(--st-line-height-secondary);
 }
 
-html,
-body,
-#root {
-  min-height: 100%;
-  margin: 0;
+@layer base {
+  html,
+  body,
+  #root {
+    min-height: 100%;
+  }
+
+  body {
+    @apply bg-background text-body text-fg antialiased;
+    font-family: var(--st-font-family);
+    transition:
+      background-color var(--st-motion-theme) var(--st-motion-easing),
+      color var(--st-motion-theme) var(--st-motion-easing);
+  }
+
+  :focus-visible {
+    outline: 3px solid var(--st-primary-text);
+    outline-offset: 2px;
+  }
 }
 
-body {
-  font-family: var(--st-font-family);
-  font-size: var(--st-font-size-body);
-  line-height: var(--st-line-height-body);
-  color: var(--st-text);
-  background: var(--st-background);
-  transition:
-    background-color var(--st-motion-theme) var(--st-motion-easing),
-    color var(--st-motion-theme) var(--st-motion-easing);
+@layer utilities {
+  .motion-enter {
+    animation: st-enter var(--st-motion-navigation) var(--st-motion-easing) both;
+  }
 }
 
-:focus-visible {
-  outline: 3px solid var(--st-primary-text);
-  outline-offset: 2px;
+@keyframes st-ring {
+  from {
+    stroke-dashoffset: var(--st-ring-from);
+  }
 }
 
-.skip-link {
-  position: absolute;
-  left: -9999px;
-}
-.skip-link:focus {
-  left: var(--st-space-16);
-  top: var(--st-space-16);
-}
-
-.boot {
-  min-height: 100vh;
-  display: grid;
-  place-items: center;
-  padding: var(--st-screen-margin);
-}
-
-.boot__card {
-  width: min(100%, 40rem);
-  background: var(--st-surface);
-  border: 1px solid var(--st-border);
-  border-radius: var(--st-radius-card);
-  padding: var(--st-space-24);
-  animation: boot-in var(--st-motion-navigation) var(--st-motion-easing) both;
-}
-
-.boot__brand {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--st-radius-button);
-  background: var(--st-brand-navy);
-}
-
-.boot h1 {
-  font-size: var(--st-font-size-h2);
-  line-height: var(--st-line-height-h2);
-  font-weight: var(--st-font-weight-h2);
-  margin: var(--st-space-24) 0 var(--st-space-8);
-}
-
-.boot p {
-  color: var(--st-text-secondary);
-  margin: 0 0 var(--st-space-16);
-}
-
-.theme-switch {
-  display: flex;
-  gap: var(--st-space-8);
-  border: 0;
-  padding: 0;
-  margin: 0;
-}
-
-.theme-switch legend {
-  padding: 0;
-  font-size: var(--st-font-size-secondary);
-  color: var(--st-text-secondary);
-  margin-bottom: var(--st-space-8);
-}
-
-.theme-switch button {
-  min-height: var(--st-size-touch-min);
-  min-width: var(--st-size-touch-min);
-  padding: 0 var(--st-space-16);
-  border-radius: var(--st-radius-button);
-  border: 1px solid var(--st-input-border);
-  background: var(--st-surface);
-  color: var(--st-text);
-  font: inherit;
-  cursor: pointer;
-  transition: transform var(--st-motion-tap) var(--st-motion-easing);
-}
-
-.theme-switch button:active {
-  transform: scale(var(--st-tap-scale));
-}
-
-.theme-switch button[aria-pressed='true'] {
-  background: var(--st-primary);
-  border-color: var(--st-primary);
-  color: var(--st-on-primary);
-}
-
-@keyframes boot-in {
+@keyframes st-enter {
   from {
     opacity: 0;
     transform: translateY(var(--st-motion-offset));
