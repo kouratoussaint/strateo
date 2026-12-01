@@ -10,6 +10,9 @@ dependencies:
   flutter:
     sdk: flutter
   material_ui: ^1.12.0
+  lucide_icons_flutter: ^4.0.5
+  strateo_score_engine:
+    path: ../../packages/score-engine/dart
 
 dev_dependencies:
   flutter_test:
