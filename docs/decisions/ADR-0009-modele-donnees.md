@@ -18,3 +18,11 @@ La V1 doit isoler strictement chaque client d'un SMM, préparer les rôles d'éq
 
 ## Conséquences
 Tests pgTAP exécutés en CI sur la vraie pile Supabase et en local sans Docker (`scripts/db-test-local.sh`). Les tests de mutation ont confirmé qu'une politique trop large, une contrainte N/D retirée ou un stockage sans contrôle d'espace font échouer la CI.
+
+## Contrôles du projet distant (2026-12-01)
+- Vérifications SQL : 41 tables, toutes avec RLS ; aucun privilège anonyme ; toutes les fonctions fixent `search_path` ; accès anonyme refusé et utilisateur sans espace limité au référentiel public (testé en se faisant passer pour ces rôles, dans une transaction annulée).
+- Advisors Supabase acceptés en connaissance de cause :
+  - `authenticated_security_definer_function_executable` (4) : `create_workspace`, `set_workspace_archived`, `convert_prospect_to_client`, `delete_workspace` sont des RPC **voulues** ; chacune vérifie elle-même l'identité, le rôle et les entrées, et c'est le seul moyen d'écrire dans `workspace_members` / `workspaces`.
+  - `rls_enabled_no_policy` sur `security_logs` : voulu, table réservée au serveur.
+  - Performances (index de clés étrangères manquants, index inutilisés) : base vide ; index ciblés à ajouter selon les requêtes réelles (phases 9–12) plutôt que 43 index a priori.
+

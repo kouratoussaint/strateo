@@ -6,7 +6,7 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | ADR | Titre | Statut |
 |---|---|---|
 | [0001](ADR-0001-monorepo.md) | Monorepo pnpm + Flutter, paquets créés au besoin | Acceptée |
-| [0002](ADR-0002-environnements-quotas.md) | Environnements compatibles avec les offres gratuites | En attente du propriétaire (projet Supabase) |
+| [0002](ADR-0002-environnements-quotas.md) | Environnements compatibles avec les offres gratuites | Acceptée (projet distant en service) |
 | [0003](ADR-0003-depot-public-licence.md) | Dépôt public, absence de licence ouverte | En attente du propriétaire (licence) |
 | [0004](ADR-0004-palette-accessible.md) | Rôles sémantiques et variantes accessibles de la palette | Acceptée |
 | [0005](ADR-0005-calcul-score.md) | Interprétation du calcul du Stratéo Score | Acceptée (à calibrer) |
