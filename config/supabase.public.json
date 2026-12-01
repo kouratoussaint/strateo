@@ -1,0 +1,8 @@
+{
+  "$comment": "Configuration PUBLIQUE du projet Supabase (ADR-0002, ADR-0008). Aucune valeur secrète : la clé publishable est destinée aux clients et protégée par la RLS. Les secrets (clé secret, mot de passe de base, jeton d'accès) restent dans GitHub Secrets.",
+  "projectRef": "tyqkdufxzhvjuvlsfssc",
+  "url": "https://tyqkdufxzhvjuvlsfssc.supabase.co",
+  "publishableKey": "sb_publishable_2fMsjHPdyYV5OaWnWWxJIA_W5ts-2p4",
+  "region": "eu-north-1",
+  "postgres": 17
+}

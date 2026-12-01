@@ -10,8 +10,8 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 2 | Initialisation du dépôt | ✅ | Monorepo, documentation, ressources du kit |
 | 3 | Environnement technique | ✅ | Node 22, pnpm 10, TypeScript 6.0, Flutter 3.50.1 / Dart 3.14 |
 | 4 | Architecture | ✅ | `apps/web`, `apps/android` (`com.strateo.app`, API 26+), `packages/score-engine/{ts,dart}` |
-| 5 | Workflows GitHub Actions | 🟡 | 6 workflows de CI actifs + 2 déploiements préparés ; `database-deploy` et `release` à créer avec le projet distant |
-| 6 | Base de données | ✅ / ⛔ | Schéma V1, RLS, stockage et 106 tests pgTAP verts (ADR-0009) ; **projet distant bloqué** par la décision Supabase (ADR-0002) |
+| 5 | Workflows GitHub Actions | 🟡 | 6 workflows de CI + 3 déploiements manuels préparés (`database-deploy`, `web-deploy`, `android-release`) ; `release` et sauvegarde planifiée à venir |
+| 6 | Base de données | ✅ | Schéma V1, RLS, stockage, 106 tests pgTAP (ADR-0009) ; **projet distant en service** (`tyqkdufxzhvjuvlsfssc`, 7 migrations vérifiées par empreinte) |
 | 7 | Design System | 🟡 | Tokens générés CSS/Dart, Inter embarquée, thèmes clair/sombre/système, contrastes AA testés ; composants et SVG du logo à faire |
 | 8 | Moteur Stratéo Core | 🟡 | `score-engine` TS + Dart terminé (parité bit à bit) ; autres moteurs à faire |
 | 9–15 | Modules, interfaces, motion, recette, APK, Web, versions | ⏳ | Voir PLAN.md |
@@ -39,7 +39,9 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 
 | Sujet | Bloque | Détail |
 |---|---|---|
-| Projet Supabase | Phase 6 (distant), 9 | L'organisation FASOSOFT a 2 projets Coupon Pro IA (1 actif, 1 en pause) ; l'offre gratuite autorise 2 projets actifs. Choisir : y créer `strateo` (empêche de réactiver COUPON PRO IA PROD sans en suspendre un autre) ou créer une nouvelle organisation gratuite. Région proposée : Europe (Paris ou Irlande). |
+| Renommer le projet Supabase en `STRATEO` | — | Cosmétique : Project Settings → General → Project name (le connecteur ne le permet pas). |
+| Secrets `SUPABASE_ACCESS_TOKEN` et `SUPABASE_DB_PASSWORD` | Migrations futures | Nécessaires au workflow `database-deploy`. |
+| Règles de mot de passe et d'inscription du projet distant | Phase 9 | Authentication : longueur ≥ 10, minuscules/majuscules/chiffres, confirmation d'e-mail (comme `supabase/config.jsonc`). |
 | SMTP gratuit + domaine d'envoi | Phase 9 | Indispensable : le SMTP intégré n'écrit qu'aux membres de l'équipe. |
 | Cloudflare (compte, jeton restreint Pages, ID de compte) | Phase 14 | Secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. |
 | Clé de signature Android | Phase 13 | Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. |
@@ -55,3 +57,4 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 |---|---|
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
+| 2026-12-01 | Projet distant : ancien COUPON PRO IA PROD réactivé, vérifié vide, 7 migrations appliquées et vérifiées ; contrôles de sécurité ; workflow `database-deploy` ; configuration publique `config/supabase.public.json`. |

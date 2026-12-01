@@ -35,11 +35,11 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @strateo/web test
-      - name: Build
-        env:
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
-        run: pnpm --filter @strateo/web build
+      - name: Build (configuration publique de config/supabase.public.json)
+        run: |
+          export VITE_SUPABASE_URL="$(jq -r .url config/supabase.public.json)"
+          export VITE_SUPABASE_PUBLISHABLE_KEY="$(jq -r .publishableKey config/supabase.public.json)"
+          pnpm --filter @strateo/web build
       - name: Déployer
         env:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}

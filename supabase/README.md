@@ -1,6 +1,8 @@
 # Supabase — base de données Stratéo
 
-Modèle et règles : [ADR-0009](../docs/decisions/ADR-0009-modele-donnees.md). Aucun projet distant n'est encore créé (ADR-0002).
+Modèle et règles : [ADR-0009](../docs/decisions/ADR-0009-modele-donnees.md). Environnements : [ADR-0002](../docs/decisions/ADR-0002-environnements-quotas.md).
+
+**Projet distant** : `tyqkdufxzhvjuvlsfssc` (`eu-north-1`), configuration publique dans [`config/supabase.public.json`](../config/supabase.public.json). Les 7 migrations sont appliquées et vérifiées (empreintes identiques au dépôt).
 
 | Migration | Contenu |
 |---|---|
@@ -21,4 +23,4 @@ Modèle et règles : [ADR-0009](../docs/decisions/ADR-0009-modele-donnees.md). A
 
 ## Règles
 - Toute nouvelle table : `workspace_id` + clé composite, `created_at/updated_at/version`, déclencheur `private.touch_row`, RLS + politiques, `revoke all … from anon`, test pgTAP d'isolation.
-- Migrations distantes uniquement via un workflow manuel validé (à créer avec le projet distant) ; jamais d'opération destructrice sans sauvegarde.
+- Migrations distantes uniquement via le workflow manuel `database-deploy` (essai à blanc par défaut ; `DROP`/`TRUNCATE` bloqués sauf `allow_destructive` après sauvegarde). Secrets requis : `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`.

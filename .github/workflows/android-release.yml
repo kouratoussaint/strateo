@@ -42,6 +42,10 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
+          cache-dependency-path: |
+            apps/android/android/**/*.gradle*
+            apps/android/android/gradle/wrapper/gradle-wrapper.properties
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -63,7 +67,8 @@ jobs:
           } > android/key.properties
       - run: flutter pub get
       - run: flutter test
-      - run: flutter build apk --release
+      - name: Compilation APK release signé
+        run: flutter build apk --release || { echo "Nouvelle tentative dans 60 s"; sleep 60; flutter build apk --release; }
       - name: Renommer et calculer les sommes de contrôle
         run: |
           version="${GITHUB_REF_NAME#v}"

@@ -1,0 +1,10 @@
+# Configuration gitleaks : règles par défaut + une seule exception documentée.
+title = "Stratéo"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Clés Supabase publishable : publiques par conception, protégées par la RLS (ADR-0008). Les clés sb_secret_ restent détectées."
+regexTarget = "match"
+regexes = ['''sb_publishable_[A-Za-z0-9_-]{20,}''']
