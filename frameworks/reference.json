@@ -1,0 +1,587 @@
+{
+  "version": "1.0.0-draft",
+  "dimensions": [
+    {
+      "id": "profile",
+      "weight": 15,
+      "criteria": [
+        {
+          "id": "PROFILE_001",
+          "label": "Nom commercial",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "PROFILE_002",
+          "label": "Photo de profil",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "PROFILE_003",
+          "label": "Couverture",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "PROFILE_004",
+          "label": "Biographie",
+          "weight": 15,
+          "method": "ai"
+        },
+        {
+          "id": "PROFILE_005",
+          "label": "Activité",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "PROFILE_006",
+          "label": "Contacts",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "PROFILE_007",
+          "label": "Localisation",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "PROFILE_008",
+          "label": "Horaires",
+          "weight": 5,
+          "method": "algorithmic"
+        },
+        {
+          "id": "PROFILE_009",
+          "label": "Liens",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "PROFILE_010",
+          "label": "Cohérence",
+          "weight": 10,
+          "method": "hybrid"
+        }
+      ]
+    },
+    {
+      "id": "visual",
+      "weight": 15,
+      "criteria": [
+        {
+          "id": "VISUAL_001",
+          "label": "Couleurs",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "VISUAL_002",
+          "label": "Typographie",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "VISUAL_003",
+          "label": "Qualité technique",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "VISUAL_004",
+          "label": "Composition",
+          "weight": 10,
+          "method": "ai"
+        },
+        {
+          "id": "VISUAL_005",
+          "label": "Lisibilité",
+          "weight": 15,
+          "method": "hybrid"
+        },
+        {
+          "id": "VISUAL_006",
+          "label": "Hiérarchie",
+          "weight": 10,
+          "method": "ai"
+        },
+        {
+          "id": "VISUAL_007",
+          "label": "Contraste",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "VISUAL_008",
+          "label": "Branding",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "VISUAL_009",
+          "label": "Formats",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "VISUAL_010",
+          "label": "Accessibilité",
+          "weight": 5,
+          "method": "hybrid"
+        }
+      ]
+    },
+    {
+      "id": "content",
+      "weight": 20,
+      "criteria": [
+        {
+          "id": "CONTENT_001",
+          "label": "Pertinence",
+          "weight": 15,
+          "method": "ai"
+        },
+        {
+          "id": "CONTENT_002",
+          "label": "Rédaction",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "CONTENT_003",
+          "label": "Orthographe",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "CONTENT_004",
+          "label": "Clarté",
+          "weight": 10,
+          "method": "ai"
+        },
+        {
+          "id": "CONTENT_005",
+          "label": "Originalité",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "CONTENT_006",
+          "label": "Diversité",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "CONTENT_007",
+          "label": "Valeur",
+          "weight": 15,
+          "method": "ai"
+        },
+        {
+          "id": "CONTENT_008",
+          "label": "Ton",
+          "weight": 5,
+          "method": "ai"
+        },
+        {
+          "id": "CONTENT_009",
+          "label": "Public cible",
+          "weight": 10,
+          "method": "ai"
+        },
+        {
+          "id": "CONTENT_010",
+          "label": "Narration",
+          "weight": 5,
+          "method": "ai"
+        }
+      ]
+    },
+    {
+      "id": "engagement",
+      "weight": 20,
+      "criteria": [
+        {
+          "id": "ENGAGEMENT_001",
+          "label": "Taux",
+          "weight": 20,
+          "method": "algorithmic"
+        },
+        {
+          "id": "ENGAGEMENT_002",
+          "label": "Réactions",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "ENGAGEMENT_003",
+          "label": "Commentaires",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "ENGAGEMENT_004",
+          "label": "Partages",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "ENGAGEMENT_005",
+          "label": "Enregistrements",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "ENGAGEMENT_006",
+          "label": "Évolution interactions",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "ENGAGEMENT_007",
+          "label": "Croissance audience",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "ENGAGEMENT_008",
+          "label": "Interactions significatives",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "ENGAGEMENT_009",
+          "label": "Formats",
+          "weight": 5,
+          "method": "algorithmic"
+        },
+        {
+          "id": "ENGAGEMENT_010",
+          "label": "Stabilité",
+          "weight": 5,
+          "method": "algorithmic"
+        }
+      ]
+    },
+    {
+      "id": "regularity",
+      "weight": 10,
+      "criteria": [
+        {
+          "id": "REGULARITY_001",
+          "label": "Fréquence",
+          "weight": 20,
+          "method": "algorithmic"
+        },
+        {
+          "id": "REGULARITY_002",
+          "label": "Calendrier",
+          "weight": 15,
+          "method": "algorithmic"
+        },
+        {
+          "id": "REGULARITY_003",
+          "label": "Répartition",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "REGULARITY_004",
+          "label": "Continuité",
+          "weight": 15,
+          "method": "algorithmic"
+        },
+        {
+          "id": "REGULARITY_005",
+          "label": "Actualisation",
+          "weight": 5,
+          "method": "algorithmic"
+        },
+        {
+          "id": "REGULARITY_006",
+          "label": "Inactivité",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "REGULARITY_007",
+          "label": "Régularité formats",
+          "weight": 5,
+          "method": "algorithmic"
+        },
+        {
+          "id": "REGULARITY_008",
+          "label": "Horaires",
+          "weight": 5,
+          "method": "hybrid"
+        },
+        {
+          "id": "REGULARITY_009",
+          "label": "Événements",
+          "weight": 5,
+          "method": "hybrid"
+        },
+        {
+          "id": "REGULARITY_010",
+          "label": "Objectifs éditoriaux",
+          "weight": 10,
+          "method": "algorithmic"
+        }
+      ]
+    },
+    {
+      "id": "commerce",
+      "weight": 10,
+      "criteria": [
+        {
+          "id": "COMMERCE_001",
+          "label": "Appels à action",
+          "weight": 15,
+          "method": "hybrid"
+        },
+        {
+          "id": "COMMERCE_002",
+          "label": "Produits",
+          "weight": 10,
+          "method": "ai"
+        },
+        {
+          "id": "COMMERCE_003",
+          "label": "Offres",
+          "weight": 15,
+          "method": "ai"
+        },
+        {
+          "id": "COMMERCE_004",
+          "label": "Transparence",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "COMMERCE_005",
+          "label": "Contact",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "COMMERCE_006",
+          "label": "Conversion",
+          "weight": 15,
+          "method": "hybrid"
+        },
+        {
+          "id": "COMMERCE_007",
+          "label": "Avantages",
+          "weight": 10,
+          "method": "ai"
+        },
+        {
+          "id": "COMMERCE_008",
+          "label": "Confiance",
+          "weight": 5,
+          "method": "hybrid"
+        },
+        {
+          "id": "COMMERCE_009",
+          "label": "Promotions",
+          "weight": 5,
+          "method": "ai"
+        },
+        {
+          "id": "COMMERCE_010",
+          "label": "Objectifs",
+          "weight": 5,
+          "method": "ai"
+        }
+      ]
+    },
+    {
+      "id": "seo",
+      "weight": 5,
+      "criteria": [
+        {
+          "id": "SEO_001",
+          "label": "Nom",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "SEO_002",
+          "label": "Mots-clés bio",
+          "weight": 15,
+          "method": "hybrid"
+        },
+        {
+          "id": "SEO_003",
+          "label": "Mots-clés posts",
+          "weight": 15,
+          "method": "hybrid"
+        },
+        {
+          "id": "SEO_004",
+          "label": "Hashtags",
+          "weight": 15,
+          "method": "hybrid"
+        },
+        {
+          "id": "SEO_005",
+          "label": "Localisation",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "SEO_006",
+          "label": "Description services",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "SEO_007",
+          "label": "Titres",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "SEO_008",
+          "label": "Textes alternatifs",
+          "weight": 5,
+          "method": "algorithmic"
+        },
+        {
+          "id": "SEO_009",
+          "label": "Liens",
+          "weight": 5,
+          "method": "algorithmic"
+        },
+        {
+          "id": "SEO_010",
+          "label": "Identifiants",
+          "weight": 5,
+          "method": "algorithmic"
+        }
+      ]
+    },
+    {
+      "id": "service",
+      "weight": 5,
+      "criteria": [
+        {
+          "id": "SERVICE_001",
+          "label": "Canaux",
+          "weight": 10,
+          "method": "algorithmic"
+        },
+        {
+          "id": "SERVICE_002",
+          "label": "Taux réponse",
+          "weight": 15,
+          "method": "algorithmic"
+        },
+        {
+          "id": "SERVICE_003",
+          "label": "Délai réponse",
+          "weight": 15,
+          "method": "algorithmic"
+        },
+        {
+          "id": "SERVICE_004",
+          "label": "Qualité réponses",
+          "weight": 15,
+          "method": "hybrid"
+        },
+        {
+          "id": "SERVICE_005",
+          "label": "Avis",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "SERVICE_006",
+          "label": "Réclamations",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "SERVICE_007",
+          "label": "Clarté",
+          "weight": 10,
+          "method": "hybrid"
+        },
+        {
+          "id": "SERVICE_008",
+          "label": "Ton",
+          "weight": 5,
+          "method": "ai"
+        },
+        {
+          "id": "SERVICE_009",
+          "label": "Suivi",
+          "weight": 5,
+          "method": "hybrid"
+        },
+        {
+          "id": "SERVICE_010",
+          "label": "Assistance",
+          "weight": 5,
+          "method": "algorithmic"
+        }
+      ]
+    }
+  ],
+  "platform_weights": {
+    "Facebook": {
+      "profile": 15,
+      "visual": 15,
+      "content": 20,
+      "engagement": 20,
+      "regularity": 10,
+      "commerce": 10,
+      "seo": 5,
+      "service": 5
+    },
+    "Instagram": {
+      "profile": 10,
+      "visual": 25,
+      "content": 20,
+      "engagement": 20,
+      "regularity": 10,
+      "commerce": 5,
+      "seo": 5,
+      "service": 5
+    },
+    "TikTok": {
+      "profile": 10,
+      "visual": 10,
+      "content": 30,
+      "engagement": 25,
+      "regularity": 15,
+      "commerce": 5,
+      "seo": 5,
+      "service": 0
+    },
+    "LinkedIn": {
+      "profile": 20,
+      "visual": 10,
+      "content": 25,
+      "engagement": 15,
+      "regularity": 10,
+      "commerce": 10,
+      "seo": 5,
+      "service": 5
+    },
+    "YouTube": {
+      "profile": 10,
+      "visual": 15,
+      "content": 30,
+      "engagement": 20,
+      "regularity": 10,
+      "commerce": 5,
+      "seo": 10,
+      "service": 0
+    }
+  },
+  "coverage_min": 40,
+  "calibration_required": true
+}

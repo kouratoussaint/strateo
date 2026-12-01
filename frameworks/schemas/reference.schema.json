@@ -1,0 +1,50 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://strateo.app/schemas/reference.schema.json",
+  "title": "Référentiel Stratéo Score",
+  "type": "object",
+  "required": ["version", "dimensions", "platform_weights", "coverage_min", "calibration_required"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "version": { "type": "string", "pattern": "^\\d+\\.\\d+\\.\\d+(-[0-9A-Za-z.-]+)?$" },
+    "coverage_min": { "type": "number", "minimum": 0, "maximum": 100 },
+    "calibration_required": { "type": "boolean" },
+    "dimensions": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "weight", "criteria"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^[a-z_]+$" },
+          "weight": { "type": "number", "minimum": 0, "maximum": 100 },
+          "criteria": {
+            "type": "array",
+            "minItems": 1,
+            "items": {
+              "type": "object",
+              "required": ["id", "label", "weight", "method"],
+              "additionalProperties": false,
+              "properties": {
+                "id": { "type": "string", "pattern": "^[A-Z]+_\\d{3}$" },
+                "label": { "type": "string", "minLength": 1 },
+                "weight": { "type": "number", "exclusiveMinimum": 0, "maximum": 100 },
+                "method": { "enum": ["algorithmic", "hybrid", "ai"] }
+              }
+            }
+          }
+        }
+      }
+    },
+    "platform_weights": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "additionalProperties": { "type": "number", "minimum": 0, "maximum": 100 }
+      }
+    }
+  }
+}

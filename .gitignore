@@ -1,0 +1,42 @@
+# Dépendances et builds
+node_modules/
+dist/
+build/
+coverage/
+.turbo/
+*.tsbuildinfo
+.vite/
+
+# Flutter / Dart
+.dart_tool/
+.packages
+.flutter-plugins
+.flutter-plugins-dependencies
+pubspec_overrides.yaml
+**/android/.gradle/
+**/android/local.properties
+**/android/key.properties
+**/android/app/upload-keystore.jks
+*.jks
+*.keystore
+*.iml
+.idea/
+
+# Supabase local
+supabase/.branches/
+supabase/.temp/
+supabase/.env
+
+# Secrets et environnements
+.env
+.env.*
+!.env.example
+*.pem
+*.p12
+secrets/
+
+# Divers
+.DS_Store
+Thumbs.db
+*.log
+.wrangler/

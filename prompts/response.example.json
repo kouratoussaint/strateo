@@ -1,0 +1,31 @@
+{
+  "criteria": [
+    {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+        "fixture_1"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+    }
+  ],
+  "recommendations": [
+    {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+        "fixture_1"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+    }
+  ],
+  "limitations": [
+    "Exemple fictif"
+  ]
+}

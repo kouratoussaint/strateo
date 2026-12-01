@@ -1,0 +1,22 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://strateo.app/schemas/sectors.schema.json",
+  "title": "Profils sectoriels",
+  "type": "object",
+  "required": [
+    "general"
+  ],
+  "propertyNames": {
+    "pattern": "^[a-z_]+$"
+  },
+  "additionalProperties": {
+    "type": "string",
+    "minLength": 1
+  },
+  "properties": {
+    "general": {
+      "type": "string",
+      "minLength": 1
+    }
+  }
+}

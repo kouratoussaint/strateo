@@ -1,0 +1,10 @@
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.wav binary
+*.ogg binary
+*.ttf binary
+*.woff2 binary
+*.jar binary
+pnpm-lock.yaml linguist-generated=true
+tests/fixtures/score/parity-corpus.json linguist-generated=true

@@ -1,0 +1,15 @@
+# Journal des décisions techniques (ADR)
+
+Chaque décision importante fait l'objet d'un fichier `ADR-NNNN-titre.md` : contexte, décision, conséquences, statut.
+Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attente du propriétaire**.
+
+| ADR | Titre | Statut |
+|---|---|---|
+| [0001](ADR-0001-monorepo.md) | Monorepo pnpm + Flutter, paquets créés au besoin | Acceptée |
+| [0002](ADR-0002-environnements-quotas.md) | Environnements compatibles avec les offres gratuites | En attente du propriétaire (projet Supabase) |
+| [0003](ADR-0003-depot-public-licence.md) | Dépôt public, absence de licence ouverte | En attente du propriétaire (licence) |
+| [0004](ADR-0004-palette-accessible.md) | Rôles sémantiques et variantes accessibles de la palette | Acceptée |
+| [0005](ADR-0005-calcul-score.md) | Interprétation du calcul du Stratéo Score | Acceptée (à calibrer) |
+| [0006](ADR-0006-ia-passerelle.md) | IA désactivée par défaut, passerelle interchangeable | Acceptée |
+| [0007](ADR-0007-parite-dart-ts.md) | Parité des moteurs Dart et TypeScript | Acceptée |
+| [0008](ADR-0008-cles-supabase.md) | Clés Supabase publishable/secret | Acceptée |

@@ -1,0 +1,15 @@
+{
+  "restaurant": "menus, prix, horaires, localisation, commande",
+  "mode": "catalogue, tailles, disponibilité, collections",
+  "education": "programmes, inscriptions, calendrier, contenus pédagogiques",
+  "commerce": "produits, prix, livraison, paiement",
+  "services": "portfolio, références, services, contact",
+  "institution": "information officielle, transparence, accessibilité",
+  "association": "mission, activités, résultats, mobilisation",
+  "tourisme": "services, réservation, localisation, avis",
+  "immobilier": "biens, prix, localisation, disponibilité",
+  "agence": "portfolio, études de cas, identité, expertise",
+  "createur": "cohérence thématique, formats, valeur éditoriale",
+  "artisanat": "savoir-faire, réalisations, délais, commande",
+  "general": "profil, clarté, contenu, objectifs"
+}

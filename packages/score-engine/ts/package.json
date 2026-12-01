@@ -1,0 +1,30 @@
+{
+  "name": "@strateo/score-engine",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Moteur déterministe du Stratéo Score (parité avec strateo_score_engine en Dart).",
+  "type": "module",
+  "main": "./dist/index.js",
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    }
+  },
+  "files": [
+    "dist"
+  ],
+  "scripts": {
+    "build": "tsc -p tsconfig.build.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run",
+    "parity:generate": "node --experimental-strip-types scripts/generate-parity.ts"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

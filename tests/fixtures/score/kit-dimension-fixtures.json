@@ -1,0 +1,62 @@
+[
+  {
+    "name": "all_equal",
+    "dimension_scores": [
+      78,
+      78,
+      78,
+      78,
+      78,
+      78,
+      78,
+      78
+    ],
+    "expected_score": 78,
+    "expected_coverage": 100
+  },
+  {
+    "name": "only_profile",
+    "dimension_scores": [
+      100,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "expected_score": null,
+    "expected_coverage": 15
+  },
+  {
+    "name": "missing_engagement",
+    "dimension_scores": [
+      80,
+      80,
+      80,
+      null,
+      80,
+      80,
+      80,
+      80
+    ],
+    "expected_score": 80,
+    "expected_coverage": 80
+  },
+  {
+    "name": "all_missing",
+    "dimension_scores": [
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null,
+      null
+    ],
+    "expected_score": null,
+    "expected_coverage": 0
+  }
+]

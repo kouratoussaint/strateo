@@ -1,0 +1,182 @@
+[
+  {
+    "id": "REC_001",
+    "criterion_id": "PROFILE_004",
+    "trigger": "Biographie absente",
+    "action": "Rédiger une description claire",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_002",
+    "criterion_id": "PROFILE_006",
+    "trigger": "Contact absent",
+    "action": "Ajouter un canal professionnel",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_003",
+    "criterion_id": "PROFILE_007",
+    "trigger": "Localisation absente",
+    "action": "Préciser la zone de service",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_004",
+    "criterion_id": "PROFILE_003",
+    "trigger": "Couverture obsolète vérifiée",
+    "action": "Actualiser la bannière",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_005",
+    "criterion_id": "VISUAL_003",
+    "trigger": "Qualité technique insuffisante",
+    "action": "Exporter une image de meilleure qualité",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_006",
+    "criterion_id": "VISUAL_007",
+    "trigger": "Contraste insuffisant",
+    "action": "Renforcer le contraste du texte",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_007",
+    "criterion_id": "VISUAL_001",
+    "trigger": "Palette incohérente",
+    "action": "Définir une palette de marque",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_008",
+    "criterion_id": "VISUAL_005",
+    "trigger": "Texte illisible",
+    "action": "Agrandir ou simplifier les textes",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_009",
+    "criterion_id": "REGULARITY_001",
+    "trigger": "Fréquence inférieure à objectif déclaré",
+    "action": "Planifier un rythme réaliste",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_010",
+    "criterion_id": "CONTENT_006",
+    "trigger": "Formats répétitifs",
+    "action": "Tester un autre format pertinent",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_011",
+    "criterion_id": "COMMERCE_003",
+    "trigger": "Offre peu claire",
+    "action": "Préciser avantages et conditions",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_012",
+    "criterion_id": "COMMERCE_001",
+    "trigger": "Appel à action absent",
+    "action": "Ajouter une invitation explicite",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_013",
+    "criterion_id": "ENGAGEMENT_006",
+    "trigger": "Baisse mesurée sur période comparable",
+    "action": "Examiner les contenus et tester un changement",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_014",
+    "criterion_id": "PROFILE_009",
+    "trigger": "Lien utile absent",
+    "action": "Ajouter un lien professionnel",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_015",
+    "criterion_id": "PROFILE_010",
+    "trigger": "Informations contradictoires",
+    "action": "Harmoniser les informations",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_016",
+    "criterion_id": "SERVICE_004",
+    "trigger": "Réponses peu claires",
+    "action": "Préparer des modèles de réponses",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_017",
+    "criterion_id": "REGULARITY_002",
+    "trigger": "Calendrier non respecté",
+    "action": "Adapter le calendrier à la capacité réelle",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  },
+  {
+    "id": "REC_018",
+    "criterion_id": "SEO_002",
+    "trigger": "Mots-clés pertinents absents",
+    "action": "Décrire activité et secteur",
+    "requires_evidence": true,
+    "priority_inputs": "à contextualiser",
+    "kpi": "vérification au prochain audit",
+    "cost_fcfa": null
+  }
+]

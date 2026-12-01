@@ -1,0 +1,215 @@
+{
+  "score": [
+    {
+      "name": "all_100_general",
+      "platform": null,
+      "default": { "status": "evaluated", "score": 100 },
+      "expected": { "status": "published", "globalScore": 100, "scoreLevel": "excellent", "coverage": 100, "coverageLevel": "very_complete", "reliability": 0.95, "evaluatedCount": 80, "unavailableCount": 0, "notApplicableCount": 0 }
+    },
+    {
+      "name": "na_excluded_from_denominator",
+      "platform": null,
+      "default": { "status": "evaluated", "score": 60 },
+      "dimensions": { "service": { "status": "not_applicable" } },
+      "expected": { "status": "published", "globalScore": 60, "scoreLevel": "needs_improvement", "coverage": 100, "coverageLevel": "very_complete", "evaluatedCount": 70, "unavailableCount": 0, "notApplicableCount": 10,
+        "dimensions": { "service": { "score": null, "coverage": null, "excluded": false } } }
+    },
+    {
+      "name": "nd_kept_in_denominator",
+      "platform": null,
+      "default": { "status": "evaluated", "score": 60 },
+      "dimensions": { "service": { "status": "unavailable" } },
+      "expected": { "status": "published", "globalScore": 60, "coverage": 95, "coverageLevel": "very_complete", "evaluatedCount": 70, "unavailableCount": 10, "notApplicableCount": 0,
+        "dimensions": { "service": { "score": null, "coverage": 0, "excluded": false } } }
+    },
+    {
+      "name": "tiktok_zero_weight_dimension_excluded",
+      "platform": "TikTok",
+      "default": { "status": "evaluated", "score": 70 },
+      "dimensions": { "service": { "status": "unavailable" } },
+      "expected": { "status": "published", "globalScore": 70, "scoreLevel": "good", "coverage": 100, "evaluatedCount": 70, "unavailableCount": 0, "weightsSource": "platform",
+        "dimensions": { "service": { "score": null, "coverage": 0, "excluded": true }, "content": { "score": 70, "coverage": 100, "excluded": false } } }
+    },
+    {
+      "name": "partial_dimension_general",
+      "platform": null,
+      "default": { "status": "evaluated", "score": 50 },
+      "dimensions": { "profile": { "status": "evaluated", "score": 100 } },
+      "criteria": { "PROFILE_004": { "status": "unavailable" } },
+      "expected": { "status": "published", "globalScore": 57.5, "scoreLevel": "needs_improvement", "coverage": 97.75, "coverageLevel": "very_complete",
+        "dimensions": { "profile": { "score": 100, "coverage": 85 } } }
+    },
+    {
+      "name": "instagram_platform_weights",
+      "platform": "Instagram",
+      "default": { "status": "evaluated", "score": 0 },
+      "dimensions": {
+        "profile": { "status": "evaluated", "score": 100 }, "visual": { "status": "evaluated", "score": 40 },
+        "content": { "status": "evaluated", "score": 60 }, "engagement": { "status": "evaluated", "score": 80 },
+        "regularity": { "status": "evaluated", "score": 50 }, "commerce": { "status": "evaluated", "score": 70 },
+        "seo": { "status": "evaluated", "score": 30 }, "service": { "status": "evaluated", "score": 90 }
+      },
+      "expected": { "status": "published", "globalScore": 62.5, "scoreLevel": "needs_improvement", "coverage": 100, "weightsSource": "platform" }
+    },
+    {
+      "name": "same_scores_general_weights",
+      "platform": null,
+      "default": { "status": "evaluated", "score": 0 },
+      "dimensions": {
+        "profile": { "status": "evaluated", "score": 100 }, "visual": { "status": "evaluated", "score": 40 },
+        "content": { "status": "evaluated", "score": 60 }, "engagement": { "status": "evaluated", "score": 80 },
+        "regularity": { "status": "evaluated", "score": 50 }, "commerce": { "status": "evaluated", "score": 70 },
+        "seo": { "status": "evaluated", "score": 30 }, "service": { "status": "evaluated", "score": 90 }
+      },
+      "expected": { "status": "published", "globalScore": 67, "scoreLevel": "good", "coverage": 100, "weightsSource": "general" }
+    },
+    {
+      "name": "coverage_39_not_published",
+      "platform": null,
+      "default": { "status": "unavailable" },
+      "dimensions": { "profile": { "status": "evaluated", "score": 80 }, "visual": { "status": "evaluated", "score": 80 } },
+      "criteria": {
+        "ENGAGEMENT_001": { "status": "evaluated", "score": 80 }, "ENGAGEMENT_002": { "status": "evaluated", "score": 80 },
+        "ENGAGEMENT_003": { "status": "evaluated", "score": 80 }, "ENGAGEMENT_009": { "status": "evaluated", "score": 80 }
+      },
+      "expected": { "status": "insufficient_coverage", "globalScore": null, "scoreLevel": null, "coverage": 39, "coverageLevel": "insufficient" }
+    },
+    {
+      "name": "coverage_40_partial_published",
+      "platform": null,
+      "default": { "status": "unavailable" },
+      "dimensions": { "profile": { "status": "evaluated", "score": 80 }, "visual": { "status": "evaluated", "score": 80 } },
+      "criteria": {
+        "ENGAGEMENT_001": { "status": "evaluated", "score": 80 }, "ENGAGEMENT_002": { "status": "evaluated", "score": 80 },
+        "ENGAGEMENT_003": { "status": "evaluated", "score": 80 }, "ENGAGEMENT_009": { "status": "evaluated", "score": 80 },
+        "ENGAGEMENT_010": { "status": "evaluated", "score": 80 }
+      },
+      "expected": { "status": "partial", "globalScore": 80, "scoreLevel": "very_good", "coverage": 40, "coverageLevel": "partial" }
+    },
+    {
+      "name": "coverage_79_75_partial",
+      "platform": null,
+      "default": { "status": "evaluated", "score": 80 },
+      "dimensions": { "engagement": { "status": "unavailable" } },
+      "criteria": { "SEO_008": { "status": "unavailable" } },
+      "expected": { "status": "partial", "globalScore": 80, "coverage": 79.75, "coverageLevel": "acceptable" }
+    },
+    {
+      "name": "reliability_weighted_by_effective_weight",
+      "platform": null,
+      "default": { "status": "evaluated", "score": 80, "evidence": [{ "source": "screenshot" }] },
+      "dimensions": { "profile": { "status": "evaluated", "score": 80, "evidence": [{ "source": "api" }] } },
+      "expected": { "status": "published", "globalScore": 80, "reliability": 0.83 }
+    },
+    {
+      "name": "reliability_min_indispensable_and_method",
+      "platform": null,
+      "default": { "status": "evaluated", "score": 100, "evidence": [{ "source": "api" }, { "source": "ocr", "confidence": 0.95 }] },
+      "criteria": {
+        "PROFILE_001": { "status": "evaluated", "score": 100, "evidence": [{ "source": "api" }, { "source": "manual_entry", "indispensable": false }] },
+        "CONTENT_001": { "status": "evaluated", "score": 100, "evidence": [{ "source": "api" }], "methodCoefficient": 0.6 }
+      },
+      "expected": { "status": "published", "globalScore": 100, "reliability": 0.8925 }
+    },
+    {
+      "name": "all_not_applicable",
+      "platform": null,
+      "default": { "status": "not_applicable" },
+      "expected": { "status": "unavailable", "globalScore": null, "scoreLevel": null, "coverage": null, "coverageLevel": null, "reliability": null, "evaluatedCount": 0, "notApplicableCount": 80 }
+    },
+    {
+      "name": "omitted_inputs_are_nd",
+      "platform": null,
+      "default": null,
+      "expected": { "status": "insufficient_coverage", "globalScore": null, "coverage": 0, "coverageLevel": "insufficient", "reliability": null, "unavailableCount": 80 }
+    },
+    { "name": "error_evidence_required", "platform": null, "default": { "status": "unavailable" },
+      "criteria": { "PROFILE_001": { "status": "evaluated", "score": 50, "evidence": [] } },
+      "expected": { "errorCodes": ["EVIDENCE_REQUIRED"] } },
+    { "name": "error_score_out_of_range", "platform": null, "default": { "status": "unavailable" },
+      "criteria": { "PROFILE_001": { "status": "evaluated", "score": 101 } },
+      "expected": { "errorCodes": ["SCORE_OUT_OF_RANGE"] } },
+    { "name": "error_score_required", "platform": null, "default": { "status": "unavailable" },
+      "criteria": { "PROFILE_001": { "status": "evaluated", "score": null } },
+      "expected": { "errorCodes": ["SCORE_REQUIRED"] } },
+    { "name": "error_nd_with_zero_score", "platform": null, "default": { "status": "unavailable" },
+      "criteria": { "PROFILE_001": { "status": "unavailable", "score": 0 } },
+      "expected": { "errorCodes": ["SCORE_MUST_BE_NULL"] } },
+    { "name": "error_unknown_platform", "platform": "MySpace", "default": { "status": "evaluated", "score": 50 },
+      "expected": { "errorCodes": ["UNKNOWN_PLATFORM"] } },
+    { "name": "error_unknown_criterion", "platform": null, "default": { "status": "unavailable" },
+      "extraInputs": [{ "criterionId": "FOO_001", "status": "unavailable", "score": null }],
+      "expected": { "errorCodes": ["UNKNOWN_CRITERION"] } },
+    { "name": "error_duplicate_criterion", "platform": null, "default": { "status": "unavailable" },
+      "extraInputs": [{ "criterionId": "PROFILE_001", "status": "unavailable", "score": null }],
+      "expected": { "errorCodes": ["DUPLICATE_CRITERION"] } },
+    { "name": "error_invalid_confidence", "platform": null, "default": { "status": "unavailable" },
+      "criteria": { "PROFILE_001": { "status": "evaluated", "score": 50, "evidence": [{ "source": "ocr", "confidence": 1.5 }] } },
+      "expected": { "errorCodes": ["INVALID_CONFIDENCE"] } }
+  ],
+  "display": [
+    { "value": 78, "kind": "score", "text": "78" },
+    { "value": 79.4, "kind": "score", "text": "79" },
+    { "value": 79.6, "kind": "score", "text": "79,6" },
+    { "value": 79.96, "kind": "score", "text": "79,96" },
+    { "value": 89.996, "kind": "score", "text": "89,99" },
+    { "value": 64.5, "kind": "score", "text": "64,5" },
+    { "value": 65, "kind": "score", "text": "65" },
+    { "value": 50.2, "kind": "score", "text": "50" },
+    { "value": 0, "kind": "score", "text": "0" },
+    { "value": null, "kind": "score", "text": "N/D" },
+    { "value": 39.6, "kind": "coverage", "text": "39,6" },
+    { "value": 94.5, "kind": "coverage", "text": "94,5" },
+    { "value": 100, "kind": "coverage", "text": "100" }
+  ],
+  "comparison": [
+    {
+      "name": "comparable_same_criteria",
+      "previous": { "platform": "Instagram", "mode": "core", "periodStart": "2026-01-01", "periodEnd": "2026-01-30", "default": { "status": "evaluated", "score": 60 } },
+      "current": { "platform": "Instagram", "mode": "core", "periodStart": "2026-02-01", "periodEnd": "2026-03-02", "default": { "status": "evaluated", "score": 70 } },
+      "expected": { "comparable": true, "issues": [], "commonCount": 80, "recomputedOnIntersection": false, "previousScore": 60, "currentScore": 70, "delta": 10 }
+    },
+    {
+      "name": "recomputed_on_intersection",
+      "previous": { "platform": "Instagram", "mode": "core", "periodStart": "2026-01-01", "periodEnd": "2026-01-30", "default": { "status": "evaluated", "score": 60 }, "dimensions": { "content": { "status": "unavailable" } } },
+      "current": { "platform": "Instagram", "mode": "core", "periodStart": "2026-02-01", "periodEnd": "2026-03-02", "default": { "status": "evaluated", "score": 70 }, "dimensions": { "content": { "status": "evaluated", "score": 0 } } },
+      "expected": { "comparable": true, "issues": [], "commonCount": 70, "recomputedOnIntersection": true, "previousScore": 60, "currentScore": 70, "delta": 10, "currentCoverage": 80 }
+    },
+    {
+      "name": "tolerated_duration_gap",
+      "previous": { "platform": "Facebook", "mode": "core", "periodStart": "2026-01-01", "periodEnd": "2026-01-30", "default": { "status": "evaluated", "score": 50 } },
+      "current": { "platform": "Facebook", "mode": "core", "periodStart": "2026-02-01", "periodEnd": "2026-02-28", "default": { "status": "evaluated", "score": 55 } },
+      "expected": { "comparable": true, "issues": [], "commonCount": 80, "recomputedOnIntersection": false, "delta": 5 }
+    },
+    {
+      "name": "platform_mismatch",
+      "previous": { "platform": "Facebook", "mode": "core", "periodStart": "2026-01-01", "periodEnd": "2026-01-30", "default": { "status": "evaluated", "score": 50 } },
+      "current": { "platform": "Instagram", "mode": "core", "periodStart": "2026-02-01", "periodEnd": "2026-03-02", "default": { "status": "evaluated", "score": 55 } },
+      "expected": { "comparable": false, "issues": ["PLATFORM_MISMATCH"], "commonCount": 0, "delta": null }
+    },
+    {
+      "name": "duration_mismatch",
+      "previous": { "platform": "Facebook", "mode": "core", "periodStart": "2026-01-01", "periodEnd": "2026-01-30", "default": { "status": "evaluated", "score": 50 } },
+      "current": { "platform": "Facebook", "mode": "core", "periodStart": "2026-02-01", "periodEnd": "2026-02-07", "default": { "status": "evaluated", "score": 55 } },
+      "expected": { "comparable": false, "issues": ["PERIOD_DURATION_MISMATCH"], "commonCount": 0, "delta": null }
+    },
+    {
+      "name": "mode_mismatch",
+      "previous": { "platform": "Facebook", "mode": "core", "periodStart": "2026-01-01", "periodEnd": "2026-01-30", "default": { "status": "evaluated", "score": 50 } },
+      "current": { "platform": "Facebook", "mode": "ai", "periodStart": "2026-02-01", "periodEnd": "2026-03-02", "default": { "status": "evaluated", "score": 55 } },
+      "expected": { "comparable": false, "issues": ["MODE_MISMATCH"], "commonCount": 0, "delta": null }
+    },
+    {
+      "name": "invalid_period",
+      "previous": { "platform": "Facebook", "mode": "core", "periodStart": "2026-01-30", "periodEnd": "2026-01-01", "default": { "status": "evaluated", "score": 50 } },
+      "current": { "platform": "Facebook", "mode": "core", "periodStart": "2026-02-30", "periodEnd": "2026-03-02", "default": { "status": "evaluated", "score": 55 } },
+      "expected": { "comparable": false, "issues": ["INVALID_PERIOD"], "commonCount": 0, "delta": null }
+    },
+    {
+      "name": "no_common_criteria",
+      "previous": { "platform": "Facebook", "mode": "core", "periodStart": "2026-01-01", "periodEnd": "2026-01-30", "default": { "status": "unavailable" } },
+      "current": { "platform": "Facebook", "mode": "core", "periodStart": "2026-02-01", "periodEnd": "2026-03-02", "default": { "status": "evaluated", "score": 55 } },
+      "expected": { "comparable": false, "issues": ["NO_COMMON_CRITERIA"], "commonCount": 0, "delta": null }
+    }
+  ]
+}
