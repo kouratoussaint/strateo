@@ -56,6 +56,7 @@ void main() {
     expect(contrast(StSemantic.onInfo, StSemantic.info), greaterThanOrEqualTo(4.5));
     expect(contrast(StSemantic.onSuccessFill, StSemantic.successFill), greaterThanOrEqualTo(4.5));
     expect(contrast(StSemantic.onWarningFill, StSemantic.warningFill), greaterThanOrEqualTo(4.5));
+    expect(contrast(StSemantic.onErrorFill, StSemantic.errorFill), greaterThanOrEqualTo(4.5));
   });
 
   test('palette officielle inchangée', () {

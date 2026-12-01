@@ -22,7 +22,7 @@ abstract final class StSemantic {
   static const onSuccessFill = Color(0xFF041B3D);
   static const warningFill = Color(0xFFFFC857);
   static const onWarningFill = Color(0xFF041B3D);
-  static const errorFill = Color(0xFFDC4455);
+  static const errorFill = Color(0xFFD5283B);
   static const onErrorFill = Color(0xFFFFFFFF);
 }
 
