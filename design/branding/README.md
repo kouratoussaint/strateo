@@ -7,4 +7,4 @@
 | `logo_horizontal_fond_sombre.png` | Recadrage pixel à pixel de `logo_original_reference.png` (zone 690×250 à x=30, y=105) pour retirer l'étiquette « Option 1 ». **Aucune retouche** du logo. |
 | `concepts_originals.png` | Planche des 4 concepts ; seuls les éléments du concept 1 sont autorisés. |
 
-Aucun fichier vectoriel officiel n'existe encore. Une reconstruction mesurée du symbole est proposée dans [`proposition-svg/`](proposition-svg/README.md) : **à valider par le propriétaire** avant tout usage (icônes d'application, favicon, PDF).
+| `vectoriel/symbole.svg` | **Symbole vectoriel officiel**, reconstruction mesurée **validée par le propriétaire** (1er décembre 2026). Source des icônes d'application, du favicon et des rapports. Voir [`vectoriel/README.md`](vectoriel/README.md). |

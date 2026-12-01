@@ -1,7 +1,7 @@
-# Symbole Stratéo — proposition vectorielle (À VALIDER)
+# Symbole Stratéo — version vectorielle (VALIDÉE)
 
-> **Statut : proposition soumise au propriétaire. Ne pas utiliser dans les applications, icônes ou rapports avant validation écrite.**
-> Le logo original (`../symbole_original_reference.png`) reste la référence d'autorité.
+> **Statut : validé par le propriétaire le 1er décembre 2026.** `symbole.svg` est le symbole vectoriel officiel : icônes d'application, favicon et rapports PDF en dérivent (`scripts/logo/generer_icones.py`).
+> Il ne doit pas être redessiné ni retouché ; toute évolution repart du logo d'origine (`../symbole_original_reference.png`) et passe par une nouvelle validation.
 
 ## Méthode (aucun dessin à main levée)
 Le script `scripts/logo/vectoriser_symbole.py` reconstruit le symbole **à partir des pixels** de l'original :
@@ -26,6 +26,14 @@ Le script `scripts/logo/vectoriser_symbole.py` reconstruit le symbole **à parti
 - Deux petits crochets aux jonctions rubans/plis, visibles seulement en très grand format.
 - Le mot « Stratéo. » n'est pas encore vectorisé : il le sera après validation du symbole.
 
-## Décision attendue
-1. **Si le fichier vectoriel source du logo existe** (AI, SVG, PDF, Figma du graphiste), il doit être préféré : le déposer dans `design/branding/`.
-2. Sinon : valider cette proposition, ou indiquer les corrections souhaitées.
+## Utilisations dérivées
+| Fichier | Usage |
+|---|---|
+| `apps/web/public/favicon.svg`, `favicon-32.png` | Onglet du navigateur (fond bleu nuit, lisible en thème clair et sombre) |
+| `apps/web/public/apple-touch-icon.png`, `icon-192.png`, `icon-512.png`, `icon-maskable-512.png` | Écran d'accueil iOS et installation PWA (`manifest.webmanifest`) |
+| `apps/android/.../mipmap-*/ic_launcher.png` | Icône classique (Android 7 et moins) |
+| `apps/android/.../mipmap-*/ic_launcher_foreground.png`, `ic_launcher_monochrome.png`, `mipmap-anydpi-v26/ic_launcher.xml` | Icône adaptative et icône thématique (Android 8+, 13+), écran de lancement |
+
+Régénération : `python3 -I scripts/logo/generer_icones.py` (prérequis : `rsvg-convert`). Le symbole est seulement placé à l'échelle sur le bleu nuit de la marque (#041B3D), fond du logo d'origine.
+
+Le mot « Stratéo. » n'est pas vectorisé : le logo horizontal reste le PNG d'origine recadré (`../logo_horizontal_fond_sombre.png`).
