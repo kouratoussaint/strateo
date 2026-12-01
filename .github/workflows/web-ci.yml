@@ -30,7 +30,7 @@ jobs:
       - run: pnpm --filter @strateo/web typecheck
       - run: pnpm --filter @strateo/web test
       - run: pnpm --filter @strateo/web build
-      - name: Laboratoire absent du build de production (ADR-0014)
+      - name: Laboratoire absent du build de production (ADR-0015)
         run: |
           if ls apps/web/dist/assets | grep -qi laboratoire || grep -rliq --exclude='*.map' "laboratoire des moteurs" apps/web/dist; then
             echo "::error::Le laboratoire des moteurs se trouve dans le build de production."

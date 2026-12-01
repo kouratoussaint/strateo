@@ -5,7 +5,7 @@ import { LABORATOIRE_ROUTE } from './lab/enabled';
 import { BootPage } from './pages/BootPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
 
-// Chargé à la demande et seulement si le laboratoire est inclus dans ce build (ADR-0014). La condition est écrite
+// Chargé à la demande et seulement si le laboratoire est inclus dans ce build (ADR-0015). La condition est écrite
 // ici en toutes lettres (et non importée) : Vite la remplace par une constante et le chunk n'est alors pas produit.
 const LaboratoirePage =
   import.meta.env.DEV || import.meta.env.VITE_LABORATOIRE === '1'

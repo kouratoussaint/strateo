@@ -28,7 +28,7 @@ const PREFIX = 'labo';
 type DerivedOrigin = DerivedFact['origin'];
 
 /**
- * Laboratoire des moteurs (outil interne, ADR-0014) : essayer le Core sur ses propres données.
+ * Laboratoire des moteurs (outil interne, ADR-0015) : essayer le Core sur ses propres données.
  * Tout est calculé dans le navigateur ; rien n'est envoyé ni enregistré.
  */
 export function LaboratoirePage({ decodeImage }: { decodeImage?: ImageDecoder }) {

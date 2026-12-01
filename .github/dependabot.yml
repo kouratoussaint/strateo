@@ -17,6 +17,7 @@ updates:
       - /packages/editorial-engine/dart
       - /packages/visual-engine/dart
       - /packages/recommendation-engine/dart
+      - /packages/audit-engine/dart
     schedule:
       interval: weekly
     open-pull-requests-limit: 5

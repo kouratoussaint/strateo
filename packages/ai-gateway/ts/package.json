@@ -1,0 +1,19 @@
+{
+  "name": "@strateo/ai-gateway",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Tests de la passerelle IA (supabase/functions/_shared/ai) : contrat strict, minimisation, consentement, quotas, cache, adaptateurs.",
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "lint": "tsc -p tsconfig.json --noEmit",
+    "build": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "ajv": "8.20.0",
+    "typescript": "6.0.3",
+    "vitest": "5.1.2"
+  }
+}

@@ -13,7 +13,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 5 | Workflows GitHub Actions | 🟡 | 6 workflows de CI + 3 déploiements manuels préparés (`database-deploy`, `web-deploy`, `android-release`) ; `release` et sauvegarde planifiée à venir |
 | 6 | Base de données | ✅ | Schéma V1, RLS, stockage, 115 tests pgTAP (ADR-0009, ADR-0013) ; **projet distant en service** (`tyqkdufxzhvjuvlsfssc`) |
 | 7 | Design System | ✅ | Web et Android (composants miroirs, galeries, contrastes mesurés, goldens) ; **symbole vectoriel validé** (`design/branding/vectoriel/`), icônes Android adaptatives et thématiques, favicon, icônes PWA |
-| 8 | Moteur Stratéo Core | 🟡 | `score-engine`, `analytics-engine`, `editorial-engine`, `visual-engine` et `recommendation-engine` (164 règles) TS + Dart terminés (parité) ; pipeline d'audit et passerelle IA à faire |
+| 8 | Moteur Stratéo Core | ✅ | Critères de fin atteints (parité Dart/TS, 164 règles testées, mode dégradé sans IA). Six moteurs TS + Dart à parité : score, statistiques, éditorial, visuel, recommandations (164 règles), **audit Core** (faits, notation de 46 critères sans IA, périmètres, pipeline) ; **passerelle IA** prête et désactivée (contrat strict, consentement, quotas, cache) |
 | 9–15 | Modules, interfaces, motion, recette, APK, Web, versions | ⏳ | Voir PLAN.md |
 
 ## Ce qui fonctionne et est testé
@@ -31,8 +31,12 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 - **Recommandations** (`packages/recommendation-engine`, ADR-0013) : 164 règles structurées (les 80 critères couverts, 18 règles du kit reprises), 70 faits typés, conditions exécutables, base affichée (constat, objectif, tendance, norme, convention à calibrer…), preuve exigée, priorité de la spécification, dérogations confidentialité/erreur grave, filtres plateforme/secteur/N/A, justification de chaque conseil ; migration de données générée.
   - TypeScript : 184 tests dont **chaque règle testée** (déclenchée, non déclenchée, écartée sans preuve) et 3 scénarios établis à la main. Dart : 15 tests dont parité sur 353 cas. pgTAP : 9 assertions (≥ 150 règles, contraintes).
 - **Identité** : symbole vectoriel validé ; icônes générées (`scripts/logo/generer_icones.py`) pour Android (classique, adaptative, monochrome, écran de lancement) et le Web (favicon SVG/PNG, Apple, PWA 192/512/masquable, manifeste) ; 4 tests Web (tailles, déclarations).
+- **Audit Core** (`packages/audit-engine`, ADR-0014) : chaîne complète sans IA — faits mesurés avec preuves (profil, publications, légendes, compte, visuels, contexte, saisies), notation par paliers de 46 critères (`frameworks/core-scoring.json`), évaluations humaines pour les critères hybrides/IA, périmètre par type d'audit (hors périmètre = N/A), Stratéo Score, recommandations, pipeline identique à la base (test croisé avec la migration SQL).
+  - TypeScript : 15 tests dont un audit complet calculé à la main (51 faits, 28 notes) et 300 audits aléatoires. Dart : 5 tests dont parité sur 60 audits complets.
+- **Passerelle IA** (`supabase/functions/ai-gateway`, `_shared/ai`, ADR-0016) : contrat de réponse strict (`prompts/response.schema.json`, aucun score global), données importées encodées comme données, minimisation (téléphones, e-mails, paramètres d'URL), appartenance, interrupteurs, consentements (dont réutilisation des données), cache par empreinte, quotas atomiques, nouvelles tentatives bornées sans bascule payante, mode Core en repli. **Désactivée par défaut, non déployée.**
+  - 58 tests Node (16 réponses de référence, concordance validateur/schéma, injection, 13 scénarios de passerelle) ; vérification Deno des types et analyse statique en CI.
 - **Web** : React/Vite/TS + Tailwind 4 branché sur les tokens, composants du Design System (boutons, champs, cartes, badges, messages, états vide/erreur/chargement, jauge du Stratéo Score, progression d'audit), galerie `/#/design-system` ; 24 tests dont audit axe-core et contrastes ; build 279 Ko JS (88 Ko gzip).
-- **Laboratoire des moteurs** (`#/laboratoire`, ADR-0014) : outil interne pour essayer les moteurs sur ses propres données (texte, images, statistiques, score, recommandations), calculs dans le navigateur, absent des builds de production sauf `VITE_LABORATOIRE=1` ; faits repris des mesures seulement s'ils correspondent exactement au catalogue. 42 tests (lecture des saisies, faits établis à la main, parcours complets, axe-core).
+- **Laboratoire des moteurs** (`#/laboratoire`, ADR-0015) : outil interne pour essayer les moteurs sur ses propres données (texte, images, statistiques, score, recommandations), calculs dans le navigateur, absent des builds de production sauf `VITE_LABORATOIRE=1` ; faits repris des mesures seulement s'ils correspondent exactement au catalogue. 42 tests (lecture des saisies, faits établis à la main, parcours complets, axe-core).
 - **Android** : Flutter Material 3, thèmes issus des tokens, composants du Design System miroirs du Web (dont jauge du score et progression d'audit), galerie ; 23 tests : comportements, contraste du texte rendu en clair et sombre, cibles tactiles, goldens, réduction du mouvement.
 - **Base de données** (`supabase/`) : 7 migrations (41 tables, RLS partout, anonymes sans accès), clés composites anti-références croisées, pipeline d'audit à transitions contrôlées, résultats figés après la fin d'un audit, quotas IA atomiques, bucket privé par espace. 106 assertions pgTAP (isolation/IDOR, escalade de rôle, références croisées, N/D ≠ 0, stockage, quotas, suppression) ; tests de mutation : les failles introduites sont détectées.
 - **Sécurité** : aucun secret détecté (gitleaks), `pnpm audit` sans vulnérabilité, actions GitHub épinglées par SHA, permissions minimales.
@@ -41,7 +45,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 
 | Indicateur | Objectif | Mesure |
 |---|---|---|
-| Tests automatisés | 100 % verts | 733 tests verts (353 TS moteurs, 70 Web, 172 Dart moteurs, 23 Android, 115 pgTAP) |
+| Tests automatisés | 100 % verts | 811 tests verts (368 TS moteurs, 58 passerelle IA, 70 Web, 177 Dart moteurs, 23 Android, 115 pgTAP) |
 | Taille APK | < 50 Mo | Mesurée par `android-ci` (résumé du job) |
 | Démarrage, score, PDF | < 3 s, < 1 s, < 5 s | Non mesuré (phases 9–12) |
 
@@ -50,12 +54,11 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | Sujet | Bloque | Détail |
 |---|---|---|
 | Renommer le projet Supabase en `STRATEO` | — | Cosmétique : Project Settings → General → Project name (le connecteur ne le permet pas). |
-| Secrets `SUPABASE_ACCESS_TOKEN` et `SUPABASE_DB_PASSWORD` | Migrations futures | Nécessaires au workflow `database-deploy`. |
 | Règles de mot de passe et d'inscription du projet distant | Phase 9 | Authentication : longueur ≥ 10, minuscules/majuscules/chiffres, confirmation d'e-mail (comme `supabase/config.jsonc`). |
 | SMTP gratuit + domaine d'envoi | Phase 9 | Indispensable : le SMTP intégré n'écrit qu'aux membres de l'équipe. |
 | Cloudflare (compte, jeton restreint Pages, ID de compte) | Phase 14 | Secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. |
 | Clé de signature Android | Phase 13 | Secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. |
-| Clé Gemini (facultatif) | Phase 8 | IA désactivée par défaut ; usage des données du niveau gratuit à accepter explicitement. |
+| Activation de l'IA (facultatif) | — | Décision : fournisseur (Gemini niveau gratuit facturation désactivée, ou Ollama sur une machine autorisée), acceptation de l'usage des données du niveau gratuit, puis secrets de l'Edge Function (`GEMINI_API_KEY`, `AI_ENABLED`, limites) et déploiement. Le mode Core fonctionne sans. |
 | Client OAuth Google (facultatif) | Phase 9 | Connexion Google. |
 | Licence du code | — | Dépôt public sans licence = tous droits réservés (ADR-0003). |
 | Protection de la branche `main` | — | Paramètre du dépôt à activer (PR + CI obligatoires). |
@@ -66,7 +69,10 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 |---|---|
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
-| 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0014) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0015) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-01 | **Phase 8 terminée** : critères de fin du plan vérifiés en CI. |
+| 2026-12-01 | Phase 8 : passerelle IA (contrat strict, minimisation, consentement, quotas, cache, mode dégradé), Edge Function vérifiée sous Deno, ADR-0016. |
+| 2026-12-01 | Phase 8 : moteur d'audit Core TS/Dart (faits, notation sans IA, périmètres, pipeline), ADR-0014 ; secrets Supabase configurés par le propriétaire, déploiement des migrations par GitHub Actions opérationnel. |
 | 2026-12-01 | Phase 7 terminée : symbole vectoriel validé par le propriétaire ; icônes Android (adaptative, monochrome, lancement), favicon, icônes et manifeste PWA. |
 | 2026-12-01 | Phase 8 : 164 règles de recommandation structurées, catalogue de faits, moteur TS/Dart à parité, migration, ADR-0013. |
 | 2026-12-01 | Phase 8 : moteur visuel TS/Dart à parité, formats d'image sourcés, ADR-0012. |

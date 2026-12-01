@@ -106,7 +106,47 @@ importers:
         specifier: 5.1.2
         version: 5.1.2(@types/node@22.20.7)(jsdom@31.0.1)(vite@8.4.0(@types/node@22.20.7)(jiti@2.7.0))
 
+  packages/ai-gateway/ts:
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.7
+        version: 22.20.7
+      ajv:
+        specifier: 8.20.0
+        version: 8.20.0
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.7)(jsdom@31.0.1)(vite@8.4.0(@types/node@22.20.7)(jiti@2.7.0))
+
   packages/analytics-engine/ts:
+    devDependencies:
+      '@types/node':
+        specifier: 22.20.7
+        version: 22.20.7
+      typescript:
+        specifier: 6.0.3
+        version: 6.0.3
+      vitest:
+        specifier: 5.1.2
+        version: 5.1.2(@types/node@22.20.7)(jsdom@31.0.1)(vite@8.4.0(@types/node@22.20.7)(jiti@2.7.0))
+
+  packages/audit-engine/ts:
+    dependencies:
+      '@strateo/analytics-engine':
+        specifier: workspace:*
+        version: link:../../analytics-engine/ts
+      '@strateo/editorial-engine':
+        specifier: workspace:*
+        version: link:../../editorial-engine/ts
+      '@strateo/recommendation-engine':
+        specifier: workspace:*
+        version: link:../../recommendation-engine/ts
+      '@strateo/score-engine':
+        specifier: workspace:*
+        version: link:../../score-engine/ts
     devDependencies:
       '@types/node':
         specifier: 22.20.7

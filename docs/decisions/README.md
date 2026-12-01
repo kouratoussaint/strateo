@@ -18,4 +18,6 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0011](ADR-0011-moteur-editorial.md) | Moteur éditorial : signaux sans note, lexique unique généré, regex communes | Acceptée |
 | [0012](ADR-0012-moteur-visuel.md) | Moteur visuel : mesures sans jugement esthétique, arithmétique entière, formats sourcés | Acceptée |
 | [0013](ADR-0013-regles-recommandation.md) | Règles de recommandation structurées, faits typés, base affichée, preuve exigée | Acceptée (à calibrer) |
-| [0014](ADR-0014-laboratoire-moteurs.md) | Laboratoire des moteurs : outil Web interne, absent des builds de production | Acceptée |
+| [0014](ADR-0014-audit-core.md) | Audit Core : faits, notation par paliers, évaluations humaines, périmètres, pipeline | Acceptée (à calibrer) |
+| [0015](ADR-0015-laboratoire-moteurs.md) | Laboratoire des moteurs : outil Web interne, absent des builds de production | Acceptée |
+| [0016](ADR-0016-passerelle-ia.md) | Contrat strict de réponse IA, minimisation, consentement, quotas, cache, mode dégradé | Acceptée |

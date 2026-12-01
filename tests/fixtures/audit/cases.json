@@ -1,0 +1,525 @@
+{
+ "description": "Cas de référence du moteur d’audit (mode Core).",
+ "cases": [
+  {
+   "id": "boutique-mode-instagram",
+   "description": "Audit complet établi à la main (valeurs attendues calculées pas à pas).",
+   "data": {
+    "type": "full",
+    "platform": "Instagram",
+    "sector": "mode",
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "utcOffsetMinutes": 0,
+    "keywords": [
+     "pagne",
+     "couture"
+    ],
+    "brand": {
+     "id": "kit",
+     "source": "manual_entry",
+     "name": "Atelier Awa",
+     "colors": [
+      "#6540F5",
+      "#59DFBE"
+     ],
+     "fonts": []
+    },
+    "objectives": {
+     "id": "obj",
+     "source": "manual_entry",
+     "postsPerWeek": 3
+    },
+    "profile": {
+     "id": "cap-profil",
+     "source": "screenshot",
+     "name": "Atelier Awa",
+     "bio": "Couture sur mesure à Ouagadougou. Commandez sur WhatsApp !",
+     "category": "Mode",
+     "contactText": "+226 70 12 34 56",
+     "location": null,
+     "links": [],
+     "photoPresent": true,
+     "servicesDescribed": false
+    },
+    "posts": {
+     "id": "export",
+     "source": "export",
+     "complete": true,
+     "items": [
+      {
+       "id": "p1",
+       "publishedAtMs": 1793606400000,
+       "format": "image",
+       "metrics": {
+        "reactions": 10,
+        "comments": 2,
+        "shares": 1,
+        "saves": 0,
+        "reach": 100
+       },
+       "caption": "Nouvelle collection ! #Mode #Ouaga",
+       "altText": "Robe en pagne"
+      },
+      {
+       "id": "p2",
+       "publishedAtMs": 1793907000000,
+       "format": "video",
+       "metrics": {
+        "reactions": 20,
+        "comments": 5,
+        "shares": 3,
+        "saves": 2,
+        "reach": 400
+       },
+       "caption": "Commandez vite au 70 12 34 56. Prix : 15 000 FCFA"
+      },
+      {
+       "id": "p3",
+       "publishedAtMs": 1794484800000,
+       "format": "image",
+       "metrics": {
+        "reactions": 4,
+        "comments": 0,
+        "shares": 0,
+        "saves": 1,
+        "reach": 50
+       },
+       "caption": "Commandez vite au 70 12 34 56. Prix : 15 000 FCFA"
+      },
+      {
+       "id": "p4",
+       "publishedAtMs": 1795677300000,
+       "format": "carousel",
+       "metrics": {
+        "reactions": 30,
+        "comments": 10,
+        "shares": 5,
+        "saves": 5,
+        "reach": 500
+       },
+       "caption": "Quelle couleur préférez-vous ?",
+       "altText": null
+      },
+      {
+       "id": "p5",
+       "publishedAtMs": 1793487600000,
+       "format": "image",
+       "metrics": {
+        "reactions": 1,
+        "comments": 1,
+        "shares": 1,
+        "saves": 1,
+        "reach": 10
+       },
+       "caption": "Hors période"
+      },
+      {
+       "id": "p6",
+       "publishedAtMs": null,
+       "format": "text",
+       "metrics": {
+        "reactions": 1,
+        "comments": 1,
+        "shares": 1,
+        "saves": 1,
+        "reach": 10
+       },
+       "caption": "Sans date"
+      }
+     ]
+    },
+    "account": {
+     "id": "stats",
+     "source": "export",
+     "followersStart": 1000,
+     "followersEnd": 1100,
+     "reach": 5000,
+     "interactions": 250
+    },
+    "previous": {
+     "id": "stats-oct",
+     "source": "export",
+     "period": {
+      "start": "2026-10-01",
+      "end": "2026-10-31"
+     },
+     "interactions": 200
+    },
+    "images": [
+     {
+      "id": "img1",
+      "source": "export",
+      "brandCoverage": 60,
+      "darkClipping": 5,
+      "lightClipping": 10,
+      "formats": [
+       {
+        "platform": "Instagram",
+        "meetsRecommendedSize": true
+       }
+      ]
+     },
+     {
+      "id": "img2",
+      "source": "export",
+      "brandCoverage": 20,
+      "darkClipping": 30,
+      "lightClipping": 0,
+      "formats": []
+     }
+    ],
+    "textRegions": [
+     {
+      "id": "zone1",
+      "source": "screenshot",
+      "ratio": 3.2,
+      "separable": true
+     },
+     {
+      "id": "zone2",
+      "source": "screenshot",
+      "ratio": 8,
+      "separable": true
+     }
+    ],
+    "manualFacts": [
+     {
+      "id": "meta",
+      "source": "manual_entry",
+      "key": "service.response_rate",
+      "value": 40
+     }
+    ],
+    "assessments": [
+     {
+      "id": "revue",
+      "source": "manual_entry",
+      "criterionId": "CONTENT_001",
+      "score": 50
+     }
+    ]
+   },
+   "expected": {
+    "facts": {
+     "profile.name_present": true,
+     "profile.name_matches_brand": true,
+     "profile.photo_present": true,
+     "profile.services_described": false,
+     "profile.category_present": true,
+     "profile.bio_present": true,
+     "profile.bio_words": 8,
+     "profile.bio_has_cta": true,
+     "profile.bio_keyword_coverage": 50,
+     "profile.contact_channels": 2,
+     "profile.phone_present": true,
+     "profile.location_present": true,
+     "profile.link_present": false,
+     "content.posts_analyzed": 4,
+     "content.dominant_format_share": 50,
+     "regularity.posting_frequency": 0.9333333333333333,
+     "regularity.active_weeks_ratio": 60,
+     "regularity.longest_gap_days": 13,
+     "regularity.days_since_last_post": 4,
+     "regularity.weekday_concentration": 75,
+     "regularity.frequency_vs_objective": 31.11111111111111,
+     "engagement.best_format_ratio": 2.0408163265306123,
+     "engagement.interactions_variation": 70.48945322110426,
+     "content.duplicate_share": 25,
+     "content.uppercase_heavy_share": 0,
+     "content.long_sentence_share": 0,
+     "content.question_share": 25,
+     "commerce.cta_share": 50,
+     "commerce.price_share": 50,
+     "commerce.promotion_share": 0,
+     "commerce.trust_signal_share": 0,
+     "commerce.contact_in_posts_share": 50,
+     "seo.hashtag_share": 25,
+     "seo.mean_hashtags": 0.5,
+     "seo.location_mention_share": 25,
+     "seo.post_keyword_coverage": 0,
+     "visual.alt_text_share": 50,
+     "commerce.payment_info_present": false,
+     "engagement.rate_reach": 5,
+     "engagement.rate_followers": 22.727272727272727,
+     "engagement.audience_growth": 10,
+     "engagement.interactions_growth": 25,
+     "visual.brand_coverage": 40,
+     "visual.clipped_share": 50,
+     "visual.format_match_share": 50,
+     "visual.below_size_share": 0,
+     "visual.low_text_contrast_share": 50,
+     "visual.palette_defined": true,
+     "visual.fonts_defined": false,
+     "regularity.objectives_defined": true,
+     "service.response_rate": 40
+    },
+    "scores": {
+     "PROFILE_001": 100,
+     "PROFILE_006": 100,
+     "PROFILE_007": 100,
+     "PROFILE_009": 0,
+     "VISUAL_001": 50,
+     "VISUAL_003": 75,
+     "VISUAL_007": 50,
+     "VISUAL_009": 50,
+     "CONTENT_001": 50,
+     "ENGAGEMENT_006": 100,
+     "ENGAGEMENT_007": 100,
+     "ENGAGEMENT_010": 75,
+     "REGULARITY_001": 25,
+     "REGULARITY_004": 50,
+     "REGULARITY_005": 100,
+     "REGULARITY_006": 75,
+     "REGULARITY_010": 100,
+     "COMMERCE_001": 75,
+     "COMMERCE_004": 50,
+     "COMMERCE_005": 100,
+     "COMMERCE_008": 0,
+     "SEO_002": 75,
+     "SEO_003": 0,
+     "SEO_004": 50,
+     "SEO_005": 75,
+     "SEO_008": 50,
+     "SEO_009": 0,
+     "SERVICE_002": 25
+    },
+    "notApplicable": [
+     "PROFILE_003"
+    ],
+    "origins": {
+     "CONTENT_001": "assessment",
+     "PROFILE_001": "core"
+    },
+    "recommendationsInclude": [
+     "REC_006",
+     "REC_014",
+     "REC_041",
+     "REC_063",
+     "REC_088",
+     "REC_131",
+     "REC_141"
+    ],
+    "recommendationsExclude": [
+     "REC_002",
+     "REC_034",
+     "REC_039",
+     "REC_012"
+    ]
+   }
+  },
+  {
+   "id": "audit-visuel-perimetre",
+   "description": "Même données, audit visuel : seuls les critères visuels sont notés, les autres sont N/A.",
+   "data": {
+    "type": "visual",
+    "platform": "Instagram",
+    "sector": "mode",
+    "period": {
+     "start": "2026-11-01",
+     "end": "2026-11-30"
+    },
+    "utcOffsetMinutes": 0,
+    "keywords": [
+     "pagne",
+     "couture"
+    ],
+    "brand": {
+     "id": "kit",
+     "source": "manual_entry",
+     "name": "Atelier Awa",
+     "colors": [
+      "#6540F5",
+      "#59DFBE"
+     ],
+     "fonts": []
+    },
+    "objectives": {
+     "id": "obj",
+     "source": "manual_entry",
+     "postsPerWeek": 3
+    },
+    "profile": {
+     "id": "cap-profil",
+     "source": "screenshot",
+     "name": "Atelier Awa",
+     "bio": "Couture sur mesure à Ouagadougou. Commandez sur WhatsApp !",
+     "category": "Mode",
+     "contactText": "+226 70 12 34 56",
+     "location": null,
+     "links": [],
+     "photoPresent": true,
+     "servicesDescribed": false
+    },
+    "posts": {
+     "id": "export",
+     "source": "export",
+     "complete": true,
+     "items": [
+      {
+       "id": "p1",
+       "publishedAtMs": 1793606400000,
+       "format": "image",
+       "metrics": {
+        "reactions": 10,
+        "comments": 2,
+        "shares": 1,
+        "saves": 0,
+        "reach": 100
+       },
+       "caption": "Nouvelle collection ! #Mode #Ouaga",
+       "altText": "Robe en pagne"
+      },
+      {
+       "id": "p2",
+       "publishedAtMs": 1793907000000,
+       "format": "video",
+       "metrics": {
+        "reactions": 20,
+        "comments": 5,
+        "shares": 3,
+        "saves": 2,
+        "reach": 400
+       },
+       "caption": "Commandez vite au 70 12 34 56. Prix : 15 000 FCFA"
+      },
+      {
+       "id": "p3",
+       "publishedAtMs": 1794484800000,
+       "format": "image",
+       "metrics": {
+        "reactions": 4,
+        "comments": 0,
+        "shares": 0,
+        "saves": 1,
+        "reach": 50
+       },
+       "caption": "Commandez vite au 70 12 34 56. Prix : 15 000 FCFA"
+      },
+      {
+       "id": "p4",
+       "publishedAtMs": 1795677300000,
+       "format": "carousel",
+       "metrics": {
+        "reactions": 30,
+        "comments": 10,
+        "shares": 5,
+        "saves": 5,
+        "reach": 500
+       },
+       "caption": "Quelle couleur préférez-vous ?",
+       "altText": null
+      },
+      {
+       "id": "p5",
+       "publishedAtMs": 1793487600000,
+       "format": "image",
+       "metrics": {
+        "reactions": 1,
+        "comments": 1,
+        "shares": 1,
+        "saves": 1,
+        "reach": 10
+       },
+       "caption": "Hors période"
+      },
+      {
+       "id": "p6",
+       "publishedAtMs": null,
+       "format": "text",
+       "metrics": {
+        "reactions": 1,
+        "comments": 1,
+        "shares": 1,
+        "saves": 1,
+        "reach": 10
+       },
+       "caption": "Sans date"
+      }
+     ]
+    },
+    "account": {
+     "id": "stats",
+     "source": "export",
+     "followersStart": 1000,
+     "followersEnd": 1100,
+     "reach": 5000,
+     "interactions": 250
+    },
+    "previous": {
+     "id": "stats-oct",
+     "source": "export",
+     "period": {
+      "start": "2026-10-01",
+      "end": "2026-10-31"
+     },
+     "interactions": 200
+    },
+    "images": [
+     {
+      "id": "img1",
+      "source": "export",
+      "brandCoverage": 60,
+      "darkClipping": 5,
+      "lightClipping": 10,
+      "formats": [
+       {
+        "platform": "Instagram",
+        "meetsRecommendedSize": true
+       }
+      ]
+     },
+     {
+      "id": "img2",
+      "source": "export",
+      "brandCoverage": 20,
+      "darkClipping": 30,
+      "lightClipping": 0,
+      "formats": []
+     }
+    ],
+    "textRegions": [
+     {
+      "id": "zone1",
+      "source": "screenshot",
+      "ratio": 3.2,
+      "separable": true
+     },
+     {
+      "id": "zone2",
+      "source": "screenshot",
+      "ratio": 8,
+      "separable": true
+     }
+    ],
+    "manualFacts": [
+     {
+      "id": "meta",
+      "source": "manual_entry",
+      "key": "service.response_rate",
+      "value": 40
+     }
+    ],
+    "assessments": [
+     {
+      "id": "revue",
+      "source": "manual_entry",
+      "criterionId": "CONTENT_001",
+      "score": 50
+     }
+    ]
+   },
+   "expected": {
+    "scores": {
+     "VISUAL_001": 50,
+     "VISUAL_003": 75,
+     "VISUAL_007": 50,
+     "VISUAL_009": 50
+    },
+    "onlyDimension": "visual"
+   }
+  }
+ ]
+}

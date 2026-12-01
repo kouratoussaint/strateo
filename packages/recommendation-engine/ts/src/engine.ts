@@ -188,6 +188,27 @@ function evaluate(c: Condition, ctx: Context): Outcome {
   };
 }
 
+export interface ConditionOutcome {
+  readonly ok: boolean;
+  readonly reasons: readonly Reason[];
+  /** Preuves des feuilles satisfaites, sans doublon, dans l'ordre d'évaluation. */
+  readonly evidenceIds: readonly string[];
+}
+
+/** Évalue une condition (même grammaire que les règles) sur des critères et des faits. */
+export function evaluateCondition(
+  condition: Condition,
+  input: {
+    readonly criteria?: Readonly<Record<string, CriterionState>>;
+    readonly facts?: Readonly<Record<string, FactValue>>;
+    readonly labels?: ReadonlyMap<string, string>;
+  },
+  catalog: ReadonlyMap<string, FactDefinition> = FACT_CATALOG,
+): ConditionOutcome {
+  const o = evaluate(condition, { criteria: input.criteria ?? {}, facts: input.facts ?? {}, labels: input.labels ?? new Map(), catalog });
+  return { ok: o.ok, reasons: o.reasons, evidenceIds: [...new Set(o.evidence)] };
+}
+
 function checkInput(input: RecommendationInput, criterionIds: ReadonlySet<string>, catalog: ReadonlyMap<string, FactDefinition>): void {
   for (const [id, s] of Object.entries(input.criteria)) {
     if (!criterionIds.has(id)) fail(`critère inconnu : ${id}`);
