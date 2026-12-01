@@ -26,8 +26,9 @@ String? diff(Object? actual, Object? expected, [String path = '']) {
     return null;
   }
   if (expected is Map) {
-    if (actual is! Map || actual.length != expected.length)
+    if (actual is! Map || actual.length != expected.length) {
       return '$path: clés ${actual is Map ? actual.keys : actual} ≠ ${expected.keys}';
+    }
     for (final e in expected.entries) {
       final d = diff(actual[e.key], e.value, '$path.${e.key}');
       if (d != null) return d;
