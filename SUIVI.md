@@ -10,8 +10,8 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 2 | Initialisation du dépôt | ✅ | Monorepo, documentation, ressources du kit |
 | 3 | Environnement technique | ✅ | Node 22, pnpm 10, TypeScript 6.0, Flutter 3.50.1 / Dart 3.14 |
 | 4 | Architecture | ✅ | `apps/web`, `apps/android` (`com.strateo.app`, API 26+), `packages/score-engine/{ts,dart}` |
-| 5 | Workflows GitHub Actions | 🟡 | 5 workflows de CI actifs + 2 déploiements préparés ; `database-tests`, `database-deploy`, `release` avec la phase 6 |
-| 6 | Base de données | ⛔ | Migrations rédigeables en local ; projet distant à décider (ADR-0002) |
+| 5 | Workflows GitHub Actions | 🟡 | 6 workflows de CI actifs + 2 déploiements préparés ; `database-deploy` et `release` à créer avec le projet distant |
+| 6 | Base de données | ✅ / ⛔ | Schéma V1, RLS, stockage et 106 tests pgTAP verts (ADR-0009) ; **projet distant bloqué** par la décision Supabase (ADR-0002) |
 | 7 | Design System | 🟡 | Tokens générés CSS/Dart, Inter embarquée, thèmes clair/sombre/système, contrastes AA testés ; composants et SVG du logo à faire |
 | 8 | Moteur Stratéo Core | 🟡 | `score-engine` TS + Dart terminé (parité bit à bit) ; autres moteurs à faire |
 | 9–15 | Modules, interfaces, motion, recette, APK, Web, versions | ⏳ | Voir PLAN.md |
@@ -24,13 +24,14 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
   - Dart : 50 tests dont **parité stricte bit à bit sur 200 cas** générés par le moteur TS.
 - **Web** : squelette React/Vite/TS, thème clair par défaut/sombre/système mémorisé, lien d'évitement, police Inter locale ; 6 tests ; build 221 Ko JS (69 Ko gzip).
 - **Android** : squelette Flutter Material 3, thèmes issus des tokens, réduction du mouvement respectée, cibles tactiles ≥ 48 dp ; 11 tests (dont contrastes AA de toutes les paires texte/fond).
+- **Base de données** (`supabase/`) : 7 migrations (41 tables, RLS partout, anonymes sans accès), clés composites anti-références croisées, pipeline d'audit à transitions contrôlées, résultats figés après la fin d'un audit, quotas IA atomiques, bucket privé par espace. 106 assertions pgTAP (isolation/IDOR, escalade de rôle, références croisées, N/D ≠ 0, stockage, quotas, suppression) ; tests de mutation : les failles introduites sont détectées.
 - **Sécurité** : aucun secret détecté (gitleaks), `pnpm audit` sans vulnérabilité, actions GitHub épinglées par SHA, permissions minimales.
 
 ## Mesures
 
 | Indicateur | Objectif | Mesure |
 |---|---|---|
-| Tests automatisés | 100 % verts | 121 tests verts en local (54 TS moteur, 6 Web, 50 Dart moteur, 11 Android) |
+| Tests automatisés | 100 % verts | 227 tests verts (54 TS moteur, 6 Web, 50 Dart moteur, 11 Android, 106 pgTAP) |
 | Taille APK | < 50 Mo | Mesurée par `android-ci` (résumé du job) |
 | Démarrage, score, PDF | < 3 s, < 1 s, < 5 s | Non mesuré (phases 9–12) |
 
@@ -53,3 +54,4 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | Date | Changement |
 |---|---|
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
+| 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |

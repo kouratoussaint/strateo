@@ -30,3 +30,5 @@ jobs:
         run: pnpm validate:frameworks
       - name: Tokens générés à jour (CSS et Dart)
         run: node scripts/generate-tokens.mjs --check
+      - name: Migration du référentiel synchronisée
+        run: node scripts/generate-framework-sql.mjs --check
