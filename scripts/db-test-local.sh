@@ -21,7 +21,7 @@ run_as_pg "$PGBIN/pg_ctl -D '$DATA/db' -o \"-k '$SOCK' -p $PORT -c listen_addres
 
 PSQL=(psql -X -q -v ON_ERROR_STOP=1 -h "$SOCK" -p "$PORT" -U postgres -d postgres)
 
-"${PSQL[@]}" -f "$ROOT/supabase/tests/local/supabase-stubs.sql" >/dev/null
+"${PSQL[@]}" -f "$ROOT/scripts/sql/supabase-stubs.sql" >/dev/null
 for f in "$ROOT"/supabase/migrations/*.sql; do
   echo "→ migration $(basename "$f")"
   "${PSQL[@]}" -f "$f" >/dev/null

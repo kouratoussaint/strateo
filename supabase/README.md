@@ -17,7 +17,7 @@ Modèle et règles : [ADR-0009](../docs/decisions/ADR-0009-modele-donnees.md). A
 
 ## Tests
 - CI : workflow `database-tests` (`supabase start` puis `supabase test db` et `supabase db lint`).
-- Local sans Docker : `./scripts/db-test-local.sh` (PostgreSQL 16+ et pgTAP requis ; `tests/local/supabase-stubs.sql` imite le strict minimum de `auth` et `storage`).
+- Local sans Docker : `./scripts/db-test-local.sh` (PostgreSQL 16+ et pgTAP requis ; `scripts/sql/supabase-stubs.sql` imite le strict minimum de `auth` et `storage`).
 
 ## Règles
 - Toute nouvelle table : `workspace_id` + clé composite, `created_at/updated_at/version`, déclencheur `private.touch_row`, RLS + politiques, `revoke all … from anon`, test pgTAP d'isolation.

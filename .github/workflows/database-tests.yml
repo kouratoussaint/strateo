@@ -26,7 +26,7 @@ jobs:
       - name: Démarrer Supabase (services utiles aux tests seulement)
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,mailpit,supavisor,postgres-meta
       - name: Tests pgTAP (isolation, escalade, références croisées, stockage, quotas)
-        run: supabase test db
+        run: supabase test db supabase/tests/database
       - name: Analyse statique des fonctions (plpgsql_check)
         run: supabase db lint --schema public,private --level warning --fail-on error
       - name: Arrêt
