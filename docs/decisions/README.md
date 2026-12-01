@@ -13,3 +13,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0006](ADR-0006-ia-passerelle.md) | IA désactivée par défaut, passerelle interchangeable | Acceptée |
 | [0007](ADR-0007-parite-dart-ts.md) | Parité des moteurs Dart et TypeScript | Acceptée |
 | [0008](ADR-0008-cles-supabase.md) | Clés Supabase publishable/secret | Acceptée |
+| [0009](ADR-0009-modele-donnees.md) | Modèle de données multiclient et sécurité | Acceptée |

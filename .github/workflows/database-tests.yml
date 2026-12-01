@@ -1,0 +1,34 @@
+name: database-tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  pgtap:
+    name: Migrations, RLS et sécurité (pile Supabase locale)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+      - name: Démarrer Supabase (services utiles aux tests seulement)
+        run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,mailpit,supavisor,postgres-meta
+      - name: Tests pgTAP (isolation, escalade, références croisées, stockage, quotas)
+        run: supabase test db
+      - name: Analyse statique des fonctions (plpgsql_check)
+        run: supabase db lint --schema public,private --level warning --fail-on error
+      - name: Arrêt
+        if: always()
+        run: supabase stop --no-backup
