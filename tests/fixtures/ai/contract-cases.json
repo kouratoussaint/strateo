@@ -1,0 +1,769 @@
+{
+ "description": "Réponses d’IA de référence : conformes ou non au contrat (prompts/response.schema.json, ADR-0016). « semantic » : rejet qui dépend du contexte (critères demandés, preuves fournies).",
+ "context": {
+  "criteria": [
+   "PROFILE_004",
+   "CONTENT_001"
+  ],
+  "evidenceIds": [
+   "bio",
+   "legende-1"
+  ]
+ },
+ "cases": [
+  {
+   "id": "valide",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "id": "score-global-interdit",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ],
+    "global_score": 72
+   },
+   "valid": false
+  },
+  {
+   "id": "propriete-inconnue-critere",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": [],
+      "confidence": 0.9
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "id": "note-hors-echelle",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 60,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "id": "texte-trop-long",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "xxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxxx",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "id": "effort-invalide",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "facile",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "id": "impact-hors-bornes",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": 120,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "id": "cout-negatif",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": -5,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "id": "recommandation-sans-preuve",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false
+  },
+  {
+   "id": "entrees-de-priorite-facultatives",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée",
+      "urgency": 40,
+      "ease": 90,
+      "affordability": 100
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": true
+  },
+  {
+   "id": "preuve-inventee",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "capture-imaginaire"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false,
+   "semantic": true
+  },
+  {
+   "id": "critere-non-demande",
+   "response": {
+    "criteria": [
+     {
+      "id": "SEO_002",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false,
+   "semantic": true
+  },
+  {
+   "id": "evalue-sans-preuve",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false,
+   "semantic": true
+  },
+  {
+   "id": "note-sur-critere-nd",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": 25,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false,
+   "semantic": true
+  },
+  {
+   "id": "critere-en-double",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     },
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "PROFILE_004",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false,
+   "semantic": true
+  },
+  {
+   "id": "recommandation-hors-criteres",
+   "response": {
+    "criteria": [
+     {
+      "id": "PROFILE_004",
+      "status": "evaluated",
+      "score": 50,
+      "evidence_ids": [
+       "bio"
+      ],
+      "observation": "Description présente mais activité peu précise",
+      "justification": "Le texte ne précise pas les services",
+      "missing": []
+     },
+     {
+      "id": "CONTENT_001",
+      "status": "unavailable",
+      "score": null,
+      "evidence_ids": [],
+      "observation": "",
+      "justification": "Aucune publication fournie",
+      "missing": [
+       "Légendes de la période"
+      ]
+     }
+    ],
+    "recommendations": [
+     {
+      "criterion_id": "SEO_002",
+      "evidence_ids": [
+       "bio"
+      ],
+      "action": "Préciser les services proposés",
+      "impact": null,
+      "effort": "low",
+      "cost_fcfa": null,
+      "kpi": "Description actualisée"
+     }
+    ],
+    "limitations": [
+     "Analyse fondée sur la seule biographie"
+    ]
+   },
+   "valid": false,
+   "semantic": true
+  }
+ ]
+}

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://strateo.app/schemas/ai-response.schema.json",
+  "title": "Réponse de l'IA (contrat strict, ADR-0016)",
+  "description": "Notes de critères avec preuves existantes uniquement. Aucun score global, aucune propriété supplémentaire.",
+  "type": "object",
+  "required": ["criteria", "recommendations", "limitations"],
+  "additionalProperties": false,
+  "$defs": {
+    "criterionId": { "type": "string", "pattern": "^[A-Z]+_\\d{3}$" },
+    "evidenceIds": { "type": "array", "maxItems": 20, "uniqueItems": true, "items": { "type": "string", "minLength": 1, "maxLength": 100 } },
+    "input": { "type": ["integer", "null"], "minimum": 0, "maximum": 100 }
+  },
+  "properties": {
+    "criteria": {
+      "type": "array",
+      "maxItems": 80,
+      "items": {
+        "type": "object",
+        "required": ["id", "status", "score", "evidence_ids", "observation", "justification", "missing"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "$ref": "#/$defs/criterionId" },
+          "status": { "enum": ["evaluated", "unavailable", "not_applicable"] },
+          "score": { "enum": [0, 25, 50, 75, 100, null] },
+          "evidence_ids": { "$ref": "#/$defs/evidenceIds" },
+          "observation": { "type": "string", "maxLength": 500 },
+          "justification": { "type": "string", "maxLength": 500 },
+          "missing": { "type": "array", "maxItems": 10, "items": { "type": "string", "minLength": 1, "maxLength": 200 } }
+        }
+      }
+    },
+    "recommendations": {
+      "type": "array",
+      "maxItems": 30,
+      "items": {
+        "type": "object",
+        "required": ["criterion_id", "evidence_ids", "action", "impact", "effort", "cost_fcfa", "kpi"],
+        "additionalProperties": false,
+        "properties": {
+          "criterion_id": { "$ref": "#/$defs/criterionId" },
+          "evidence_ids": { "$ref": "#/$defs/evidenceIds", "type": "array", "minItems": 1 },
+          "action": { "type": "string", "minLength": 1, "maxLength": 300 },
+          "impact": { "$ref": "#/$defs/input" },
+          "urgency": { "$ref": "#/$defs/input" },
+          "ease": { "$ref": "#/$defs/input" },
+          "affordability": { "$ref": "#/$defs/input" },
+          "effort": { "enum": ["low", "medium", "high", null] },
+          "cost_fcfa": { "type": ["integer", "null"], "minimum": 0 },
+          "kpi": { "type": "string", "minLength": 1, "maxLength": 200 }
+        }
+      }
+    },
+    "limitations": { "type": "array", "maxItems": 10, "items": { "type": "string", "minLength": 1, "maxLength": 300 } }
+  }
+}

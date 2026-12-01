@@ -1,0 +1,39 @@
+name: edge-functions
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  deno:
+    name: Edge Functions (Deno) et passerelle IA
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      # Deno ne doit pas lire le package.json du monorepo (il le modifierait) : configuration dédiée.
+      DENO_NO_PACKAGE_JSON: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Vérification des types (Deno, verrou figé)
+        working-directory: supabase/functions
+        run: npx --yes deno@2.9.6 check --frozen --config deno.json ai-gateway/index.ts
+      - name: Analyse statique (deno lint)
+        working-directory: supabase/functions
+        run: npx --yes deno@2.9.6 lint --config deno.json
+      - name: Tests de la passerelle IA (contrat, minimisation, consentement, quotas, cache)
+        run: pnpm --filter @strateo/ai-gateway test
