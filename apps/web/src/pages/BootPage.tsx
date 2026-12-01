@@ -1,5 +1,6 @@
 import { Card } from '../components/ui';
 import { ThemeSwitch } from '../components/theme-switch';
+import { LABORATOIRE_ENABLED, LABORATOIRE_ROUTE } from '../lab/enabled';
 import type { ThemePreference } from '../theme/theme';
 
 /**
@@ -26,6 +27,11 @@ export function BootPage({ theme, onThemeChange }: { theme: ThemePreference; onT
         <a className="text-secondary font-medium text-primary-fg underline underline-offset-4" href="#/design-system">
           Voir le Design System
         </a>
+        {LABORATOIRE_ENABLED ? (
+          <a className="text-secondary font-medium text-primary-fg underline underline-offset-4" href={LABORATOIRE_ROUTE}>
+            Ouvrir le laboratoire des moteurs (outil interne)
+          </a>
+        ) : null}
       </Card>
     </main>
   );

@@ -1,7 +1,16 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
+import { LoadingState } from './components/ui';
 import { useThemePreference } from './hooks/useThemePreference';
+import { LABORATOIRE_ROUTE } from './lab/enabled';
 import { BootPage } from './pages/BootPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
+
+// Chargé à la demande et seulement si le laboratoire est inclus dans ce build (ADR-0015). La condition est écrite
+// ici en toutes lettres (et non importée) : Vite la remplace par une constante et le chunk n'est alors pas produit.
+const LaboratoirePage =
+  import.meta.env.DEV || import.meta.env.VITE_LABORATOIRE === '1'
+    ? lazy(() => import('./pages/laboratoire/LaboratoirePage').then((m) => ({ default: m.LaboratoirePage })))
+    : null;
 
 const currentRoute = () => (typeof window !== 'undefined' ? window.location.hash : '');
 
@@ -31,6 +40,10 @@ export function App() {
       </a>
       {route === '#/design-system' ? (
         <DesignSystemPage theme={theme} onThemeChange={setTheme} />
+      ) : route === LABORATOIRE_ROUTE && LaboratoirePage !== null ? (
+        <Suspense fallback={<LoadingState label="Chargement du laboratoire…" />}>
+          <LaboratoirePage />
+        </Suspense>
       ) : (
         <BootPage theme={theme} onThemeChange={setTheme} />
       )}

@@ -5,7 +5,6 @@ import {
   type CriterionState,
   type FactDefinition,
   type FactValue,
-  type FrameworkInfo,
   type Override,
   type PriorityInputs,
   type PriorityLevel,
