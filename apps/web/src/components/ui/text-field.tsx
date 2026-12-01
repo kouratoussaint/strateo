@@ -9,11 +9,12 @@ export type TextFieldProps = Omit<InputHTMLAttributes<HTMLInputElement>, 'id'> &
   error?: string | null;
 };
 
-export function TextField({ label, help, error, required, className, ...props }: TextFieldProps) {
+export function TextField({ label, help, error, required, className, 'aria-describedby': extraDescribedBy, ...props }: TextFieldProps) {
   const id = useId();
   const helpId = help ? `${id}-aide` : undefined;
   const errorId = error ? `${id}-erreur` : undefined;
-  const describedBy = [errorId, helpId].filter(Boolean).join(' ') || undefined;
+  // Les descriptions supplémentaires (ex. règles du mot de passe) s'ajoutent à l'erreur et à l'aide.
+  const describedBy = [errorId, helpId, extraDescribedBy].filter(Boolean).join(' ') || undefined;
   return (
     <div className="flex flex-col gap-2">
       <label htmlFor={id} className="text-secondary font-medium text-fg">

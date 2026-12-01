@@ -1,0 +1,37 @@
+import { createClient } from '@supabase/supabase-js';
+import { createContext, useContext, type ReactNode } from 'react';
+import { createSupabaseAuthGateway } from '../auth/supabase-gateway';
+import type { AuthGateway } from '../auth/types';
+import type { SupabasePublicConfig } from '../config/supabase-config';
+import { createSupabaseProfileRepository, type ProfileRepository } from '../data/profiles';
+
+/** Services de l'application, injectés pour pouvoir être remplacés par des doubles dans les tests. */
+export type AppServices = {
+  readonly auth: AuthGateway;
+  readonly profiles: ProfileRepository;
+};
+
+export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
+  const client = createClient(config.url, config.publishableKey, {
+    auth: {
+      flowType: 'pkce',
+      persistSession: true,
+      autoRefreshToken: true,
+      // Le code des liens reçus par e-mail est échangé explicitement par les pages de retour.
+      detectSessionInUrl: false,
+    },
+  });
+  return { auth: createSupabaseAuthGateway(client), profiles: createSupabaseProfileRepository(client) };
+}
+
+const ServicesContext = createContext<AppServices | null>(null);
+
+export function ServicesProvider({ services, children }: { services: AppServices; children: ReactNode }) {
+  return <ServicesContext.Provider value={services}>{children}</ServicesContext.Provider>;
+}
+
+export function useServices(): AppServices {
+  const services = useContext(ServicesContext);
+  if (services === null) throw new Error('Services indisponibles : configuration Supabase absente');
+  return services;
+}

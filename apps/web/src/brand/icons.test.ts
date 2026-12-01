@@ -7,6 +7,8 @@ import apple from '../../public/apple-touch-icon.png?inline';
 import icon192 from '../../public/icon-192.png?inline';
 import icon512 from '../../public/icon-512.png?inline';
 import maskable from '../../public/icon-maskable-512.png?inline';
+import symbolePublic from '../../public/brand/symbole.svg?raw';
+import symboleValide from '../../../../design/branding/vectoriel/symbole.svg?raw';
 
 /** Dimensions lues dans l'en-tête IHDR d'un PNG fourni en URL de données. */
 function pngSize(dataUrl: string): [number, number] {
@@ -17,6 +19,10 @@ function pngSize(dataUrl: string): [number, number] {
 }
 
 describe('icônes issues du symbole validé', () => {
+  it('le symbole affiché dans l’interface est la copie exacte du SVG validé', () => {
+    expect(symbolePublic).toBe(symboleValide);
+  });
+
   it('index.html déclare favicon, icône Apple et manifeste', () => {
     for (const href of ['/favicon.svg', '/favicon-32.png', '/apple-touch-icon.png', '/manifest.webmanifest']) {
       expect(indexHtml).toContain(`href="${href}"`);

@@ -5,4 +5,4 @@
  */
 export const LABORATOIRE_ENABLED: boolean = import.meta.env.DEV || import.meta.env.VITE_LABORATOIRE === '1';
 
-export const LABORATOIRE_ROUTE = '#/laboratoire';
+export const LABORATOIRE_ROUTE = '/laboratoire';

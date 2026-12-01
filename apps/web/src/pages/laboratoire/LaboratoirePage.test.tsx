@@ -1,8 +1,9 @@
 import { fireEvent, render, screen, within } from '@testing-library/react';
-import { afterEach, describe, expect, it } from 'vitest';
-import { App } from '../../App';
+import { describe, expect, it } from 'vitest';
 import type { ImageDecoder } from '../../lab/decode-image';
 import { axeViolations } from '../../test/axe';
+import { fakeServices } from '../../test/fakes';
+import { renderApp } from '../../test/render-app';
 import { LaboratoirePage } from './LaboratoirePage';
 
 const change = (label: string | RegExp, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } });
@@ -19,10 +20,6 @@ const solidRed: ImageDecoder = async () => ({
   width: 4,
   height: 4,
   data: new Uint8ClampedArray(Array.from({ length: 16 }, () => [255, 0, 0, 255]).flat()),
-});
-
-afterEach(() => {
-  window.location.hash = '';
 });
 
 describe('laboratoire : navigation et accessibilité', () => {
@@ -45,9 +42,18 @@ describe('laboratoire : navigation et accessibilité', () => {
     expect(screen.getByRole('tabpanel')).toHaveAttribute('aria-labelledby', screen.getByRole('tab', { name: 'Texte' }).id);
   });
 
-  it('est servi par la route #/laboratoire en développement, avec un lien depuis l’accueil', async () => {
-    render(<App />);
-    fireEvent.click(screen.getByRole('link', { name: /laboratoire des moteurs/ }));
+  it('est servi par la route /laboratoire en développement, avec un lien depuis le profil', async () => {
+    const { services, auth } = fakeServices();
+    auth.signInAs(auth.addAccount('awa@exemple.bf', 'Motdepasse1'));
+    const view = renderApp('/profil', services);
+    expect(await screen.findByRole('link', { name: /Laboratoire des moteurs/ })).toHaveAttribute('href', '/laboratoire');
+    view.unmount();
+    renderApp('/laboratoire', services);
+    expect(await screen.findByRole('heading', { level: 1, name: 'Laboratoire des moteurs' })).toBeInTheDocument();
+  });
+
+  it('reste accessible par l’ancienne adresse #/laboratoire', async () => {
+    renderApp('/#/laboratoire', fakeServices().services);
     expect(await screen.findByRole('heading', { level: 1, name: 'Laboratoire des moteurs' })).toBeInTheDocument();
   });
 });

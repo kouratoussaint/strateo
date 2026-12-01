@@ -3,22 +3,26 @@ import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 import { Button } from './button';
 
+/** Niveau du titre, à choisir selon la hiérarchie de la page (ordre des titres respecté). */
+export type HeadingLevel = 'h1' | 'h2' | 'h3';
+
 export type EmptyStateProps = {
   icon?: LucideIcon;
   title: string;
+  titleAs?: HeadingLevel;
   description?: string;
   action?: ReactNode;
   className?: string;
 };
 
 /** État vide : explique pourquoi c'est vide et quoi faire ensuite. Jamais de chiffres fictifs. */
-export function EmptyState({ icon: Icon = Inbox, title, description, action, className }: EmptyStateProps) {
+export function EmptyState({ icon: Icon = Inbox, title, titleAs: Title = 'h3', description, action, className }: EmptyStateProps) {
   return (
     <div className={cn('flex flex-col items-center gap-3 px-4 py-10 text-center', className)}>
       <span className="grid size-14 place-items-center rounded-full bg-background">
         <Icon aria-hidden className="size-7 text-primary-fg" />
       </span>
-      <h3 className="text-h3 font-medium text-fg">{title}</h3>
+      <Title className="text-h3 font-medium text-fg">{title}</Title>
       {description ? <p className="max-w-md text-secondary text-fg-muted">{description}</p> : null}
       {action ? <div className="mt-2">{action}</div> : null}
     </div>
@@ -27,6 +31,7 @@ export function EmptyState({ icon: Icon = Inbox, title, description, action, cla
 
 export type ErrorStateProps = {
   title?: string;
+  titleAs?: HeadingLevel;
   description?: string;
   onRetry?: () => void;
   retryLabel?: string;
@@ -36,6 +41,7 @@ export type ErrorStateProps = {
 /** Erreur récupérable : message humain, action de reprise, aucun détail technique. */
 export function ErrorState({
   title = 'Cette action n’a pas abouti',
+  titleAs: Title = 'h3',
   description = 'Vos données sont intactes. Vérifiez votre connexion puis réessayez.',
   onRetry,
   retryLabel = 'Réessayer',
@@ -44,7 +50,7 @@ export function ErrorState({
   return (
     <div role="alert" className={cn('flex flex-col items-center gap-3 px-4 py-10 text-center', className)}>
       <TriangleAlert aria-hidden className="size-8 text-danger-fg" />
-      <h3 className="text-h3 font-medium text-fg">{title}</h3>
+      <Title className="text-h3 font-medium text-fg">{title}</Title>
       <p className="max-w-md text-secondary text-fg-muted">{description}</p>
       {onRetry ? (
         <Button variant="secondary" icon={<RefreshCw aria-hidden className="size-5" />} onClick={onRetry}>
