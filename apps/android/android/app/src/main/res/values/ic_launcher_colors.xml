@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Bleu nuit de la marque (design/tokens.json : brand.navy). -->
+    <color name="ic_launcher_background">#041B3D</color>
+</resources>
