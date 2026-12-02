@@ -71,14 +71,14 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 - **Web** : React/Vite/TS + Tailwind 4 branché sur les tokens, composants du Design System (boutons, champs, cartes, badges, messages, états vide/erreur/chargement, jauge du Stratéo Score, progression d'audit), galerie `/#/design-system` ; 24 tests dont audit axe-core et contrastes ; build 279 Ko JS (88 Ko gzip).
 - **Laboratoire des moteurs** (`#/laboratoire`, ADR-0015) : outil interne pour essayer les moteurs sur ses propres données (texte, images, statistiques, score, recommandations), calculs dans le navigateur, absent des builds de production sauf `VITE_LABORATOIRE=1` ; faits repris des mesures seulement s'ils correspondent exactement au catalogue. 42 tests (lecture des saisies, faits établis à la main, parcours complets, axe-core).
 - **Android** : Flutter Material 3, thèmes issus des tokens, composants du Design System miroirs du Web (dont jauge du score et progression d'audit), galerie ; 23 tests : comportements, contraste du texte rendu en clair et sombre, cibles tactiles, goldens, réduction du mouvement.
-- **Base de données** (`supabase/`) : 14 migrations (41 tables, RLS partout, anonymes sans accès), clés composites anti-références croisées, pipeline d'audit à transitions contrôlées, résultats figés après la fin d'un audit, quotas IA atomiques, bucket privé par espace. 106 assertions pgTAP (isolation/IDOR, escalade de rôle, références croisées, N/D ≠ 0, stockage, quotas, suppression) ; tests de mutation : les failles introduites sont détectées.
+- **Base de données** (`supabase/`) : 15 migrations (42 tables, RLS partout, anonymes sans accès), clés composites anti-références croisées, pipeline d'audit à transitions contrôlées, résultats figés après la fin d'un audit, quotas IA atomiques, bucket privé par espace. 106 assertions pgTAP (isolation/IDOR, escalade de rôle, références croisées, N/D ≠ 0, stockage, quotas, suppression) ; tests de mutation : les failles introduites sont détectées.
 - **Sécurité** : aucun secret détecté (gitleaks), `pnpm audit` sans vulnérabilité, actions GitHub épinglées par SHA, permissions minimales.
 
 ## Mesures
 
 | Indicateur | Objectif | Mesure |
 |---|---|---|
-| Tests automatisés | 100 % verts | 1267 tests verts (368 TS moteurs, 58 passerelle IA, 303 Web, 177 Dart moteurs, 167 Android, 194 pgTAP) |
+| Tests automatisés | 100 % verts | 1282 tests verts (368 TS moteurs, 58 passerelle IA, 303 Web, 177 Dart moteurs, 167 Android, 209 pgTAP) |
 | Taille APK | < 50 Mo | Mesurée par `android-ci` (résumé du job) |
 | Démarrage, score, PDF | < 3 s, < 1 s, < 5 s | PDF : 0,4 s pour 4 pages (Web, mesuré et vérifié par test) ; démarrage et score non mesurés (phases 10–12) |
 
@@ -101,6 +101,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
 | 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0015) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-02 | Phase 9 : kit de marque, données (logos du client et du préparateur en base, PNG réduit, ADR-0033) ; plans hors connexion Android fusionnés (#45). |
 | 2026-12-02 | Phase 9 : plans d'action hors connexion et conflits par version sur Android (parité ADR-0032) ; version Web fusionnée (#44). |
 | 2026-12-02 | Phase 9 : plans d'action hors connexion et conflits explicites par version (Web, ADR-0032) ; copie des lectures Android fusionnée (#43). |
 | 2026-12-02 | Phase 9 : données déjà consultées relues sans réseau sur Android (parité ADR-0031) ; version Web fusionnée (#42). |
