@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_types.dart';
+import '../data/workspace_detail.dart';
 import '../data/workspaces.dart';
 import 'services.dart';
 
@@ -70,3 +71,10 @@ final workspacesProvider = FutureProvider((ref) async {
 
 /// Référentiel des secteurs (lecture seule).
 final sectorsProvider = FutureProvider((ref) => ref.watch(servicesProvider).workspaces.sectors());
+
+/// Fiche d'un espace (rechargée après chaque modification).
+final workspaceDetailProvider = FutureProvider.family<WorkspaceDetail, String>((ref, workspaceId) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) throw StateError('Aucun utilisateur connecté');
+  return ref.watch(servicesProvider).workspaceDetail.get(workspaceId, userId);
+});

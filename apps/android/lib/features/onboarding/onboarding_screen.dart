@@ -4,13 +4,12 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/auth_controller.dart';
 import '../../app/services.dart';
-import '../../data/geo.dart';
-import '../../data/ids.dart';
 import '../../data/profiles.dart';
 import '../../data/workspaces.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
 import '../auth/auth_scaffold.dart';
+import '../workspaces/space_form.dart';
 
 const _modeDescriptions = {
   AccountMode.business: 'Vous auditez et améliorez la présence en ligne de votre propre activité.',
@@ -28,12 +27,6 @@ const _modeIcons = {
 
 bool _forClients(AccountMode mode) => mode == AccountMode.smm || mode == AccountMode.agency;
 
-WorkspaceType _firstSpaceType(AccountMode mode, {required bool prospect}) => switch (mode) {
-  AccountMode.business => WorkspaceType.business,
-  AccountMode.creator => WorkspaceType.creator,
-  _ => prospect ? WorkspaceType.prospect : WorkspaceType.client,
-};
-
 /// Premier accueil : choix du mode puis création du premier espace (parité avec le Web, ADR-0019).
 class OnboardingScreen extends ConsumerStatefulWidget {
   const OnboardingScreen({super.key, required this.profile});
@@ -48,55 +41,18 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   AccountMode? _mode;
   bool _spaceStep = false;
 
-  // Identifiant fixé une fois pour toutes : une nouvelle tentative ne crée pas de second espace.
-  final _workspaceId = uuidV4();
-  final _name = TextEditingController();
-  final _city = TextEditingController();
-  bool _prospect = false;
-  String _sectorId = 'general';
-  String _country = defaultCountry;
-  String _timezone = countryByCode(defaultCountry)!.timezone;
-  Map<String, String> _errors = const {};
   Object? _error;
   bool _busy = false;
 
-  @override
-  void dispose() {
-    _name.dispose();
-    _city.dispose();
-    super.dispose();
-  }
-
-  Future<void> _submit() async {
-    final mode = _mode;
-    if (mode == null) return;
-    final clients = _forClients(mode);
-    final name = _name.text.trim();
-    final errors = <String, String>{
-      if (name.isEmpty) 'name': clients ? 'Indiquez le nom du client.' : 'Indiquez le nom de votre activité.',
-      if (name.runes.length > workspaceNameMax) 'name': '$workspaceNameMax caractères au maximum.',
-      if (_city.text.trim().runes.length > cityMax) 'city': '$cityMax caractères au maximum.',
-    };
+  Future<void> _create(AccountMode mode, SetupWorkspaceInput input) async {
     setState(() {
-      _errors = errors;
+      _busy = true;
       _error = null;
     });
-    if (errors.isNotEmpty) return;
-    setState(() => _busy = true);
     final services = ref.read(servicesProvider);
     try {
       // L'espace d'abord : en cas d'échec, la nouvelle tentative réutilise le même identifiant.
-      await services.workspaces.setup(
-        SetupWorkspaceInput(
-          id: _workspaceId,
-          name: name,
-          type: _firstSpaceType(mode, prospect: _prospect),
-          sectorId: _sectorId,
-          country: _country,
-          city: _city.text.trim().isEmpty ? null : _city.text.trim(),
-          timezone: _timezone,
-        ),
-      );
+      await services.workspaces.setup(input);
       await services.profiles.setAccountMode(widget.profile.id, mode);
       ref.invalidate(workspacesProvider);
       ref.invalidate(profileProvider);
@@ -141,18 +97,7 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
   ];
 
   List<Widget> _spaceStepWidgets(ThemeData theme, AccountMode mode) {
-    final sectors = ref.watch(sectorsProvider);
     final clients = _forClients(mode);
-    if (sectors.isLoading) return const [StLoadingState(label: 'Chargement des secteurs…')];
-    if (sectors.hasError) {
-      return [
-        StErrorState(
-          title: 'Secteurs indisponibles',
-          message: dataErrorMessage(sectors.error),
-          onRetry: () => ref.invalidate(sectorsProvider),
-        ),
-      ];
-    }
     return [
       Text(
         clients
@@ -161,97 +106,24 @@ class _OnboardingScreenState extends ConsumerState<OnboardingScreen> {
         style: theme.textTheme.bodyMedium,
       ),
       formGap,
-      if (_error != null) ...[
-        StAlert(
-          tone: StTone.danger,
-          title: 'Création impossible',
-          message: '${dataErrorMessage(_error)} Vous pouvez réessayer sans risque de doublon.',
-        ),
-        formGap,
-      ],
-      StTextField(
-        label: clients
+      SpaceForm(
+        clients: clients,
+        ownType: mode == AccountMode.creator ? WorkspaceType.creator : WorkspaceType.business,
+        nameLabel: clients
             ? 'Nom du client'
             : mode == AccountMode.creator
             ? 'Nom de créateur ou de la chaîne'
             : 'Nom de l’activité',
-        controller: _name,
-        required: true,
-        maxLength: workspaceNameMax,
-        textInputAction: TextInputAction.next,
-        error: _errors['name'],
-      ),
-      if (clients) ...[
-        formGap,
-        Text('Relation', style: theme.textTheme.bodyMedium),
-        RadioGroup<bool>(
-          groupValue: _prospect,
-          onChanged: (v) => setState(() => _prospect = v ?? false),
-          child: const Column(
-            children: [
-              RadioListTile<bool>(
-                value: false,
-                contentPadding: EdgeInsets.zero,
-                title: Text('Client'),
-                subtitle: Text('Vous travaillez déjà pour lui.'),
-              ),
-              RadioListTile<bool>(
-                value: true,
-                contentPadding: EdgeInsets.zero,
-                title: Text('Prospect'),
-                subtitle: Text('Audit à partir de données professionnelles accessibles et autorisées.'),
-              ),
-            ],
-          ),
+        submitLabel: clients ? 'Ajouter le client' : 'Créer mon espace',
+        busy: _busy,
+        error: _error,
+        onSubmit: (input) => _create(mode, input),
+        secondary: StButton(
+          label: 'Retour',
+          variant: StButtonVariant.ghost,
+          expand: true,
+          onPressed: _busy ? null : () => setState(() => _spaceStep = false),
         ),
-      ],
-      formGap,
-      DropdownButtonFormField<String>(
-        initialValue: _sectorId,
-        decoration: const InputDecoration(labelText: 'Secteur d’activité'),
-        isExpanded: true,
-        items: [for (final s in sectors.value!) DropdownMenuItem(value: s.id, child: Text(s.label))],
-        onChanged: (v) => setState(() => _sectorId = v ?? 'general'),
-      ),
-      formGap,
-      DropdownButtonFormField<String>(
-        initialValue: _country,
-        decoration: const InputDecoration(labelText: 'Pays'),
-        isExpanded: true,
-        items: [for (final c in countries) DropdownMenuItem(value: c.code, child: Text(c.label))],
-        onChanged: (v) => setState(() {
-          _country = v ?? defaultCountry;
-          _timezone = countryByCode(_country)?.timezone ?? _timezone;
-        }),
-      ),
-      formGap,
-      StTextField(label: 'Ville', controller: _city, maxLength: cityMax, help: 'Facultatif.', error: _errors['city']),
-      formGap,
-      DropdownButtonFormField<String>(
-        key: ValueKey(_timezone),
-        initialValue: _timezone,
-        decoration: const InputDecoration(
-          labelText: 'Fuseau horaire',
-          helperText: 'Utilisé pour les heures de publication et les périodes d’analyse.',
-          helperMaxLines: 2,
-        ),
-        isExpanded: true,
-        items: [for (final t in timezones) DropdownMenuItem(value: t, child: Text(t))],
-        onChanged: (v) => setState(() => _timezone = v ?? _timezone),
-      ),
-      const SizedBox(height: 24),
-      StButton(
-        label: clients ? 'Ajouter le client' : 'Créer mon espace',
-        expand: true,
-        loading: _busy,
-        onPressed: _submit,
-      ),
-      const SizedBox(height: 8),
-      StButton(
-        label: 'Retour',
-        variant: StButtonVariant.ghost,
-        expand: true,
-        onPressed: _busy ? null : () => setState(() => _spaceStep = false),
       ),
     ];
   }

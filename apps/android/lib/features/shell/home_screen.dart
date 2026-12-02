@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -66,6 +67,11 @@ class HomeScreen extends ConsumerWidget {
               sectorLabel: sectors.where((s) => s.id == w.sectorId).firstOrNull?.label,
             ),
           ),
+        if (clients)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(onPressed: () => context.go('/clients'), child: const Text('Gérer mes clients')),
+          ),
         const SizedBox(height: 4),
         Text(
           'L’import de vos données et les premiers audits seront ouverts dans les prochaines versions de test.',
@@ -90,35 +96,39 @@ class _WorkspaceCard extends StatelessWidget {
       countryByCode(workspace.country)?.label ?? workspace.country,
     ].whereType<String>().join(', ');
     return Card(
-      child: Padding(
-        padding: const EdgeInsets.all(StSpace.cardPadding),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              crossAxisAlignment: WrapCrossAlignment.center,
-              children: [
-                Text(workspace.name, style: theme.textTheme.titleLarge),
-                StBadge(
-                  label: workspaceTypeLabels[workspace.type]!,
-                  tone: workspace.type == WorkspaceType.prospect ? StTone.warning : StTone.primary,
-                ),
-                if (workspace.archived) const StBadge(label: 'Archivé'),
-              ],
-            ),
-            const SizedBox(height: 8),
-            Text(sectorLabel ?? 'Secteur non renseigné', style: theme.textTheme.bodyMedium),
-            if (place.isNotEmpty)
-              Row(
+      clipBehavior: Clip.antiAlias,
+      child: InkWell(
+        onTap: () => context.push('/espaces/${workspace.id}'),
+        child: Padding(
+          padding: const EdgeInsets.all(StSpace.cardPadding),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Wrap(
+                spacing: 8,
+                runSpacing: 8,
+                crossAxisAlignment: WrapCrossAlignment.center,
                 children: [
-                  Icon(LucideIcons.mapPin, size: 16, color: theme.colorScheme.onSurfaceVariant),
-                  const SizedBox(width: 4),
-                  Flexible(child: Text(place, style: theme.textTheme.bodyMedium)),
+                  Text(workspace.name, style: theme.textTheme.titleLarge),
+                  StBadge(
+                    label: workspaceTypeLabels[workspace.type]!,
+                    tone: workspace.type == WorkspaceType.prospect ? StTone.warning : StTone.primary,
+                  ),
+                  if (workspace.archived) const StBadge(label: 'Archivé'),
                 ],
               ),
-          ],
+              const SizedBox(height: 8),
+              Text(sectorLabel ?? 'Secteur non renseigné', style: theme.textTheme.bodyMedium),
+              if (place.isNotEmpty)
+                Row(
+                  children: [
+                    Icon(LucideIcons.mapPin, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                    const SizedBox(width: 4),
+                    Flexible(child: Text(place, style: theme.textTheme.bodyMedium)),
+                  ],
+                ),
+            ],
+          ),
         ),
       ),
     );

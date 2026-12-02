@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/auth/forgot_password_screen.dart';
+import '../features/clients/clients_screen.dart';
 import '../features/auth/new_password_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/auth/sign_up_screen.dart';
@@ -12,6 +13,7 @@ import '../features/onboarding/onboarding_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/home_screen.dart';
 import '../features/shell/profile_screen.dart';
+import '../features/workspaces/workspace_screen.dart';
 import 'auth_controller.dart';
 
 /// Pages réservées aux visiteurs non connectés.
@@ -65,6 +67,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/profil',
             pageBuilder: (_, _) => const NoTransitionPage(child: ProfileScreen()),
+          ),
+          GoRoute(
+            path: '/clients',
+            pageBuilder: (_, _) => const NoTransitionPage(child: ClientsScreen()),
+          ),
+          GoRoute(
+            path: '/espaces/:id',
+            builder: (_, state) => WorkspaceScreen(workspaceId: state.pathParameters['id']!),
           ),
         ],
       ),
