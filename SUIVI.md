@@ -93,7 +93,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | Indicateur | Objectif | Mesure |
 |---|---|---|
 | Tests automatisés | 100 % verts | 1531 tests verts (368 TS moteurs, 58 passerelle IA, 405 Web, 177 Dart moteurs, 266 Android, 256 pgTAP) |
-| Taille APK | < 50 Mo | 70,6 Mo pour l'APK universel (3 architectures, `android-ci` du 2026-12-02) : publication par architecture prévue (phase 13) |
+| Taille APK | < 50 Mo | **43,7 Mo** pour l'APK universel avec l'OCR (3 architectures, bibliothèques natives compressées, `android-ci` du 2026-12-02 ; 70,6 Mo auparavant sans compression) |
 | Démarrage, score, PDF | < 3 s, < 1 s, < 5 s | PDF : 0,4 s pour 4 pages (Web, mesuré et vérifié par test) ; démarrage et score non mesurés (phases 10–12) |
 
 ## En attente du propriétaire
@@ -115,6 +115,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
 | 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0015) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-02 | APK universel mesuré à 43,7 Mo avec l'OCR (bibliothèques natives compressées) ; OCR Android fusionné (#73). |
 | 2026-12-02 | Phase 9 : lecture du texte des captures sur Android (Tesseract4Android, parité ADR-0044) ; version Web fusionnée (#72). |
 | 2026-12-02 | Phase 9 : lecture du texte des captures sur le Web (Tesseract, ADR-0044, choix du propriétaire) ; clé de signature Android générée et remise au propriétaire ; SMTP : Brevo retenu. |
 | 2026-12-02 | Compte administrateur du propriétaire désigné en production (ADR-0038) ; zones de texte Android fusionnées (#70). |
