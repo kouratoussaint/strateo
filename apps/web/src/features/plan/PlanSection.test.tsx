@@ -44,7 +44,8 @@ describe('plan d’action depuis un audit', () => {
     fireEvent.click(within(card).getByRole('checkbox', { name: /Bio sans appel/ }));
     fireEvent.click(within(card).getByRole('checkbox', { name: /Photo de profil absente/ }));
 
-    plans.failNext = 'network';
+    // Erreur passagère du serveur (le réseau perdu met le plan en attente : voir plan-offline.test.tsx).
+    plans.failNext = 'unknown';
     fireEvent.click(within(card).getByRole('button', { name: 'Créer le plan (2 tâches)' }));
     expect(await within(card).findByText(/réessayer sans risque de doublon/)).toBeInTheDocument();
     fireEvent.click(within(card).getByRole('button', { name: 'Créer le plan (2 tâches)' }));

@@ -27,7 +27,7 @@ export interface ProfileRepository {
 
 export class DataError extends Error {
   constructor(
-    readonly kind: 'network' | 'forbidden' | 'not_found' | 'invalid' | 'duplicate' | 'unknown',
+    readonly kind: 'network' | 'forbidden' | 'not_found' | 'invalid' | 'duplicate' | 'conflict' | 'unknown',
     message?: string,
   ) {
     super(message ?? kind);

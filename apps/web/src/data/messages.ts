@@ -6,6 +6,7 @@ export const DATA_ERROR_MESSAGES: Readonly<Record<DataError['kind'], string>> = 
   not_found: 'Élément introuvable.',
   invalid: 'Valeur refusée : vérifiez la saisie.',
   duplicate: 'Cet élément existe déjà.',
+  conflict: 'Cet élément a été modifié entre-temps (autre appareil ou autre membre) : la version à jour est affichée.',
   unknown: 'Une erreur inattendue est survenue. Réessayez dans un instant.',
 };
 

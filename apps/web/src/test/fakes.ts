@@ -548,7 +548,7 @@ export class FakePlans implements PlanRepository {
         auditId: plan.auditId,
         title: plan.title,
         horizonDays: plan.horizonDays,
-        tasks: plan.tasks.map((t) => ({ ...t, status: 'todo' as const, completedAt: null })),
+        tasks: plan.tasks.map((t) => ({ ...t, status: 'todo' as const, completedAt: null, version: 1 })),
       });
       for (const t of plan.tasks) if (t.recommendationId) this.audits.accepted.add(t.recommendationId);
     }
@@ -561,7 +561,10 @@ export class FakePlans implements PlanRepository {
     return { ...plan, tasks: sortTasks(plan.tasks) };
   }
 
-  async setTaskStatus(workspaceId: string, taskId: string, status: TaskStatus) {
+  readonly statusCalls: { taskId: string; status: TaskStatus; expectedVersion: number }[] = [];
+
+  async setTaskStatus(workspaceId: string, taskId: string, status: TaskStatus, expectedVersion: number) {
+    this.statusCalls.push({ taskId, status, expectedVersion });
     const kind = this.failStatusNext;
     if (kind) {
       this.failStatusNext = null;
@@ -569,14 +572,27 @@ export class FakePlans implements PlanRepository {
     }
     if (!this.mine(workspaceId)) throw new DataError('forbidden');
     for (const [id, plan] of this.plans) {
-      if (plan.workspaceId !== workspaceId || !plan.tasks.some((t) => t.id === taskId)) continue;
+      const task = plan.tasks.find((t) => t.id === taskId);
+      if (plan.workspaceId !== workspaceId || !task) continue;
+      // Comme la mise à jour conditionnée par la version : aucune ligne si la tâche a changé entre-temps.
+      if (task.version !== expectedVersion) throw new DataError('conflict');
       this.plans.set(id, {
         ...plan,
-        tasks: plan.tasks.map((t) => (t.id === taskId ? { ...t, status, completedAt: status === 'done' ? '2026-12-02T11:00:00Z' : null } : t)),
+        tasks: plan.tasks.map((t) =>
+          t.id === taskId ? { ...t, status, completedAt: status === 'done' ? '2026-12-02T11:00:00Z' : null, version: t.version + 1 } : t,
+        ),
       });
-      return;
+      return task.version + 1;
     }
-    throw new DataError('not_found');
+    throw new DataError('conflict');
+  }
+
+  /** Modification faite ailleurs (autre membre, autre appareil) : nouvelle version de la tâche. */
+  changeElsewhere(taskId: string, status: TaskStatus) {
+    for (const [id, plan] of this.plans) {
+      if (!plan.tasks.some((t) => t.id === taskId)) continue;
+      this.plans.set(id, { ...plan, tasks: plan.tasks.map((t) => (t.id === taskId ? { ...t, status, version: t.version + 1 } : t)) });
+    }
   }
 }
 
