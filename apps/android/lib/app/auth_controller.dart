@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_types.dart';
+import '../data/workspaces.dart';
 import 'services.dart';
 
 /// État de session partagé par le routeur et les écrans.
@@ -59,3 +60,13 @@ final profileProvider = FutureProvider((ref) async {
   if (userId == null) return null;
   return ref.watch(servicesProvider).profiles.get(userId);
 });
+
+/// Espaces de l'utilisateur connecté (vidés à la déconnexion).
+final workspacesProvider = FutureProvider((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return const <WorkspaceSummary>[];
+  return ref.watch(servicesProvider).workspaces.listMine();
+});
+
+/// Référentiel des secteurs (lecture seule).
+final sectorsProvider = FutureProvider((ref) => ref.watch(servicesProvider).workspaces.sectors());

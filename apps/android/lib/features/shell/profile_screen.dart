@@ -43,6 +43,11 @@ class ProfileScreen extends ConsumerWidget {
         section('Informations', [
           Text('Adresse e-mail', style: theme.textTheme.bodyMedium),
           Text(user?.email ?? 'Non renseignée', style: theme.textTheme.bodyLarge),
+          if (profile.value?.accountMode case final AccountMode mode) ...[
+            const SizedBox(height: 12),
+            Text('Mode d’utilisation', style: theme.textTheme.bodyMedium),
+            Text(accountModeLabels[mode]!, style: theme.textTheme.bodyLarge),
+          ],
           const SizedBox(height: 16),
           if (profile.isLoading) const StSkeleton(height: 56),
           if (profile.hasError)

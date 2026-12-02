@@ -9,6 +9,10 @@ import 'support/fakes.dart';
 
 Future<Fakes> start(WidgetTester tester, {Fakes? fakes, bool reduceMotion = false}) async {
   final f = fakes ?? Fakes();
+  // Écran de téléphone de référence (S22 Ultra : 412 × 915 dp).
+  tester.view.physicalSize = const Size(412 * 3, 915 * 3);
+  tester.view.devicePixelRatio = 3;
+  addTearDown(tester.view.reset);
   await tester.pumpWidget(
     MediaQuery(
       data: MediaQueryData(disableAnimations: reduceMotion, size: const Size(412, 915)),
@@ -21,7 +25,9 @@ Future<Fakes> start(WidgetTester tester, {Fakes? fakes, bool reduceMotion = fals
 
 Fakes signedIn({String name = 'Awa Ouédraogo'}) {
   final f = Fakes();
-  f.auth.restore(f.auth.addAccount('awa@exemple.bf', 'Motdepasse1', displayName: name));
+  final account = f.auth.addAccount('awa@exemple.bf', 'Motdepasse1', displayName: name);
+  f.onboard(account);
+  f.auth.restore(account);
   return f;
 }
 
@@ -40,6 +46,7 @@ Future<void> tapText(WidgetTester tester, String text) async {
     await tester.scrollUntilVisible(find.text(text), 200, scrollable: find.byType(Scrollable).first);
   }
   await tester.ensureVisible(find.text(text).last);
+  await tester.pumpAndSettle();
   await tester.tap(find.text(text).last);
   await tester.pumpAndSettle();
 }
@@ -49,7 +56,8 @@ String allText(WidgetTester tester) => tester.widgetList<Text>(find.byType(Text)
 void main() {
   group('accès sans session', () {
     testWidgets('ouvre la connexion puis l’accueil après identification', (tester) async {
-      final f = Fakes()..auth.addAccount('awa@exemple.bf', 'Motdepasse1', displayName: 'Awa');
+      final f = Fakes();
+      f.onboard(f.auth.addAccount('awa@exemple.bf', 'Motdepasse1', displayName: 'Awa'));
       await start(tester, fakes: f);
       expect(find.text('Connexion'), findsOneWidget);
       await type(tester, 'Adresse e-mail', 'awa@exemple.bf');
@@ -247,6 +255,7 @@ void main() {
     testWidgets('déconnexion : le compte suivant ne voit pas les données du précédent', (tester) async {
       final f = signedIn(name: 'Awa');
       final other = f.auth.addAccount('ali@exemple.bf', 'Motdepasse2', displayName: 'Ali');
+      f.onboard(other, mode: AccountMode.smm, name: 'Client d’Ali');
       await start(tester, fakes: f);
       expect(find.text('Bonjour Awa'), findsOneWidget);
       await tester.tap(find.byTooltip('Profil et paramètres'));

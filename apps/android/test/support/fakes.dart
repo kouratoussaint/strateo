@@ -4,6 +4,7 @@ import 'package:strateo_app/app/services.dart';
 import 'package:strateo_app/app/theme_store.dart';
 import 'package:strateo_app/auth/auth_types.dart';
 import 'package:strateo_app/data/profiles.dart';
+import 'package:strateo_app/data/workspaces.dart';
 
 class FakeAccount {
   FakeAccount(this.id, this.email, this.password, {required this.confirmed, required this.displayName});
@@ -150,16 +151,129 @@ class FakeProfiles implements ProfileRepository {
     rows[userId] = updated;
     return updated;
   }
+
+  @override
+  Future<Profile> setAccountMode(String userId, AccountMode mode) async {
+    _guard(userId);
+    final updated = Profile(id: userId, displayName: _row(userId).displayName, accountMode: mode);
+    rows[userId] = updated;
+    return updated;
+  }
+}
+
+const fakeSectors = [
+  Sector('general', 'Autre / Général'),
+  Sector('restaurant', 'Restauration'),
+  Sector('mode', 'Mode et habillement'),
+];
+
+class FakeWorkspaceRow {
+  FakeWorkspaceRow(this.ownerId, this.summary);
+
+  final String ownerId;
+  final WorkspaceSummary summary;
+}
+
+/// Double des espaces : chaque espace n'est visible que par son propriétaire (comme la RLS).
+class FakeWorkspaces implements WorkspaceRepository {
+  FakeWorkspaces(this.auth);
+
+  final FakeAuth auth;
+  final rows = <FakeWorkspaceRow>[];
+  final setupCalls = <SetupWorkspaceInput>[];
+  DataErrorKind? failNext;
+  int sectorFailures = 0;
+
+  void _take() {
+    final kind = failNext;
+    if (kind != null) {
+      failNext = null;
+      throw DataError(kind);
+    }
+  }
+
+  @override
+  Future<List<WorkspaceSummary>> listMine() async {
+    _take();
+    return [
+      for (final r in rows)
+        if (r.ownerId == auth.currentUser?.id) r.summary,
+    ];
+  }
+
+  @override
+  Future<String> setup(SetupWorkspaceInput input) async {
+    setupCalls.add(input);
+    _take();
+    final me = auth.currentUser?.id;
+    if (me == null) throw const DataError(DataErrorKind.forbidden);
+    final existing = rows.where((r) => r.summary.id == input.id).firstOrNull;
+    if (existing != null) {
+      if (existing.ownerId != me) throw const DataError(DataErrorKind.forbidden);
+      return input.id;
+    }
+    rows.add(
+      FakeWorkspaceRow(
+        me,
+        WorkspaceSummary(
+          id: input.id,
+          name: input.name.trim(),
+          type: input.type,
+          sectorId: input.sectorId,
+          country: input.country,
+          city: input.city,
+        ),
+      ),
+    );
+    return input.id;
+  }
+
+  @override
+  Future<List<Sector>> sectors() async {
+    if (sectorFailures > 0) {
+      sectorFailures--;
+      throw const DataError(DataErrorKind.network);
+    }
+    return fakeSectors;
+  }
 }
 
 class Fakes {
   Fakes() : auth = FakeAuth(), themeStore = MemoryThemeStore() {
     profiles = FakeProfiles(auth);
+    workspaces = FakeWorkspaces(auth);
   }
 
   final FakeAuth auth;
   late final FakeProfiles profiles;
+  late final FakeWorkspaces workspaces;
   final MemoryThemeStore themeStore;
 
-  AppServices get services => AppServices(auth: auth, profiles: profiles, themeStore: themeStore);
+  AppServices get services =>
+      AppServices(auth: auth, profiles: profiles, workspaces: workspaces, themeStore: themeStore);
+
+  /// Compte dont l'accueil est terminé : mode choisi et premier espace créé.
+  void onboard(FakeAccount account, {AccountMode mode = AccountMode.business, String name = 'Boutique Awa'}) {
+    profiles.rows[account.id] = Profile(
+      id: account.id,
+      displayName: account.displayName.isEmpty ? null : account.displayName,
+      accountMode: mode,
+    );
+    final clients = mode == AccountMode.smm || mode == AccountMode.agency;
+    workspaces.rows.add(
+      FakeWorkspaceRow(
+        account.id,
+        WorkspaceSummary(
+          id: 'ws-${account.id}',
+          name: name,
+          type: clients
+              ? WorkspaceType.client
+              : (mode == AccountMode.creator ? WorkspaceType.creator : WorkspaceType.business),
+          sectorId: 'mode',
+          country: 'BF',
+          city: 'Ouagadougou',
+        ),
+      ),
+    );
+  }
 }

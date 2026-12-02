@@ -43,9 +43,12 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+          # pubspec.lock : les greffons Flutter (ex. app_links) apportent leurs propres dépendances Gradle ;
+          # la clé change avec eux pour que le cache soit réenregistré (évite les refus 429 de Maven Central).
           cache-dependency-path: |
             apps/android/android/**/*.gradle*
             apps/android/android/gradle/wrapper/gradle-wrapper.properties
+            apps/android/pubspec.lock
       - uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2.23.0
         with:
           channel: stable
@@ -71,7 +74,13 @@ jobs:
         env:
           # Configuration PUBLIQUE uniquement (URL + clé publishable, ADR-0008/0017).
           DEFINES: --dart-define-from-file=../../config/supabase.public.json
-        run: flutter build apk --release $DEFINES || { echo "Nouvelle tentative dans 60 s"; sleep 60; flutter build apk --release $DEFINES; }
+        # Jusqu'à trois tentatives espacées : Maven Central refuse parfois les runners partagés (HTTP 429).
+        run: |
+          for attempt in 1 2 3; do
+            flutter build apk --release $DEFINES && exit 0
+            [ "$attempt" -lt 3 ] && { echo "Nouvelle tentative dans $((attempt * 90)) s"; sleep $((attempt * 90)); }
+          done
+          exit 1
       - name: Renommer et calculer les sommes de contrôle
         run: |
           version="${GITHUB_REF_NAME#v}"

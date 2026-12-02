@@ -8,6 +8,7 @@ import '../features/auth/sign_in_screen.dart';
 import '../features/auth/sign_up_screen.dart';
 import '../features/design_system/design_system_screen.dart';
 import '../features/legal/privacy_screen.dart';
+import '../features/onboarding/onboarding_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/home_screen.dart';
 import '../features/shell/profile_screen.dart';
@@ -53,7 +54,9 @@ final routerProvider = Provider<GoRouter>((ref) {
       GoRoute(path: '/confidentialite', builder: (_, _) => const PrivacyScreen()),
       GoRoute(path: '/design-system', builder: (_, _) => const DesignSystemScreen()),
       ShellRoute(
-        builder: (_, state, child) => AppShell(location: state.matchedLocation, child: child),
+        builder: (_, state, child) => OnboardingGate(
+          child: AppShell(location: state.matchedLocation, child: child),
+        ),
         routes: [
           GoRoute(
             path: '/',

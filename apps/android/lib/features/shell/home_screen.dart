@@ -3,7 +3,9 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/auth_controller.dart';
+import '../../data/geo.dart';
 import '../../data/profiles.dart';
+import '../../data/workspaces.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
 
@@ -15,7 +17,11 @@ class HomeScreen extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final theme = Theme.of(context);
     final profile = ref.watch(profileProvider);
+    final workspaces = ref.watch(workspacesProvider);
+    final sectors = ref.watch(sectorsProvider).value ?? const <Sector>[];
     final name = profile.value?.displayName;
+    final mode = profile.value?.accountMode;
+    final clients = mode == AccountMode.smm || mode == AccountMode.agency;
     return ListView(
       padding: const EdgeInsets.all(StSpace.screenMargin),
       children: [
@@ -40,16 +46,81 @@ class HomeScreen extends ConsumerWidget {
           ),
           const SizedBox(height: 16),
         ],
-        const Card(
-          child: StEmptyState(
-            icon: LucideIcons.sparkles,
-            title: 'Votre compte est actif',
-            message:
-                'La création de votre espace, l’import de vos données et les premiers audits seront ouverts dans les '
-                'prochaines versions de test.',
+        Semantics(
+          header: true,
+          child: Text(clients ? 'Mes clients' : 'Mon espace', style: theme.textTheme.headlineMedium),
+        ),
+        const SizedBox(height: 12),
+        if (workspaces.isLoading) const StSkeleton(height: 96),
+        if (workspaces.hasError)
+          StErrorState(
+            title: 'Espaces indisponibles',
+            message: dataErrorMessage(workspaces.error),
+            onRetry: () => ref.invalidate(workspacesProvider),
           ),
+        for (final w in workspaces.value ?? const <WorkspaceSummary>[])
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: _WorkspaceCard(
+              workspace: w,
+              sectorLabel: sectors.where((s) => s.id == w.sectorId).firstOrNull?.label,
+            ),
+          ),
+        const SizedBox(height: 4),
+        Text(
+          'L’import de vos données et les premiers audits seront ouverts dans les prochaines versions de test.',
+          style: theme.textTheme.bodyMedium,
         ),
       ],
+    );
+  }
+}
+
+class _WorkspaceCard extends StatelessWidget {
+  const _WorkspaceCard({required this.workspace, required this.sectorLabel});
+
+  final WorkspaceSummary workspace;
+  final String? sectorLabel;
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final place = [
+      workspace.city,
+      countryByCode(workspace.country)?.label ?? workspace.country,
+    ].whereType<String>().join(', ');
+    return Card(
+      child: Padding(
+        padding: const EdgeInsets.all(StSpace.cardPadding),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                Text(workspace.name, style: theme.textTheme.titleLarge),
+                StBadge(
+                  label: workspaceTypeLabels[workspace.type]!,
+                  tone: workspace.type == WorkspaceType.prospect ? StTone.warning : StTone.primary,
+                ),
+                if (workspace.archived) const StBadge(label: 'Archivé'),
+              ],
+            ),
+            const SizedBox(height: 8),
+            Text(sectorLabel ?? 'Secteur non renseigné', style: theme.textTheme.bodyMedium),
+            if (place.isNotEmpty)
+              Row(
+                children: [
+                  Icon(LucideIcons.mapPin, size: 16, color: theme.colorScheme.onSurfaceVariant),
+                  const SizedBox(width: 4),
+                  Flexible(child: Text(place, style: theme.textTheme.bodyMedium)),
+                ],
+              ),
+          ],
+        ),
+      ),
     );
   }
 }
