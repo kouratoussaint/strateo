@@ -32,23 +32,40 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Emplacement réel : les écrans poussés (fiche d'espace, audit, notifications) ne changent pas celui de la coque.
+    final delegate = GoRouter.of(context).routerDelegate;
+    return ListenableBuilder(
+      listenable: delegate,
+      builder: (context, _) {
+        final config = delegate.currentConfiguration;
+        return _build(context, ref, config.isEmpty ? '' : config.last.matchedLocation);
+      },
+    );
+  }
+
+  Widget _build(BuildContext context, WidgetRef ref, String path) {
+    final location = path.isEmpty ? this.location : path;
     final destinations = navDestinations(ref.watch(profileProvider).value?.accountMode);
     // Sous-écrans (fiche d'espace) : onglet parent sélectionné.
-    final sub = location.startsWith('/espaces/') || location.startsWith('/audits/');
+    final sub =
+        location.startsWith('/espaces/') || location.startsWith('/audits/') || location.startsWith('/notifications');
     final current = sub ? (destinations.any((d) => d.path == '/clients') ? '/clients' : '/') : location;
     final index = destinations.indexWhere((d) => d.path == current);
     return Scaffold(
       appBar: AppBar(
         titleSpacing: sub ? 0 : 20,
-        leading: sub && context.canPop()
+        // Sous-écran : retour toujours proposé. La pile est lue au moment du geste (pendant la construction, l'écran
+        // poussé n'y figure pas encore) ; ouvert directement, le retour mène à l'onglet parent.
+        leading: sub
             ? IconButton(
                 tooltip: 'Retour',
                 icon: const Icon(LucideIcons.arrowLeft, semanticLabel: 'Retour'),
-                onPressed: () => context.pop(),
+                onPressed: () => context.canPop() ? context.pop() : context.go(current),
               )
             : null,
         title: Semantics(label: 'Stratéo', excludeSemantics: true, child: const BrandRow(compact: true)),
         actions: [
+          const _NotificationsButton(),
           IconButton(
             tooltip: 'Profil et paramètres',
             constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
@@ -83,6 +100,49 @@ class AppShell extends ConsumerWidget {
         onDestinationSelected: (i) => context.go(destinations[i].path),
         destinations: [for (final d in destinations) NavigationDestination(icon: Icon(d.icon), label: d.label)],
       ),
+    );
+  }
+}
+
+/// Cloche de l'en-tête : pastille du nombre de notifications non lues (parité Web, ADR-0037). Le compte est actualisé à
+/// l'ouverture, au retour au premier plan et à l'affichage du centre de notifications.
+class _NotificationsButton extends ConsumerStatefulWidget {
+  const _NotificationsButton();
+
+  @override
+  ConsumerState<_NotificationsButton> createState() => _NotificationsButtonState();
+}
+
+class _NotificationsButtonState extends ConsumerState<_NotificationsButton> {
+  late final AppLifecycleListener _lifecycle = AppLifecycleListener(
+    onResume: () => ref.invalidate(unreadNotificationsProvider),
+  );
+
+  @override
+  void initState() {
+    super.initState();
+    _lifecycle;
+  }
+
+  @override
+  void dispose() {
+    _lifecycle.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
+    final label = unread > 0 ? 'Notifications, $unread non lue${unread > 1 ? 's' : ''}' : 'Notifications';
+    return IconButton(
+      tooltip: label,
+      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+      icon: Badge(
+        isLabelVisible: unread > 0,
+        label: Text(unread > 99 ? '99+' : '$unread'),
+        child: Icon(LucideIcons.bell, semanticLabel: label),
+      ),
+      onPressed: () => context.push('/notifications'),
     );
   }
 }

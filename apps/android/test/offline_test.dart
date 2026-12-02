@@ -78,12 +78,19 @@ void main() {
       expect([for (final p in f.audits.saveCalls) p['id']], ['a1', 'a1', 'a2']);
       expect(f.audits.saved.keys, unorderedEquals(['a1', 'a2']));
       expect(await f.outbox.list(account.id), isEmpty);
+      // Avis « audit enregistré après reconnexion » (ADR-0037) : rien tant que rien n'est envoyé, puis un appel groupé.
+      expect(f.notifications.synced, [
+        ['a1', 'a2'],
+      ]);
 
       await add('a3');
       await add('a4');
       f.audits.failNext = DataErrorKind.forbidden;
+      // Avis impossible (réseau) : sans effet sur le résultat de la synchronisation.
+      f.notifications.failNext = DataErrorKind.network;
       final r3 = await flushOutbox(s(), account.id);
       expect((r3.sent, r3.failed), (1, 1));
+      expect(f.notifications.synced, hasLength(1));
       expect(
         [for (final e in await f.outbox.list(account.id)) (e.id, e.status, e.error)],
         [('a3', 'failed', 'forbidden')],

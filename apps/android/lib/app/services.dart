@@ -12,6 +12,7 @@ import '../data/account.dart';
 import '../brand/logo.dart';
 import '../data/audits.dart';
 import '../data/brand.dart';
+import '../data/notifications.dart';
 import '../data/plans.dart';
 import '../data/profiles.dart';
 import '../data/workspace_detail.dart';
@@ -37,6 +38,7 @@ class AppServices {
     required this.plans,
     required this.account,
     required this.brand,
+    required this.notifications,
     required this.themeStore,
     this.reportSharer = const PrintingReportSharer(),
     this.fileSource = const SystemFileSource(),
@@ -65,6 +67,9 @@ class AppServices {
 
   /// Kit de marque et logo du préparateur (ADR-0033).
   final BrandRepository brand;
+
+  /// Notifications : rappels des tâches et audits synchronisés (ADR-0037).
+  final NotificationRepository notifications;
 
   /// Préparation d'un logo (réduction, réencodage) hors du fil de l'interface ; remplaçable en test.
   final Future<Logo> Function(Uint8List bytes) prepareLogoBytes;
@@ -109,6 +114,7 @@ class AppServices {
       plans: SupabasePlanRepository(client, readCache),
       account: SupabaseAccountRepository(client),
       brand: SupabaseBrandRepository(client, readCache),
+      notifications: SupabaseNotificationRepository(client, readCache),
       themeStore: themeStore,
       network: network,
       readCache: readCache,

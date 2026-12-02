@@ -21,6 +21,7 @@ import 'package:strateo_app/offline/read_cache.dart';
 import 'package:strateo_app/brand/logo.dart';
 import 'package:strateo_app/tools/decode_image.dart';
 import 'package:strateo_app/data/brand.dart';
+import 'package:strateo_app/data/notifications.dart';
 import 'package:strateo_app/report/share.dart';
 
 class FakeAccount {
@@ -616,6 +617,95 @@ class FakePlans implements PlanRepository {
 }
 
 /// Kit de marque et logos en mémoire, avec les règles de la base (gestionnaires de l'espace, titulaire du logo).
+/// Notifications en mémoire de la personne connectée ; les rappels eux-mêmes sont testés en pgTAP (ADR-0037).
+class FakeNotifications implements NotificationRepository {
+  FakeNotifications(this.auth);
+
+  final FakeAuth auth;
+  final rows = <({String userId, Map<String, Object?> row})>[];
+  final synced = <List<String>>[];
+  int refreshCalls = 0;
+  DataErrorKind? failNext;
+
+  /// Nombre de lectures de la liste à faire échouer (réseau), indépendamment des autres appels.
+  int failList = 0;
+  int _seq = 0;
+
+  void _take() {
+    final kind = failNext;
+    if (kind != null) {
+      failNext = null;
+      throw DataError(kind);
+    }
+  }
+
+  Iterable<Map<String, Object?>> get _mine =>
+      rows.where((r) => r.userId == auth.currentUser?.id && r.row['dismissed_at'] == null).map((r) => r.row);
+
+  Map<String, Object?> add(
+    String userId, {
+    required String type,
+    required String title,
+    String? body,
+    String? workspaceId,
+    String? readAt,
+  }) {
+    _seq++;
+    final row = <String, Object?>{
+      'id': 'notif-$_seq',
+      'type': type,
+      'title': title,
+      'body': body,
+      'workspace_id': workspaceId,
+      'read_at': readAt,
+      'created_at': DateTime.utc(2026, 12, 2, 8, _seq).toIso8601String(),
+      'dismissed_at': null,
+    };
+    rows.add((userId: userId, row: row));
+    return row;
+  }
+
+  @override
+  Future<int> refresh() async {
+    _take();
+    refreshCalls++;
+    return _mine.where((r) => r['read_at'] == null).length;
+  }
+
+  @override
+  Future<List<AppNotification>> list() async {
+    _take();
+    if (failList > 0) {
+      failList--;
+      throw const DataError(DataErrorKind.network);
+    }
+    final mine = _mine.toList()..sort((a, b) => (b['created_at']! as String).compareTo(a['created_at']! as String));
+    return [for (final r in mine) notificationFromRow(r)];
+  }
+
+  @override
+  Future<void> markRead(List<String> ids) async {
+    _take();
+    for (final r in _mine) {
+      if (ids.contains(r['id']) && r['read_at'] == null) r['read_at'] = '2026-12-02T09:00:00.000Z';
+    }
+  }
+
+  @override
+  Future<void> dismiss(String id) async {
+    _take();
+    for (final r in _mine.toList()) {
+      if (r['id'] == id) r['dismissed_at'] = '2026-12-02T09:00:00.000Z';
+    }
+  }
+
+  @override
+  Future<void> recordSyncedAudits(List<String> auditIds) async {
+    _take();
+    synced.add([...auditIds]);
+  }
+}
+
 class FakeBrand implements BrandRepository {
   FakeBrand(this.auth, this.store);
 
@@ -822,6 +912,7 @@ class Fakes {
   late final FakePlans plans;
   late final FakeAccountRepo account;
   late final FakeBrand brand = FakeBrand(auth, workspaces);
+  late final FakeNotifications notifications = FakeNotifications(auth);
 
   /// Formats reçus par la préparation des logos (exécutée sans isolat en test).
   final logoFormats = <ImageFormat>[];
@@ -842,6 +933,7 @@ class Fakes {
     plans: plans,
     account: account,
     brand: brand,
+    notifications: notifications,
     themeStore: themeStore,
     decodeImage: (bytes) async => decodeImageBytes(bytes),
     readPdf: (bytes) async => readPdfText(bytes),
