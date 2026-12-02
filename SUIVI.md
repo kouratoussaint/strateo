@@ -101,7 +101,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | Sujet | Bloque | Détail |
 |---|---|---|
 | Cloudflare (compte, jeton restreint Pages, ID de compte) | Phase 14 | Secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. |
-| Clé de signature Android | Phase 13 | Clé générée le 2026-12-02 et remise au propriétaire (fichier et valeurs) ; reste à créer les secrets `ANDROID_KEYSTORE_BASE64`, `ANDROID_KEYSTORE_PASSWORD`, `ANDROID_KEY_ALIAS`, `ANDROID_KEY_PASSWORD`. Empreinte SHA-256 du certificat : `66:4C:60:2F:71:3B:8B:22:8A:3F:2E:31:A3:67:2D:68:2E:91:E4:92:70:6A:63:44:06:10:6D:EF:87:7D:83:88`. |
+| Publication de la pré-version Android `v0.1.0-alpha.1` | Phase 13 | Secrets de signature en place et vérifiés (compilation signée du 2026-12-02). La session de Claude ne peut pas créer de tag (refus du proxy) : sur GitHub, **Releases → Draft a new release**, tag `v0.1.0-alpha.1` créé à la publication sur `main`, cocher **Set as a pre-release**, **Publish release**. Le workflow `android-release` joint ensuite l'APK signé et `SHA256SUMS.txt`. Empreinte SHA-256 du certificat : `66:4C:60:2F:71:3B:8B:22:8A:3F:2E:31:A3:67:2D:68:2E:91:E4:92:70:6A:63:44:06:10:6D:EF:87:7D:83:88`. |
 | Activation de l'IA (facultatif) | — | Décision : fournisseur (Gemini niveau gratuit facturation désactivée, ou Ollama sur une machine autorisée), acceptation de l'usage des données du niveau gratuit, puis secrets de l'Edge Function (`GEMINI_API_KEY`, `AI_ENABLED`, limites) et déploiement. Le mode Core fonctionne sans. |
 | Client OAuth Google (facultatif) | Phase 9 | Connexion Google. |
 | Licence du code | — | Dépôt public sans licence = tous droits réservés (ADR-0003). |
@@ -114,6 +114,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
 | 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0015) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-02 | Secrets de signature Android créés par le propriétaire ; `android-release` durci (secrets exigés, version issue du tag, numéro croissant, certificat vérifié par `apksigner`, notes en français) ; compilation signée réussie : 43,7 Mo, signature v2, certificat de release attendu (#76). |
 | 2026-12-02 | SMTP Brevo configuré par le propriétaire (quota distant porté à 30 e-mails par heure, vérifié dans les journaux) ; modèles d'e-mails en français versionnés et vérifiés par test, garde-fou SMTP affiné (ADR-0045). |
 | 2026-12-02 | APK universel mesuré à 43,7 Mo avec l'OCR (bibliothèques natives compressées) ; OCR Android fusionné (#73). |
 | 2026-12-02 | Phase 9 : lecture du texte des captures sur Android (Tesseract4Android, parité ADR-0044) ; version Web fusionnée (#72). |
