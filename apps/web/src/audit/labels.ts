@@ -15,6 +15,21 @@ export const EFFORT_LABELS: Readonly<Record<NonNullable<StoredRecommendation['ef
   high: 'Effort important',
 };
 
+/** État d'une recommandation affiché à côté d'elle (« ouverte » n'est pas signalée). */
+export const RECOMMENDATION_STATUS_LABELS: Readonly<Record<'accepted' | 'dismissed' | 'done', string>> = {
+  accepted: 'Retenue dans le plan',
+  dismissed: 'Écartée',
+  done: 'Réalisée',
+};
+
+/** Libellés du filtre d'état (page Conseils). */
+export const RECOMMENDATION_STATUS_FILTER_LABELS: Readonly<Record<StoredRecommendation['status'], string>> = {
+  open: 'Pas encore dans un plan',
+  accepted: 'Retenues dans un plan',
+  done: 'Réalisées',
+  dismissed: 'Écartées',
+};
+
 export const EVIDENCE_SOURCE_LABELS: Readonly<Record<string, string>> = {
   api: 'API officielle',
   export: 'Export du réseau',

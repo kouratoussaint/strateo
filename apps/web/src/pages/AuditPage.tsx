@@ -2,13 +2,14 @@ import { ArrowLeft, Info } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { AUDIT_TYPE_LABELS } from '../audit/draft';
 import { criterionDimension, criterionLabel, DIMENSION_LABELS } from '../audit/framework';
-import { BASIS_LABELS, EFFORT_LABELS, EVIDENCE_SOURCE_LABELS, formatFcfa, PRIORITY_LABELS, PRIORITY_TONES } from '../audit/labels';
+import { EVIDENCE_SOURCE_LABELS } from '../audit/labels';
 import { Alert, Badge, Card, ErrorState, LoadingState, ScoreGauge } from '../components/ui';
 import type { AuditDetail, StoredCriterion } from '../data/audits';
 import { dataErrorMessage } from '../data/messages';
 import { useAudit } from '../data/useAudits';
 import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
 import { canWrite } from '../data/workspace-detail';
+import { RecommendationItem } from '../features/advice/RecommendationItem';
 import { PlanSection } from '../features/plan/PlanSection';
 import { ReportButton } from '../features/report/ReportButton';
 import { ComparisonSection } from '../features/history/ComparisonSection';
@@ -18,12 +19,6 @@ import { usePlanForAudit } from '../data/usePlans';
 import { usePageTitle } from '../hooks/usePageTitle';
 import type { ScoreStatus } from '@strateo/score-engine';
 import type { AuditType } from '@strateo/audit-engine';
-
-const RECOMMENDATION_STATUS_LABELS: Readonly<Record<'accepted' | 'dismissed' | 'done', string>> = {
-  accepted: 'Retenue dans le plan',
-  dismissed: 'Écartée',
-  done: 'Réalisée',
-};
 
 const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
@@ -130,25 +125,7 @@ export function AuditPage() {
         {a.recommendations.length === 0 ? <p className="text-fg-muted">Aucune recommandation ne peut être justifiée par les données de cet audit.</p> : null}
         <ol className="flex flex-col gap-3">
           {a.recommendations.map((r) => (
-            <li key={r.id} className="flex flex-col gap-2 rounded-button border border-border p-4">
-              <div className="flex flex-wrap items-center gap-2">
-                {r.priorityLevel ? <Badge tone={PRIORITY_TONES[r.priorityLevel]}>{PRIORITY_LABELS[r.priorityLevel]}</Badge> : null}
-                <span className="font-semibold text-fg">{r.observation}</span>
-                {r.status !== 'open' ? <Badge tone="success">{RECOMMENDATION_STATUS_LABELS[r.status]}</Badge> : null}
-              </div>
-              <p className="text-fg">{r.action}</p>
-              <p className="text-secondary text-fg-muted">
-                {[
-                  r.effort ? EFFORT_LABELS[r.effort] : null,
-                  formatFcfa(r.costFcfa),
-                  r.kpi ? `Indicateur de suivi : ${r.kpi}` : null,
-                  r.basis ? `Base : ${BASIS_LABELS[r.basis] ?? r.basis}` : null,
-                  r.criterionId ? `Critère : ${criterionLabel(r.criterionId)}` : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · ')}
-              </p>
-            </li>
+            <RecommendationItem key={r.id} r={r} />
           ))}
         </ol>
       </Card>

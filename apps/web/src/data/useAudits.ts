@@ -1,10 +1,30 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { useCurrentUser } from '../auth/AuthProvider';
 import { useServices } from '../app/services';
 import type { SaveAuditPayload } from '../audit/payload';
 
 export const auditsKey = (userId: string, workspaceId: string) => ['audits', userId, workspaceId] as const;
 export const auditKey = (userId: string, auditId: string) => ['audit', userId, auditId] as const;
+export const allAuditsKey = (userId: string) => ['allAudits', userId] as const;
+export const adviceKey = (userId: string, auditIds: readonly string[]) => ['advice', userId, ...auditIds] as const;
+
+/** Pages Audits et Conseils à recharger après un enregistrement, une suppression ou un plan d'action. */
+export const invalidateAuditLists = (queryClient: QueryClient, userId: string) =>
+  Promise.all([queryClient.invalidateQueries({ queryKey: ['allAudits', userId] }), queryClient.invalidateQueries({ queryKey: ['advice', userId] })]);
+
+/** Audits de tous les espaces (page Audits, et base de la page Conseils). */
+export function useAllAudits() {
+  const user = useCurrentUser();
+  const { audits } = useServices();
+  return useQuery({ queryKey: allAuditsKey(user.id), queryFn: () => audits.listAll() });
+}
+
+/** Recommandations des audits indiqués (page Conseils) ; rien n'est demandé tant que la liste n'est pas connue. */
+export function useAdvice(auditIds: readonly string[], enabled: boolean) {
+  const user = useCurrentUser();
+  const { audits } = useServices();
+  return useQuery({ queryKey: adviceKey(user.id, auditIds), queryFn: () => audits.listRecommendations(auditIds), enabled });
+}
 
 export function useWorkspaceAudits(workspaceId: string) {
   const user = useCurrentUser();
@@ -25,7 +45,8 @@ export function useSaveAudit(workspaceId: string) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationFn: (payload: SaveAuditPayload) => audits.save(payload),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: auditsKey(user.id, workspaceId) }),
+    onSuccess: () =>
+      Promise.all([queryClient.invalidateQueries({ queryKey: auditsKey(user.id, workspaceId) }), invalidateAuditLists(queryClient, user.id)]),
   });
 }
 
@@ -38,7 +59,7 @@ export function useDeleteAudit(workspaceId: string) {
     mutationFn: (auditId: string) => audits.remove(auditId),
     onSuccess: async (_deleted, auditId) => {
       queryClient.removeQueries({ queryKey: auditKey(user.id, auditId) });
-      await queryClient.invalidateQueries({ queryKey: auditsKey(user.id, workspaceId) });
+      await Promise.all([queryClient.invalidateQueries({ queryKey: auditsKey(user.id, workspaceId) }), invalidateAuditLists(queryClient, user.id)]);
     },
   });
 }

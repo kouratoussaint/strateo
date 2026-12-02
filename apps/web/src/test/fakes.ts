@@ -15,7 +15,7 @@ import type {
   WorkspaceDetailRepository,
 } from '../data/workspace-detail';
 import { checkProfileUrl } from '../data/social';
-import type { AuditDetail, AuditRepository, AuditSummary, StoredRecommendation } from '../data/audits';
+import { byPriority, type AdviceItem, type AuditDetail, type AuditListItem, type AuditRepository, type AuditSummary, type StoredRecommendation } from '../data/audits';
 import type { SaveAuditPayload } from '../audit/payload';
 import type { AccountRepository } from '../data/account';
 import { MemoryOutboxStore } from '../offline/outbox';
@@ -383,6 +383,10 @@ export class FakeAudits implements AuditRepository {
   onRemove: (auditId: string) => void = () => undefined;
   readonly saveCalls: P[] = [];
   failNext: DataError['kind'] | null = null;
+  /** Nombre de lectures en échec (réseau) des pages Audits et Conseils. */
+  failListAll = 0;
+  failAdvice = 0;
+  readonly adviceCalls: (readonly string[])[] = [];
 
   constructor(
     private readonly auth: FakeAuth,
@@ -462,6 +466,33 @@ export class FakeAudits implements AuditRepository {
 
   async listForWorkspace(workspaceId: string) {
     return [...this.saved.values()].filter((p) => p.workspace_id === workspaceId && this.store.rows.some((w) => w.id === workspaceId && w.ownerId === this.auth.user?.id)).map((p) => this.summary(p)).reverse();
+  }
+
+  async listAll(): Promise<AuditListItem[]> {
+    if (this.failListAll > 0) {
+      this.failListAll -= 1;
+      throw new DataError('network');
+    }
+    return [...this.saved.values()]
+      .flatMap((p) => {
+        const w = this.store.rows.find((r) => r.id === p.workspace_id && r.ownerId === this.auth.user?.id);
+        return w ? [{ ...this.summary(p), workspaceName: w.name, workspaceArchived: w.archived }] : [];
+      })
+      .reverse();
+  }
+
+  async listRecommendations(auditIds: readonly string[]): Promise<AdviceItem[]> {
+    this.adviceCalls.push(auditIds);
+    if (this.failAdvice > 0) {
+      this.failAdvice -= 1;
+      throw new DataError('network');
+    }
+    const out: AdviceItem[] = [];
+    for (const id of auditIds) {
+      const detail = await this.get(id).catch(() => null);
+      if (detail) out.push(...detail.recommendations.map((r) => ({ ...r, auditId: id, workspaceId: detail.workspaceId })));
+    }
+    return out.sort(byPriority);
   }
 
   async get(auditId: string): Promise<AuditDetail> {

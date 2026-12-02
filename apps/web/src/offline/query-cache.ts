@@ -14,6 +14,9 @@ export const PERSISTED_QUERIES: ReadonlySet<string> = new Set([
   'workspace',
   'audits',
   'audit',
+  // Pages Audits et Conseils (tous les espaces).
+  'allAudits',
+  'advice',
   'plan',
   // Kit de marque et logo du préparateur (rapport PDF généré hors connexion, ADR-0033).
   'brandKit',

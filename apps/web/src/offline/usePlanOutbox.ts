@@ -20,7 +20,7 @@ export function usePlanOutboxActions(auditId: string) {
 
   const refresh = useCallback(async () => {
     await Promise.all(
-      [outboxKey(user.id), ['plan', user.id, auditId], ['audit', user.id, auditId]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
+      [outboxKey(user.id), ['plan', user.id, auditId], ['audit', user.id, auditId], ['advice', user.id]].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
     );
   }, [auditId, queryClient, user.id]);
 

@@ -76,9 +76,28 @@ export type AuditDetail = AuditSummary & {
   readonly evidence: readonly StoredEvidence[];
 };
 
+/** Audit d'un espace quelconque de l'utilisateur, avec le nom de l'espace (page Audits). */
+export type AuditListItem = AuditSummary & {
+  readonly workspaceName: string;
+  readonly workspaceArchived: boolean;
+};
+
+/** Recommandation rattachée à son audit (page Conseils). */
+export type AdviceItem = StoredRecommendation & {
+  readonly auditId: string;
+  readonly workspaceId: string;
+};
+
+/** Audits relus pour la page Audits (les plus récents ; la fiche de chaque espace garde son propre historique). */
+export const AUDITS_LIST_MAX = 200;
+
 export interface AuditRepository {
   save(payload: SaveAuditPayload): Promise<string>;
   listForWorkspace(workspaceId: string): Promise<AuditSummary[]>;
+  /** Audits de tous les espaces accessibles (RLS), du plus récent au plus ancien, AUDITS_LIST_MAX au plus. */
+  listAll(): Promise<AuditListItem[]>;
+  /** Recommandations des audits indiqués (page Conseils), dans l'ordre de priorité. */
+  listRecommendations(auditIds: readonly string[]): Promise<AdviceItem[]>;
   get(auditId: string): Promise<AuditDetail>;
   /** Suppression de l'historique avec ses résultats et ses plans (delete_audit, ADR-0025) ; false si déjà absent. */
   remove(auditId: string): Promise<boolean>;
@@ -107,6 +126,30 @@ function toSummary(row: Row): AuditSummary {
 
 const PRIORITY_ORDER = { very_high: 0, high: 1, medium: 2, low: 3 } as const;
 
+/** Ordre d'affichage des recommandations : niveau de priorité, puis priorité calculée décroissante. */
+export const byPriority = (a: StoredRecommendation, b: StoredRecommendation): number =>
+  (a.priorityLevel ? PRIORITY_ORDER[a.priorityLevel] : 9) - (b.priorityLevel ? PRIORITY_ORDER[b.priorityLevel] : 9) ||
+  (b.priority ?? -1) - (a.priority ?? -1);
+
+const RECOMMENDATION_COLUMNS = 'id, criterion_id, rule_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis, status';
+
+function toRecommendation(r: Row): StoredRecommendation {
+  return {
+    id: r.id as string,
+    criterionId: (r.criterion_id as string | null) ?? null,
+    ruleId: (r.rule_id as string | null) ?? null,
+    observation: r.observation as string,
+    action: r.action as string,
+    priority: num(r.priority),
+    priorityLevel: (r.priority_level as StoredRecommendation['priorityLevel']) ?? null,
+    costFcfa: num(r.cost_fcfa),
+    effort: (r.effort as StoredRecommendation['effort']) ?? null,
+    kpi: (r.kpi as string | null) ?? null,
+    basis: (r.basis as string | null) ?? null,
+    status: r.status as StoredRecommendation['status'],
+  };
+}
+
 export function createSupabaseAuditRepository(client: SupabaseClient): AuditRepository {
   return {
     async save(payload) {
@@ -129,6 +172,31 @@ export function createSupabaseAuditRepository(client: SupabaseClient): AuditRepo
       if (error || !data) throw classifyDataError(error);
       return (data as Row[]).map(toSummary);
     },
+    async listAll() {
+      const { data, error } = await client
+        .from('audits')
+        .select(
+          'id, workspace_id, type, platform, period_start, period_end, status, completed_at, audit_scores(status, global_score, coverage), workspaces(name, status)',
+        )
+        .order('created_at', { ascending: false })
+        .limit(AUDITS_LIST_MAX);
+      if (error || !data) throw classifyDataError(error);
+      return (data as Row[]).map((row) => {
+        const w = one(row.workspaces as Row | Row[] | null);
+        return { ...toSummary(row), workspaceName: (w?.name as string | undefined) ?? 'Espace', workspaceArchived: w?.status === 'archived' };
+      });
+    },
+    async listRecommendations(auditIds) {
+      if (auditIds.length === 0) return [];
+      const { data, error } = await client
+        .from('recommendations')
+        .select(`${RECOMMENDATION_COLUMNS}, audit_id, workspace_id`)
+        .in('audit_id', [...auditIds]);
+      if (error || !data) throw classifyDataError(error);
+      return (data as Row[])
+        .map((r) => ({ ...toRecommendation(r), auditId: r.audit_id as string, workspaceId: r.workspace_id as string }))
+        .sort(byPriority);
+    },
     async get(auditId) {
       const { data, error } = await client
         .from('audits')
@@ -137,7 +205,7 @@ export function createSupabaseAuditRepository(client: SupabaseClient): AuditRepo
             'audit_scores(status, global_score, score_level, coverage, coverage_level, reliability, weights_source, engine_version), ' +
             'dimension_results(dimension_id, weight, excluded, score, coverage, evaluated_count, unavailable_count, not_applicable_count), ' +
             'criterion_results(criterion_id, status, score, method, justification, evidence_ids), ' +
-            'recommendations(id, criterion_id, rule_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis, status), ' +
+            `recommendations(${RECOMMENDATION_COLUMNS}), ` +
             'audit_evidence(id, evidence_source, confidence, excerpt, audit_sources(provenance))',
         )
         .eq('id', auditId)
@@ -172,26 +240,7 @@ export function createSupabaseAuditRepository(client: SupabaseClient): AuditRepo
           justification: (c.justification as string | null) ?? null,
           evidenceIds: (c.evidence_ids as string[] | null) ?? [],
         })),
-        recommendations: ((row.recommendations as Row[] | null) ?? [])
-          .map((r) => ({
-            id: r.id as string,
-            criterionId: (r.criterion_id as string | null) ?? null,
-            ruleId: (r.rule_id as string | null) ?? null,
-            observation: r.observation as string,
-            action: r.action as string,
-            priority: num(r.priority),
-            priorityLevel: (r.priority_level as StoredRecommendation['priorityLevel']) ?? null,
-            costFcfa: num(r.cost_fcfa),
-            effort: (r.effort as StoredRecommendation['effort']) ?? null,
-            kpi: (r.kpi as string | null) ?? null,
-            basis: (r.basis as string | null) ?? null,
-            status: r.status as StoredRecommendation['status'],
-          }))
-          .sort(
-            (a, b) =>
-              (a.priorityLevel ? PRIORITY_ORDER[a.priorityLevel] : 9) - (b.priorityLevel ? PRIORITY_ORDER[b.priorityLevel] : 9) ||
-              (b.priority ?? -1) - (a.priority ?? -1),
-          ),
+        recommendations: ((row.recommendations as Row[] | null) ?? []).map(toRecommendation).sort(byPriority),
         evidence: ((row.audit_evidence as Row[] | null) ?? []).map((e) => ({
           id: e.id as string,
           source: e.evidence_source as string,
