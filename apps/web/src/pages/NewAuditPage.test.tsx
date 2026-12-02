@@ -128,6 +128,63 @@ describe('nouvel audit', () => {
     );
   });
 
+  it('zones de texte indiquées sur un visuel : mesure sur l’appareil, erreurs, retrait, vérification et provenance (ADR-0043)', async () => {
+    const { services, ws, audits, imageDecoder } = setup();
+    imageDecoder.next = halfImage(200, 200, [4, 27, 61], [255, 255, 255]);
+    const { container } = renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    fireEvent.change(screen.getByLabelText(label('Type d’audit')), { target: { value: 'visual' } });
+    type('Début de la période', '2026-11-01');
+    type('Fin de la période', '2026-11-30');
+    click('Continuer');
+    await screen.findByRole('heading', { level: 2, name: 'Visuels publiés' });
+    fireEvent.change(screen.getByLabelText(/^Visuels publiés \(0 sur 20 au plus\)$/), { target: { files: [new File([Uint8Array.of(1)], 'affiche.jpg')] } });
+    expect(await screen.findByText('affiche.jpg')).toBeInTheDocument();
+    expect(screen.getByText('Sans zone indiquée, le contraste du texte (VISUAL_007) reste N/D.')).toBeInTheDocument();
+
+    click('Indiquer une zone de texte');
+    click('Mesurer la zone');
+    expect(await screen.findByText('Indiquez la position et la taille de la zone (ou tracez-la sur l’aperçu).')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+    const zone = (left: string, top: string, width: string, height: string) => {
+      type('Gauche (%)', left);
+      type('Haut (%)', top);
+      type('Largeur (%)', width);
+      type('Hauteur (%)', height);
+      click('Mesurer la zone');
+    };
+    zone('10', '25', '80', '50');
+    expect(await screen.findByText(/^Contraste [\d,]+:1 — conforme \(4,5:1 au moins\)$/)).toBeInTheDocument();
+    expect(screen.getByText('Zones de texte (1 sur 5 au plus)')).toBeInTheDocument();
+    click('Indiquer une zone de texte');
+    zone('0', '0', '100', '40');
+    expect(await screen.findByText('Zone uniforme : aucun texte distinct, non mesurable')).toBeInTheDocument();
+    // Texte gris sur gris : sous le seuil.
+    imageDecoder.next = halfImage(200, 200, [120, 120, 120], [150, 150, 150]);
+    click('Indiquer une zone de texte');
+    zone('0', '0', '100', '100');
+    expect(await screen.findByText(/^Contraste [\d,]+:1 — sous 4,5:1$/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Retirer la zone 2 de affiche.jpg' }));
+    expect(screen.queryByText('Zone uniforme : aucun texte distinct, non mesurable')).not.toBeInTheDocument();
+    expect(screen.getByText('Zones de texte (2 sur 5 au plus)')).toBeInTheDocument();
+
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    expect(screen.getByText(/Visuels : 1 analysé sur cet appareil · 2 zones de texte mesurées, dont 1 sous 4,5:1/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /sources que j’ai le droit d’utiliser/ }));
+    click('Analyser');
+    expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
+    click('Enregistrer l’audit');
+    await heading('Visuel');
+    const saved = audits.saveCalls[0] as unknown as { sources: { provenance: string }[] };
+    expect(saved.sources.map((x) => x.provenance)).toEqual(
+      expect.arrayContaining([
+        'Zone de texte 1 du visuel « affiche.jpg » (160 × 100 px à 20, 50), contraste mesuré sur l’appareil',
+        'Zone de texte 2 du visuel « affiche.jpg » (200 × 200 px à 0, 0), contraste mesuré sur l’appareil',
+      ]),
+    );
+  });
+
   it('textes d’un PDF : paragraphes choisis, datés et corrigés, puis analysés avec leur provenance (ADR-0036)', async () => {
     const { services, ws, audits } = setup();
     const doc = await PDFDocument.create();

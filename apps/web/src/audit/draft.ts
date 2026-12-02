@@ -1,4 +1,5 @@
-import type { AuditData, AuditType, BrandData, ImageData, ObjectivesData, ProfileData, SourceRef } from '@strateo/audit-engine';
+import type { AuditData, AuditType, BrandData, ImageData, ObjectivesData, ProfileData, SourceRef, TextRegionData } from '@strateo/audit-engine';
+import type { TextRegionDraft } from './text-regions';
 import type { PostFormat } from '@strateo/analytics-engine';
 import type { EvidenceSource } from '@strateo/score-engine';
 import type { Platform } from '../data/social';
@@ -76,6 +77,8 @@ export type ImageDraft = {
   readonly darkClipping: number;
   readonly lightClipping: number;
   readonly formats: readonly { readonly platform: string; readonly meetsRecommendedSize: boolean }[];
+  /** Zones de texte indiquées et mesurées sur l'appareil (ADR-0043). */
+  readonly textRegions?: readonly TextRegionDraft[];
 };
 
 export type AuditDraft = {
@@ -449,6 +452,23 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
       }))
     : undefined;
 
+  // Zones de texte des visuels : indiquées par l'utilisateur, contraste mesuré sur l'appareil (VISUAL_007, ADR-0043).
+  const regions: TextRegionData[] = imagesUsed(d)
+    ? d.images.items.flatMap((i) =>
+        (i.textRegions ?? []).map((r, n) => ({
+          ...ref(
+            'screenshot',
+            'import',
+            `Zone de texte ${n + 1} du visuel « ${i.name.slice(0, 200)} » (${r.width} × ${r.height} px à ${r.x}, ${r.y}), contraste mesuré sur l’appareil`,
+            null,
+          ),
+          ratio: r.ratio,
+          separable: r.separable,
+        })),
+      )
+    : [];
+  const textRegions = regions.length > 0 ? regions : undefined;
+
   // Kit de marque : nom de l'espace, couleurs et polices renseignées (une liste vide n'est pas une absence constatée).
   const kit = ctx.brand;
   const brand: BrandData | undefined =
@@ -497,6 +517,7 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
     account,
     posts,
     images,
+    textRegions,
     objectives,
   }) as AuditData;
   return { data, sources };

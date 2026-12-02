@@ -132,6 +132,27 @@ describe('visuels publiés et kit de marque (ADR-0035)', () => {
     expect(status('VISUAL_003')?.status).toBe('evaluated');
   });
 
+  it('zones de texte indiquées (ADR-0043) : contraste mesuré → VISUAL_007 noté ; uniformes ignorées ; rien hors périmètre', () => {
+    const z = (key: string, ratio: number, separable = true) => ({ key, x: 10, y: 20, width: 300, height: 80, ratio, separable });
+    const d = draft({
+      type: 'visual',
+      profile: { ...draft().profile, enabled: false },
+      images: { enabled: true, items: [image(1, { textRegions: [z('a', 7.1), z('b', 3.2)] }), image(2, { textRegions: [z('c', 1, false)] }), image(3)] },
+    });
+    const { data, sources } = toAuditData(d, ctx());
+    expect(data.textRegions).toHaveLength(3);
+    expect(data.textRegions?.[1]).toMatchObject({ source: 'screenshot', ratio: 3.2, separable: true });
+    expect(sources.map((s) => s.provenance)).toContain(
+      'Zone de texte 2 du visuel « visuel-1.jpg » (300 × 80 px à 10, 20), contraste mesuré sur l’appareil',
+    );
+    const result = runCoreAudit(FRAMEWORK, data);
+    // 1 zone mesurable sur 2 sous 4,5:1 (50 %) : palier 50.
+    expect(result.criteria.find((c) => c.criterionId === 'VISUAL_007')).toMatchObject({ status: 'evaluated', score: 50 });
+
+    expect(toAuditData(draft({ type: 'visual', profile: { ...draft().profile, enabled: false }, images: { enabled: true, items: [image(1)] } }), ctx()).data.textRegions).toBeUndefined();
+    expect(toAuditData(draft({ type: 'text', images: { enabled: true, items: [image(1, { textRegions: [z('a', 2)] })] } }), ctx()).data.textRegions).toBeUndefined();
+  });
+
   it('kit vide ou absent : aucun contexte de marque ; visuels ignorés hors périmètre visuel ; visuels seuls suffisent', () => {
     const empty = toAuditData(draft(), { ...ctx(), brand: { name: 'Maison Lysa', colors: [], fonts: [] } });
     expect(empty.data.brand).toBeUndefined();

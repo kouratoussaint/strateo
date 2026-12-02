@@ -16,4 +16,4 @@
 
 - Tests : conversion (mesures, source, provenance sans empreinte complète, kit partiel, visuels hors périmètre ignorés, audit fait de visuels seuls) et notation réelle (VISUAL_009 = 100, VISUAL_001 = 75, VISUAL_003 notés) ; parcours (type Visuel, deux fichiers dont un illisible, aperçu des mesures, vérification, enregistrement avec les provenances), accessibilité.
 - Android à parité : sélection d'un visuel à la fois par le sélecteur du système (sans permission de stockage), décodage dans un isolat (`image`), empreinte SHA-256 (`crypto`), mêmes libellés, mêmes provenances et mêmes règles (kit partiel, visuels hors périmètre ignorés, audit fait de visuels seuls). Tests Android : conversion et notation réelle identiques au Web, parcours (type Visuel, doublon et fichier illisible signalés, mesures, vérification, enregistrement avec les provenances), retrait d'un visuel et cohérence N/D sans couleurs de marque.
-- À suivre : zones de texte des visuels (contraste, VISUAL_007) et OCR des captures.
+- Zones de texte des visuels (contraste, VISUAL_007) : ADR-0043. À suivre : OCR des captures.
