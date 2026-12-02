@@ -4,6 +4,7 @@ import { describe, expect, it } from 'vitest';
 import { axeViolations } from '../test/axe';
 import { OcrError } from '../imports/ocr';
 import { encodeGrayPng } from '../imports/page-image';
+import { SocialSearchError } from '../data/social-search';
 import { fakeServices, halfImage, onboard, type FakeSpace } from '../test/fakes';
 import { location, renderApp } from '../test/render-app';
 
@@ -410,6 +411,73 @@ describe('nouvel audit', () => {
           /bio tirée du PDF scanné « plaquette-scannee\.pdf » lu sur l’appareil par reconnaissance de texte \(OCR, confiance moyenne \d+ %\), empreinte SHA-256 [0-9a-f]{12}\)$/,
         ),
         expect.stringMatching(/légendes tirées du PDF scanné « plaquette-scannee\.pdf » lu sur l’appareil par reconnaissance de texte/),
+      ]),
+    );
+  });
+
+  it('audit automatique : recherche d’un profil YouTube, choix, données lues vérifiées puis enregistrées (ADR-0048)', async () => {
+    const { services, ws, audits, socialSearch } = setup();
+    const { container } = renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    expect(screen.getByRole('heading', { level: 2, name: 'Audit automatique : trouver le profil' })).toBeInTheDocument();
+    type('Début de la période', '2026-11-01');
+    type('Fin de la période', '2026-11-30');
+
+    // Réseau sans recherche officielle : la saisie reste proposée.
+    fireEvent.change(screen.getByLabelText(label('Réseau')), { target: { value: 'Instagram' } });
+    expect(screen.getByText(/disponible pour YouTube\. Pour Instagram, continuez/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText(label('Réseau')), { target: { value: 'YouTube' } });
+    const field = () => screen.getByLabelText(label('Nom du profil YouTube, @nom ou adresse'));
+
+    fireEvent.change(field(), { target: { value: 'a' } });
+    click('Rechercher');
+    expect(await screen.findByText(/Saisissez au moins 2 caractères/)).toBeInTheDocument();
+    expect(socialSearch.calls).toEqual([]);
+
+    socialSearch.results = new SocialSearchError('quota');
+    fireEvent.change(field(), { target: { value: 'Lysa' } });
+    click('Rechercher');
+    expect(await screen.findByText(/Limite de recherches du jour atteinte/)).toBeInTheDocument();
+
+    const lysa = { id: 'UCaaaaaaaaaaaaaaaaaaaaaa', name: 'Maison Lysa', handle: '@maisonlysa', description: 'Pagnes sur mesure.', subscribers: 1500, videos: 12 };
+    socialSearch.results = [lysa, { id: 'UCbbbbbbbbbbbbbbbbbbbbbb', name: 'Lysa Couture', handle: null, description: '', subscribers: null, videos: 3 }];
+    click('Rechercher');
+    expect(await screen.findByRole('heading', { level: 3, name: '2 profils trouvés' })).toBeInTheDocument();
+    expect(screen.getByText(/^@maisonlysa · 1\s500 abonnés · 12 vidéos$/)).toBeInTheDocument();
+    expect(screen.getByText('abonnés masqués · 3 vidéos')).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+
+    socialSearch.reads.set(lysa.id, {
+      profile: { ...lysa, url: 'https://www.youtube.com/@maisonlysa', bannerPresent: true },
+      videos: [
+        { id: 'vid00000001', publishedAt: '2026-11-20T09:00:00.000Z', title: 'Nouvelle collection', description: 'Commandez sur WhatsApp #wax', likes: 25, comments: 4, views: 300 },
+        { id: 'vid00000002', publishedAt: '2026-11-05T18:00:00.000Z', title: 'Atelier', description: '', likes: null, comments: 1, views: 120 },
+      ],
+      complete: true,
+      fetchedAt: '2026-11-30T10:00:00.000Z',
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Auditer ce profil : Maison Lysa' }));
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    expect(socialSearch.calls.at(-1)).toBe(`read YouTube ${lysa.id} 2026-11-01 2026-11-30`);
+    expect(screen.getByText('Données lues sur YouTube : « Maison Lysa »')).toBeInTheDocument();
+    expect(screen.getByText(/Profil, abonnés et 2 vidéos de la période \(liste complète\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Profil : relevé \(lu par l’API officielle du réseau\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Publications : 2 \(liste complète\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /sources que j’ai le droit d’utiliser/ }));
+    click('Analyser');
+    expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
+    click('Enregistrer l’audit');
+    await heading('Audit complet');
+    const saved = audits.saveCalls[0] as unknown as {
+      sources: { provenance: string; kind: string }[];
+      evidence: { evidence_source: string }[];
+    };
+    expect(saved.sources.map((x) => x.kind)).toEqual(['api', 'api', 'api']);
+    expect(new Set(saved.evidence.map((x) => x.evidence_source))).toEqual(new Set(['api']));
+    expect(saved.sources.map((x) => x.provenance)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^Profil YouTube relevé le .* \(API officielle ; profil lu par l’API officielle YouTube le 2026-11-30 \(chaîne « Maison Lysa », @maisonlysa\)\)$/),
+        expect.stringMatching(/^2 publication\(s\) YouTube, liste complète de la période \(vidéos lues par l’API officielle YouTube/),
       ]),
     );
   });

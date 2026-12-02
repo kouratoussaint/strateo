@@ -10,6 +10,7 @@ import {
   DRAFT_AUDIT_TYPES,
   editedAccount,
   editedPosts,
+  editedProfile,
   emptyDraft,
   emptyPost,
   PROFILE_FLAGS,
@@ -46,6 +47,8 @@ import { ImportPosts } from '../features/imports/ImportPosts';
 import { ImportAccountStats } from '../features/imports/ImportAccountStats';
 import { ImportPdfTexts } from '../features/imports/ImportPdfTexts';
 import { AuditImages } from '../features/audit/AuditImages';
+import { ProfileSearch } from '../features/audit/ProfileSearch';
+import { applySocialRead, type SocialImportSummary } from '../audit/social-import';
 import { useBrandKit } from '../data/useBrand';
 import { useSaveAuditOrQueue } from '../offline/useOutbox';
 import { useSound } from '../settings/PreferencesContext';
@@ -123,6 +126,8 @@ function Editor({
   const [step, setStep] = useState<1 | 2 | 3>(initial ? 2 : 1);
   const [issues, setIssues] = useState<DraftIssue[]>([]);
   const [engineError, setEngineError] = useState<string | null>(null);
+  // Données lues par l'API officielle du réseau (ADR-0048), annoncées à la vérification.
+  const [imported, setImported] = useState<SocialImportSummary | null>(null);
   const update = (patch: Partial<AuditDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const accounts = w.socialAccounts.filter((a) => draft.platform === '' || a.platform === draft.platform);
   // Kit de marque de l'espace (ADR-0033) : couleurs de référence des visuels et contexte de marque de l'audit.
@@ -148,11 +153,27 @@ function Editor({
   };
 
   const setText = (f: ProfileTextField, patch: Partial<{ value: string; absent: boolean }>) =>
-    update({ profile: { ...draft.profile, text: { ...draft.profile.text, [f]: { ...draft.profile.text[f], ...patch } } } });
+    update({ profile: { ...editedProfile(draft.profile), text: { ...draft.profile.text, [f]: { ...draft.profile.text[f], ...patch } } } });
 
   return (
     <div className="flex flex-col gap-6">
       <p className="text-secondary text-fg-muted">Étape {step} sur 4</p>
+      {step === 1 ? (
+        <Step title="Audit automatique : trouver le profil">
+          <ProfileSearch
+            platform={draft.platform}
+            periodStart={draft.periodStart}
+            periodEnd={draft.periodEnd}
+            onRead={(read) => {
+              const { draft: next, summary } = applySocialRead(draft, read, tz);
+              setDraft(next);
+              setImported(summary);
+              setIssues([]);
+              setStep(3);
+            }}
+          />
+        </Step>
+      ) : null}
       {step === 1 ? (
         <Step title="Paramètres de l’audit">
           <SelectField
@@ -256,7 +277,7 @@ function Editor({
                       key={f}
                       label={FLAG_LABELS[f]}
                       value={draft.profile.flags[f]}
-                      onChange={(e) => update({ profile: { ...draft.profile, flags: { ...draft.profile.flags, [f]: e.target.value as TriState } } })}
+                      onChange={(e) => update({ profile: { ...editedProfile(draft.profile), flags: { ...draft.profile.flags, [f]: e.target.value as TriState } } })}
                       options={(['unknown', 'yes', 'no'] as const).map((t) => ({ value: t, label: TRI_LABELS[t] }))}
                     />
                   ))}
@@ -485,6 +506,19 @@ function Editor({
 
       {step === 3 ? (
         <Step title="Vérification">
+          {imported ? (
+            <Alert tone="success" title={`Données lues sur YouTube : « ${imported.name} »`}>
+              Profil
+              {imported.subscribersHidden || imported.subscribersOutdated ? '' : ', abonnés'} et{' '}
+              {imported.videosInPeriod === 0
+                ? 'aucune vidéo publiée sur la période'
+                : `${imported.videosInPeriod} vidéo${imported.videosInPeriod > 1 ? 's' : ''} de la période (${imported.complete ? 'liste complète' : 'les plus récentes seulement'})`}
+              . {imported.subscribersHidden ? 'Le nombre d’abonnés est masqué par la chaîne (N/D). ' : ''}
+              {imported.subscribersOutdated ? 'La période est terminée : le nombre actuel d’abonnés n’est pas repris (N/D). ' : ''}
+              {imported.videosInPeriod === 0 ? 'Élargissez la période pour analyser la régularité et l’engagement. ' : ''}
+              Vérifiez puis lancez l’analyse ; « Retour » permet de corriger ou de compléter la saisie.
+            </Alert>
+          ) : null}
           <ul className="flex list-disc flex-col gap-1 pl-5 text-fg">
             <li>
               {AUDIT_TYPE_LABELS[draft.type]} · {draft.platform || 'réseau non précisé'} · du {draft.periodStart} au {draft.periodEnd}
@@ -492,7 +526,9 @@ function Editor({
             <li>
               Profil : {draft.profile.enabled ? 'relevé' : 'non relevé'}
               {draft.profile.enabled && draft.profile.importLabel
-                ? draft.profile.importLabel.includes('PDF scanné')
+                ? draft.profile.importLabel.includes('API officielle')
+                  ? ' (lu par l’API officielle du réseau)'
+                  : draft.profile.importLabel.includes('PDF scanné')
                   ? ' (bio tirée d’un PDF scanné, lu par reconnaissance de texte)'
                   : draft.profile.importLabel.includes('capture')
                     ? ' (bio tirée d’une capture, lue par reconnaissance de texte)'
