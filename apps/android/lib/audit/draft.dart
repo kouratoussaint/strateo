@@ -89,6 +89,17 @@ class AuditDraft {
   bool postsComplete = false;
   final List<PostDraft> posts = [];
 
+  /// Fichier importé (nom et empreinte), repris dans la provenance ; le fichier lui-même n'est pas conservé.
+  String? postsImportLabel;
+
+  /// Publications importées puis modifiées à la main : la source devient la saisie (plus prudente),
+  /// la provenance garde la trace du fichier (parité Web, ADR-0026).
+  void markPostsEdited() {
+    if (postsSource != sc.EvidenceSource.export) return;
+    postsSource = sc.EvidenceSource.manualEntry;
+    if (postsImportLabel != null) postsImportLabel = '$postsImportLabel, puis modifié à la saisie';
+  }
+
   bool attested = false;
 }
 
@@ -258,7 +269,8 @@ bool? _tri(TriState t) => switch (t) {
       ref(
         d.postsSource,
         export ? 'import' : 'manual_entry',
-        '${d.posts.length} publication(s) $platformLabel, ${d.postsComplete ? 'liste complète' : 'échantillon'} de la période',
+        '${d.posts.length} publication(s) $platformLabel, ${d.postsComplete ? 'liste complète' : 'échantillon'} de la période'
+        '${d.postsImportLabel == null ? '' : ' (${d.postsImportLabel})'}',
         null,
       ),
       complete: d.postsComplete,
