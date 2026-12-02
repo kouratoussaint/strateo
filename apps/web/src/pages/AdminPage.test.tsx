@@ -31,6 +31,9 @@ describe('administration (ADR-0038)', () => {
     const { services, admin } = setup({ admin: true });
     const { container } = renderApp('/', services);
     await waitFor(() => expect(navLinks()).toEqual(['Accueil', 'Audits', 'Conseils', 'Outils', 'Administration', 'Profil']));
+    // Barre inférieure du mobile : libellé court, pour tenir à six entrées sur 320 px (WCAG 1.4.10).
+    const mobile = within(screen.getByRole('navigation', { name: 'Navigation principale mobile' }));
+    expect(mobile.getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Audits', 'Conseils', 'Outils', 'Admin', 'Profil']);
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Navigation principale' })).getByRole('link', { name: 'Administration' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Administration' })).toBeInTheDocument();
     await screen.findByRole('heading', { level: 2, name: 'Vue d’ensemble' });

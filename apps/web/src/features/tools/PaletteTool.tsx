@@ -48,7 +48,7 @@ export function PaletteTool() {
   const pairs = brand.flatMap((a, i) => brand.slice(i + 1).map((b) => ({ a, b, ratio: contrastRatioHex(a, b) })));
   return (
     <div className="flex flex-col gap-6">
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         <ColorField label="Couleur du texte" value={text} onChange={setText} />
         <ColorField label="Couleur du fond" value={background} onChange={setBackground} />
       </div>

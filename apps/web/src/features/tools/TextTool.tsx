@@ -82,7 +82,7 @@ export function TextTool() {
               },
             ]}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TokenList label="Appels à l’action" items={a.callsToAction.map((c) => `${c.phrase} (${CTA_LABELS[c.category]})`)} />
             <TokenList label="Hashtags" items={a.hashtags.map((h) => `#${h}`)} />
             <TokenList label="Mentions" items={a.mentions.map((m) => `@${m}`)} />

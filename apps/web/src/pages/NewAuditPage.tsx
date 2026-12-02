@@ -263,7 +263,7 @@ function Editor({ w }: { w: WorkspaceDetail }) {
               options={[{ value: '', label: 'Non lié à un profil enregistré' }, ...accounts.map((a) => ({ value: a.id, label: `${a.platform} · ${a.handle ?? a.profileUrl}` }))]}
             />
           ) : null}
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField label="Début de la période" type="date" required value={draft.periodStart} onChange={(e) => update({ periodStart: e.target.value })} />
             <TextField
               label="Fin de la période"
@@ -339,7 +339,7 @@ function Editor({ w }: { w: WorkspaceDetail }) {
                     </div>
                   );
                 })}
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {PROFILE_FLAGS.map((f) => (
                     <SelectField
                       key={f}
@@ -382,7 +382,7 @@ function Editor({ w }: { w: WorkspaceDetail }) {
                     ...(draft.account.source === 'api' ? [{ value: 'api', label: 'Lues par l’API officielle du réseau' }] : []),
                   ]}
                 />
-                <div className="grid gap-4 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                   {(
                     [
                       ['followersStart', 'Abonnés au début'],
@@ -458,7 +458,7 @@ function Editor({ w }: { w: WorkspaceDetail }) {
                             Retirer
                           </Button>
                         </div>
-                        <div className="grid gap-3 sm:grid-cols-3">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
                           <TextField label={`Date (publication ${i + 1})`} type="date" value={p.date} onChange={(e) => set({ date: e.target.value })} error={issueFor(issues, `posts.${i}.date`)} />
                           <TextField label={`Heure (publication ${i + 1})`} type="time" value={p.time} onChange={(e) => set({ time: e.target.value })} />
                           <SelectField
@@ -469,7 +469,7 @@ function Editor({ w }: { w: WorkspaceDetail }) {
                           />
                         </div>
                         <TextArea label={`Légende (publication ${i + 1})`} rows={3} value={p.caption} onChange={(e) => set({ caption: e.target.value })} />
-                        <div className="grid gap-3 sm:grid-cols-5">
+                        <div className="grid grid-cols-1 gap-3 sm:grid-cols-5">
                           {(
                             [
                               ['reactions', 'Réactions'],
@@ -533,7 +533,7 @@ function Editor({ w }: { w: WorkspaceDetail }) {
                 <span className="text-fg">Aucun objectif chiffré n’est défini pour ce compte</span>
               </label>
               {!draft.objectives.none ? (
-                <div className="grid gap-4 sm:grid-cols-3">
+                <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
                   {(
                     [
                       ['postsPerWeek', 'Publications par semaine visées', undefined],
@@ -714,7 +714,7 @@ function Preview({
       <p className="text-secondary text-fg-muted">Étape 4 sur 4</p>
       <Step title="Résultat de l’analyse">
         <ScoreGauge score={s.globalScore} coverage={s.coverage} status={s.status} reliability={s.reliability} />
-        <ul className="grid gap-2 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-2 sm:grid-cols-2">
           {s.dimensions
             .filter((d) => !d.excluded)
             .map((d) => (

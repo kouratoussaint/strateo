@@ -122,7 +122,7 @@ export function AuditsPage() {
         ) : null}
         {audits.data && audits.data.length > 0 ? (
           <>
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
               {workspaceOptions.length > 2 ? (
                 <SelectField
                   label="Espace"

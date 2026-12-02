@@ -30,6 +30,10 @@ jobs:
       - run: pnpm --filter @strateo/web typecheck
       - run: pnpm --filter @strateo/web test
       - run: pnpm --filter @strateo/web build
+      - name: Zoom 200 % et largeur 320 px dans Chromium (WCAG 1.4.10)
+        run: |
+          pnpm --filter @strateo/web exec playwright install --with-deps chromium
+          pnpm --filter @strateo/web test:reflow
       - name: Laboratoire absent du build de production (ADR-0015)
         run: |
           if ls apps/web/dist/assets | grep -qi laboratoire || grep -rliq --exclude='*.map' "laboratoire des moteurs" apps/web/dist; then

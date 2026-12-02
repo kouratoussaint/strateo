@@ -130,12 +130,12 @@ export function StatsLab({ onDerived }: { onDerived: (facts: DerivedFact[]) => v
     <>
       <Card>
         <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
-          <fieldset className="grid gap-4 sm:grid-cols-2">
+          <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <legend className="mb-2 text-secondary font-medium text-fg">Période analysée (dates incluses, fuseau UTC+0)</legend>
             <TextField label="Début" type="date" value={start} onChange={(e) => setStart(e.target.value)} required />
             <TextField label="Fin" type="date" value={end} onChange={(e) => setEnd(e.target.value)} required />
           </fieldset>
-          <fieldset className="grid gap-4 sm:grid-cols-2">
+          <fieldset className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <legend className="mb-2 text-secondary font-medium text-fg">Chiffres du compte (facultatifs, vide = N/D)</legend>
             {ACCOUNT_FIELDS.map(([key, label]) => (
               <TextField
@@ -212,7 +212,7 @@ export function StatsLab({ onDerived }: { onDerived: (facts: DerivedFact[]) => v
                 {p.postsComplete ? 'liste complète' : 'échantillon'}.
               </CardDescription>
               <MetricGrid metrics={p.metrics} />
-              <div className="grid items-start gap-6 sm:grid-cols-2">
+              <div className="grid grid-cols-1 items-start gap-6 sm:grid-cols-2">
                 <Distribution title="Jour de publication" rows={WEEKDAY_LABELS.map((d, i) => [d, p.weekdayCounts[i] ?? 0] as const)} />
                 <Distribution
                   title="Formats"

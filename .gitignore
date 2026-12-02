@@ -43,3 +43,7 @@ Thumbs.db
 
 # Sorties des tests d’images (goldens) en échec
 **/test/failures/
+
+# Mise en page dans le navigateur (Playwright)
+test-results/
+playwright-report/

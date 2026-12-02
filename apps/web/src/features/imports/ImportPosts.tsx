@@ -136,7 +136,7 @@ export function ImportPosts({
           <p className="text-fg">
             {loaded.name} · {loaded.table.detail} · {loaded.table.rows.length} ligne{loaded.table.rows.length > 1 ? 's' : ''}
           </p>
-          <fieldset className="grid gap-3 sm:grid-cols-3">
+          <fieldset className="grid grid-cols-1 gap-3 sm:grid-cols-3">
             <legend className="mb-2 font-medium text-fg">Correspondance des colonnes</legend>
             {POST_FIELDS.map((f) => (
               <SelectField

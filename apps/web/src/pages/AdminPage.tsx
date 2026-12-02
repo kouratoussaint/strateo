@@ -140,7 +140,7 @@ export function AdminPage() {
                 ))}
               </ul>
             )}
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
               <Counts
                 label="Usage du jour"
                 counts={Object.fromEntries(o.ai.usageToday.map((u) => [u.provider, u.used]))}
@@ -290,7 +290,7 @@ function VersionsForm({ current }: { current: AppVersions }) {
       }}
     >
       <h3 className="font-medium text-fg">Versions publiées des applications</h3>
-      <div className="grid gap-3 sm:grid-cols-3">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
         {VERSION_KEYS.map((k) => (
           <TextField
             key={k}

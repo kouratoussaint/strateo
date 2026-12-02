@@ -4,7 +4,7 @@ import { Card } from '../../components/ui';
 /** Gabarit des écrans d'accès : symbole validé, titre, formulaire et liens secondaires. */
 export function AuthLayout({ title, intro, children, footer }: { title: string; intro?: ReactNode; children: ReactNode; footer?: ReactNode }) {
   return (
-    <main id="contenu" tabIndex={-1} className="grid min-h-screen place-items-center p-(--st-screen-margin) py-10">
+    <main id="contenu" tabIndex={-1} className="grid min-h-screen grid-cols-1 place-items-center p-(--st-screen-margin) py-10">
       <div className="motion-enter flex w-full max-w-md flex-col gap-6">
         <div className="flex items-center gap-3">
           <img src="/brand/symbole.svg" alt="" width={36} height={42} className="h-10 w-auto" />
