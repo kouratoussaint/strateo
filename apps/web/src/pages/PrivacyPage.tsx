@@ -50,8 +50,10 @@ export function PrivacyPage() {
       </Section>
       <Section title="Stockage dans ce navigateur">
         <p>
-          Votre session de connexion et votre préférence de thème sont conservées dans ce navigateur. La déconnexion
-          supprime la session de cet appareil.
+          Votre session de connexion et vos préférences (thème, confort) sont conservées dans ce navigateur. La
+          déconnexion supprime la session de cet appareil. Les fichiers de l’application y sont aussi gardés pour
+          l’ouvrir sans réseau ; ils ne contiennent aucune de vos données. Un audit enregistré hors connexion reste sur
+          cet appareil jusqu’à son envoi ou son abandon.
         </p>
       </Section>
       <Section title="Résultats et recommandations">

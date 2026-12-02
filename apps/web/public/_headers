@@ -1,0 +1,7 @@
+# En-têtes Cloudflare Pages (ADR-0030).
+# Le service worker est toujours revalidé : une nouvelle version de l'application est détectée au chargement suivant.
+/sw.js
+  Cache-Control: no-cache
+# Fichiers à nom versionné (empreinte du contenu) : jamais modifiés, gardés longtemps par le navigateur.
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable

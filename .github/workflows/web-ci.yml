@@ -43,6 +43,8 @@ jobs:
             echo "::error::Une clé secrète Supabase se trouve dans le build Web."
             exit 1
           fi
+      - name: Service worker du build (ADR-0030)
+        run: node apps/web/pwa/check-build.mjs apps/web/dist
       - name: Taille du build
         run: |
           echo "### Build Web" >> "$GITHUB_STEP_SUMMARY"

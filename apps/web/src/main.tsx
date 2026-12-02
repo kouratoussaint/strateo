@@ -19,3 +19,10 @@ createRoot(container).render(
     </BrowserRouter>
   </StrictMode>,
 );
+
+// Application chargeable sans réseau (ADR-0030) : le service worker n'est enregistré qu'en production.
+if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+  window.addEventListener('load', () => {
+    navigator.serviceWorker.register('/sw.js').catch(() => undefined);
+  });
+}
