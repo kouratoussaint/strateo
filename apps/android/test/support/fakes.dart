@@ -419,6 +419,11 @@ class FakeAudits implements AuditRepository {
 
   /// Recommandations passées à « acceptée » (par la création d'un plan).
   final accepted = <String>{};
+
+  /// Nombre de lectures en échec (réseau) des écrans Audits et Conseils.
+  int failListAll = 0;
+  int failAdvice = 0;
+  final adviceCalls = <List<String>>[];
   final removeCalls = <String>[];
   DataErrorKind? failRemoveNext;
 
@@ -512,6 +517,44 @@ class FakeAudits implements AuditRepository {
     for (final p in saved.values.toList().reversed)
       if (p['workspace_id'] == workspaceId && _mine(workspaceId)) auditSummaryFromRow(_row(p)),
   ];
+
+  @override
+  Future<List<AuditListItem>> listAll() async {
+    if (failListAll > 0) {
+      failListAll--;
+      throw const DataError(DataErrorKind.network);
+    }
+    return [
+      for (final p in saved.values.toList().reversed)
+        for (final w in store.rows)
+          if (w.summary.id == p['workspace_id'] && w.ownerId == auth.currentUser?.id)
+            AuditListItem(
+              summary: auditSummaryFromRow(_row(p)),
+              workspaceName: w.summary.name,
+              workspaceArchived: w.summary.archived,
+            ),
+    ];
+  }
+
+  @override
+  Future<List<AdviceItem>> listRecommendations(List<String> auditIds) async {
+    adviceCalls.add(auditIds);
+    if (failAdvice > 0) {
+      failAdvice--;
+      throw const DataError(DataErrorKind.network);
+    }
+    final out = <AdviceItem>[];
+    for (final id in auditIds) {
+      final p = saved[id];
+      if (p == null || !_mine(p['workspace_id'])) continue;
+      final detail = auditDetailFromRow(_row(p));
+      out.addAll([
+        for (final r in detail.recommendations)
+          AdviceItem(recommendation: r, auditId: id, workspaceId: detail.summary.workspaceId),
+      ]);
+    }
+    return out..sort((a, b) => compareByPriority(a.recommendation, b.recommendation));
+  }
 
   @override
   Future<AuditDetail> get(String auditId) async {

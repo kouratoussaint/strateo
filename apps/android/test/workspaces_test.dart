@@ -54,7 +54,7 @@ void main() {
     await start(tester, smm);
     List<String> labels() =>
         tester.widgetList<NavigationDestination>(find.byType(NavigationDestination)).map((d) => d.label).toList();
-    expect(labels(), ['Accueil', 'Clients', 'Profil']);
+    expect(labels(), ['Accueil', 'Clients', 'Audits', 'Conseils', 'Profil']);
   });
 
   testWidgets('portefeuille : filtre et ajout sans doublon', (tester) async {

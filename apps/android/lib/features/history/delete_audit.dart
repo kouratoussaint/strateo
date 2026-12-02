@@ -31,7 +31,9 @@ class _DeleteAuditState extends ConsumerState<DeleteAudit> {
     });
     try {
       await ref.read(servicesProvider).audits.remove(widget.auditId);
-      ref.invalidate(workspaceAuditsProvider(widget.workspaceId));
+      ref
+        ..invalidate(workspaceAuditsProvider(widget.workspaceId))
+        ..invalidate(allAuditsProvider);
       if (mounted) context.go('/espaces/${widget.workspaceId}');
     } on Object catch (e) {
       if (mounted) setState(() => _error = e);

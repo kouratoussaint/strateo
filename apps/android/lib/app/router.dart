@@ -3,7 +3,9 @@ import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../features/notifications/notifications_screen.dart';
+import '../features/advice/advice_screen.dart';
 import '../features/audits/audit_screen.dart';
+import '../features/audits/audits_screen.dart';
 import '../features/audits/new_audit_screen.dart';
 import '../features/auth/forgot_password_screen.dart';
 import '../features/clients/clients_screen.dart';
@@ -79,6 +81,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/outils',
             pageBuilder: (_, _) => const NoTransitionPage(child: ToolsScreen()),
+          ),
+          GoRoute(
+            path: '/audits',
+            pageBuilder: (_, _) => const NoTransitionPage(child: AuditsScreen()),
+          ),
+          GoRoute(
+            path: '/conseils',
+            pageBuilder: (_, _) => const NoTransitionPage(child: AdviceScreen()),
           ),
           GoRoute(
             path: '/espaces/:id',

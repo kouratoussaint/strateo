@@ -73,7 +73,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Notifications'), findsOneWidget);
     final titles = [
-      for (final t in tester.widgetList<Text>(find.byType(Text)))
+      for (final t in tester.widgetList<Text>(
+        find.descendant(of: find.byType(NotificationsScreen), matching: find.byType(Text)),
+      ))
         if (t.data != null &&
             (t.data!.startsWith('Tâche') || t.data!.startsWith('Audit') || t.data!.startsWith('Ancien')))
           t.data,

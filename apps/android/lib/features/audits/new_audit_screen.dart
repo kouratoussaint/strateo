@@ -222,7 +222,9 @@ class _WizardState extends ConsumerState<_Wizard> {
         return;
       }
       final id = await services.audits.save(payload);
-      ref.invalidate(workspaceAuditsProvider(widget.w.id));
+      ref
+        ..invalidate(workspaceAuditsProvider(widget.w.id))
+        ..invalidate(allAuditsProvider);
       ref.read(feedbackProvider).auditComplete();
       if (mounted) context.pushReplacement('/audits/$id');
     } on Object catch (e) {

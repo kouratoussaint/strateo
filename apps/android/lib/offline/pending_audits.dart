@@ -10,11 +10,12 @@ import 'offline_providers.dart';
 import 'outbox.dart';
 import 'sync.dart';
 
-/// Audits enregistrés sur l'appareil, en attente d'envoi ou refusés par le serveur (parité Web, ADR-0029).
+/// Audits enregistrés sur l'appareil, en attente d'envoi ou refusés par le serveur (parité Web, ADR-0029), pour un
+/// espace ou pour tous ([workspaceId] nul, écran Audits).
 class PendingAudits extends ConsumerStatefulWidget {
-  const PendingAudits({super.key, required this.workspaceId});
+  const PendingAudits({super.key, this.workspaceId});
 
-  final String workspaceId;
+  final String? workspaceId;
 
   @override
   ConsumerState<PendingAudits> createState() => _PendingAuditsState();
@@ -31,7 +32,15 @@ class _PendingAuditsState extends ConsumerState<PendingAudits> {
     try {
       await services.outbox.put(e.copyWith(status: 'pending', clearError: true));
       final result = await flushOutbox(services, userId);
-      if (result.sent > 0) ref.invalidate(workspaceAuditsProvider(widget.workspaceId));
+      if (result.sent > 0) {
+        final id = widget.workspaceId;
+        if (id == null) {
+          ref.invalidate(workspaceAuditsProvider);
+        } else {
+          ref.invalidate(workspaceAuditsProvider(id));
+        }
+        ref.invalidate(allAuditsProvider);
+      }
     } finally {
       if (mounted) setState(() => _busy = null);
     }
@@ -42,7 +51,7 @@ class _PendingAuditsState extends ConsumerState<PendingAudits> {
     final theme = Theme.of(context);
     final entries = [
       for (final e in ref.watch(outboxEntriesProvider).value ?? const <OutboxEntry>[])
-        if (e.workspaceId == widget.workspaceId && e.kind == 'audit.save') e,
+        if ((widget.workspaceId == null || e.workspaceId == widget.workspaceId) && e.kind == 'audit.save') e,
     ];
     if (entries.isEmpty) return const SizedBox.shrink();
     return Column(

@@ -13,17 +13,20 @@ import '../auth/auth_scaffold.dart';
 
 bool managesClients(AccountMode? mode) => mode == AccountMode.smm || mode == AccountMode.agency;
 
-/// Entrées de navigation selon le mode : seuls les modules livrés et testés y figurent (Audits et Conseils arriveront
-/// avec leurs modules, docs/specifications/05-ux-design.md). En mode SMM ou agence, les outils sont accessibles depuis
-/// l'accueil (parité Web, ADR-0034).
-List<({String path, String label, IconData icon})> navDestinations(AccountMode? mode) => [
-  (path: '/', label: 'Accueil', icon: LucideIcons.house),
-  if (managesClients(mode))
-    (path: '/clients', label: 'Clients', icon: LucideIcons.users)
-  else
-    (path: '/outils', label: 'Outils', icon: LucideIcons.wrench),
-  (path: '/profil', label: 'Profil', icon: LucideIcons.userRound),
-];
+/// Entrées de navigation selon le mode (docs/specifications/05-ux-design.md, parité Web) : Accueil, Audits, Conseils,
+/// Outils, Profil pour une entreprise ou un créateur ; Accueil, Clients, Audits, Conseils, Profil en mode SMM ou agence,
+/// où les outils restent accessibles depuis l'accueil (ADR-0034, ADR-0041).
+List<({String path, String label, IconData icon})> navDestinations(AccountMode? mode) {
+  final clients = managesClients(mode);
+  return [
+    (path: '/', label: 'Accueil', icon: LucideIcons.house),
+    if (clients) (path: '/clients', label: 'Clients', icon: LucideIcons.users),
+    (path: '/audits', label: 'Audits', icon: LucideIcons.clipboardList),
+    (path: '/conseils', label: 'Conseils', icon: LucideIcons.lightbulb),
+    if (!clients) (path: '/outils', label: 'Outils', icon: LucideIcons.wrench),
+    (path: '/profil', label: 'Profil', icon: LucideIcons.userRound),
+  ];
+}
 
 /// Coque de l'application connectée : en-tête (symbole à gauche, profil à droite) et barre inférieure.
 class AppShell extends ConsumerWidget {
@@ -48,10 +51,14 @@ class AppShell extends ConsumerWidget {
   Widget _build(BuildContext context, WidgetRef ref, String path) {
     final location = path.isEmpty ? this.location : path;
     final destinations = navDestinations(ref.watch(profileProvider).value?.accountMode);
-    // Sous-écrans (fiche d'espace) : onglet parent sélectionné.
+    // Sous-écrans (fiche d'espace, audit, notifications) : onglet parent sélectionné.
     final sub =
         location.startsWith('/espaces/') || location.startsWith('/audits/') || location.startsWith('/notifications');
-    final current = sub ? (destinations.any((d) => d.path == '/clients') ? '/clients' : '/') : location;
+    final current = !sub
+        ? location
+        : location.startsWith('/audits/')
+        ? '/audits'
+        : (location.startsWith('/espaces/') && destinations.any((d) => d.path == '/clients') ? '/clients' : '/');
     final index = destinations.indexWhere((d) => d.path == current);
     return Scaffold(
       appBar: AppBar(

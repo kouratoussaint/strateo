@@ -15,8 +15,7 @@ import '../../design/components.dart';
 import '../../design/tokens.g.dart';
 import '../../offline/pending_audits.dart';
 import '../account/delete_workspace.dart';
-import '../../audit/draft.dart';
-import '../audits/audit_labels.dart';
+import '../audits/audit_tile.dart';
 import '../auth/auth_scaffold.dart';
 import '../brand/brand_kit_section.dart';
 
@@ -845,14 +844,7 @@ class _Audits extends ConsumerWidget {
           StAlert(tone: StTone.danger, title: 'Audits indisponibles', message: dataErrorMessage(audits.error)),
         if (audits.value case final list? when list.isEmpty)
           Text('Aucun audit pour cet espace.', style: theme.textTheme.bodyMedium),
-        for (final a in audits.value ?? const <AuditSummary>[])
-          ListTile(
-            contentPadding: EdgeInsets.zero,
-            title: Text('${auditTypeLabels[a.type] ?? a.type} · ${a.platform ?? 'réseau non précisé'}'),
-            subtitle: Text('Période du ${formatIsoDate(a.periodStart)} au ${formatIsoDate(a.periodEnd)}'),
-            trailing: Text(a.globalScore == null ? 'Score non publié' : formatScore(a.globalScore)),
-            onTap: () => context.push('/audits/${a.id}'),
-          ),
+        for (final a in audits.value ?? const <AuditSummary>[]) AuditTile(audit: a),
       ],
     );
   }

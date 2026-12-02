@@ -9,6 +9,7 @@ import '../../data/audits.dart';
 import '../../data/profiles.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
+import '../advice/recommendation_tile.dart';
 import '../history/comparison_section.dart';
 import '../history/delete_audit.dart';
 import '../plan/plan_section.dart';
@@ -111,41 +112,7 @@ class _Body extends StatelessWidget {
         card('Recommandations (${a.recommendations.length})', [
           if (a.recommendations.isEmpty)
             const Text('Aucune recommandation ne peut être justifiée par les données de cet audit.'),
-          for (final r in a.recommendations)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Wrap(
-                    spacing: 8,
-                    runSpacing: 4,
-                    children: [
-                      if (r.priorityLevel != null)
-                        StBadge(
-                          label: priorityLabels[r.priorityLevel] ?? r.priorityLevel!,
-                          tone: priorityTones[r.priorityLevel] ?? StTone.neutral,
-                        ),
-                      if (recommendationStatusLabels[r.status] != null)
-                        StBadge(label: recommendationStatusLabels[r.status]!, tone: StTone.success),
-                    ],
-                  ),
-                  const SizedBox(height: 4),
-                  Text(r.observation, style: theme.textTheme.bodyLarge),
-                  Text(r.action),
-                  Text(
-                    [
-                      if (r.effort != null) effortLabels[r.effort] ?? r.effort!,
-                      formatFcfa(r.costFcfa),
-                      if (r.kpi != null) 'Indicateur de suivi : ${r.kpi}',
-                      if (r.basis != null) 'Base : ${basisLabels[r.basis] ?? r.basis}',
-                      if (r.criterionId != null) 'Critère : ${label(r.criterionId!)}',
-                    ].join(' · '),
-                    style: theme.textTheme.bodyMedium,
-                  ),
-                ],
-              ),
-            ),
+          for (final r in a.recommendations) RecommendationTile(r: r, criterionLabel: label),
         ]),
         const SizedBox(height: 16),
         card('Plan d’action', [PlanSection(audit: a, editable: editable)]),
