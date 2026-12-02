@@ -32,6 +32,13 @@ import '../auth/auth_scaffold.dart';
 import '../imports/import_posts.dart';
 import 'audit_labels.dart';
 
+/// Origine de la bio importée, rappelée à la vérification (parité Web).
+String _bioOrigin(String importLabel) {
+  if (importLabel.contains('PDF scanné')) return ' (bio tirée d’un PDF scanné, lu par reconnaissance de texte)';
+  if (importLabel.contains('capture')) return ' (bio tirée d’une capture, lue par reconnaissance de texte)';
+  return ' (bio tirée d’un PDF)';
+}
+
 const _textLabels = {
   'name': ('Nom affiché du profil', null, false),
   'bio': ('Bio ou description', null, true),
@@ -672,7 +679,7 @@ class _WizardState extends ConsumerState<_Wizard> {
       ),
       Text(
         'Profil : ${_d.profileEnabled ? 'relevé' : 'non relevé'}'
-        '${_d.profileEnabled && _d.profileImportLabel != null ? (_d.profileImportLabel!.contains('capture') ? ' (bio tirée d’une capture, lue par reconnaissance de texte)' : ' (bio tirée d’un PDF)') : ''}',
+        '${_d.profileEnabled && _d.profileImportLabel != null ? _bioOrigin(_d.profileImportLabel!) : ''}',
       ),
       Text('Statistiques du compte : ${_d.accountEnabled ? 'renseignées' : 'non renseignées'}'),
       Text(

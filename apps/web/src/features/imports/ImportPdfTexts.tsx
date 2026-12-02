@@ -3,8 +3,9 @@ import { useId, useState } from 'react';
 import { useServices } from '../../app/services';
 import type { PdfTextsChoice } from '../../audit/draft';
 import { Alert, Badge, Button, SelectField, TextArea, TextField } from '../../components/ui';
-import { meanConfidence, OCR_ERROR_MESSAGES, OCR_LIMITS, OCR_LOW_CONFIDENCE, OcrError } from '../../imports/ocr';
-import { PDF_ERROR_MESSAGES, PDF_LIMITS, PdfError, readPdfText } from '../../imports/pdf';
+import { meanConfidence, OCR_ERROR_MESSAGES, OCR_LIMITS, OCR_LOW_CONFIDENCE, OcrError, type OcrBlock } from '../../imports/ocr';
+import { pageImageFile } from '../../imports/page-image';
+import { PDF_ERROR_MESSAGES, PDF_LIMITS, PDF_SCAN_LIMITS, PdfError, readPdfPageImages, readPdfText } from '../../imports/pdf';
 import { sha256Hex } from '../../imports/posts';
 
 type Use = 'ignore' | 'bio' | 'caption';
@@ -12,13 +13,25 @@ type Block = { readonly text: string; readonly page: number; readonly confidence
 type Loaded = {
   readonly name: string;
   readonly sha256: string;
-  readonly origin: 'pdf' | 'ocr';
+  readonly origin: 'pdf' | 'ocr' | 'pdf_ocr';
   readonly blocks: readonly Block[];
   readonly pages: number;
   readonly incomplete: boolean;
   readonly truncated: boolean;
   readonly confidence: number | null;
+  /** PDF scanné : pages sans image lisible, pages au-delà de la limite (ADR-0047). */
+  readonly missing?: readonly number[];
+  readonly skipped?: number;
 };
+
+/** Messages propres aux PDF scannés (les autres reprennent ceux des captures). */
+const SCAN_OCR_MESSAGES: Readonly<Record<OcrError['kind'], string>> = {
+  ...OCR_ERROR_MESSAGES,
+  unreadable: 'Les pages de ce PDF scanné n’ont pas pu être lues : utilisez des captures ou saisissez le texte.',
+  no_text: 'Aucun texte n’a été reconnu dans les pages de ce PDF scanné.',
+};
+
+const pageList = (pages: readonly number[]) => (pages.length > 1 ? `Pages ${pages.slice(0, -1).join(', ')} et ${pages.at(-1)}` : `Page ${pages[0]}`);
 
 /** Captures lues par reconnaissance de texte (OCR, ADR-0044). */
 const IMAGE_TYPES = ['image/png', 'image/jpeg', 'image/webp'];
@@ -35,7 +48,8 @@ const USE_OPTIONS: readonly { value: Use; label: string }[] = [
 ];
 
 /**
- * Textes d'un PDF textuel (ADR-0036) ou d'une capture d'écran lue par reconnaissance de texte (ADR-0044) : lus sur
+ * Textes d'un PDF textuel (ADR-0036), d'une capture d'écran lue par reconnaissance de texte (ADR-0044) ou d'un PDF
+ * scanné dont les pages sont lues de même (ADR-0047) : lus sur
  * l'appareil, choisis paragraphe par paragraphe (bio ou légendes), vérifiés et corrigés avant d'alimenter la saisie,
  * qui reste modifiable ensuite.
  */
@@ -52,7 +66,8 @@ export function ImportPdfTexts({
   const { ocr } = useServices();
   const [loaded, setLoaded] = useState<Loaded | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [busy, setBusy] = useState<'pdf' | 'ocr' | null>(null);
+  const [busy, setBusy] = useState<'pdf' | 'ocr' | 'scan' | null>(null);
+  const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
   const [uses, setUses] = useState<Readonly<Record<number, Use>>>({});
   const [edits, setEdits] = useState<Readonly<Record<number, string>>>({});
   const [dates, setDates] = useState<Readonly<Record<number, string>>>({});
@@ -95,26 +110,77 @@ export function ImportPdfTexts({
       return;
     }
     setBusy('pdf');
+    let scanned: { bytes: Uint8Array; reason: 'no_text' | 'unreadable' } | null = null;
     try {
       if (file.size > PDF_LIMITS.maxBytes) throw new PdfError('too_large');
       const bytes = new Uint8Array(await file.arrayBuffer());
       // Rend la main au navigateur avant la lecture, synchrone (indicateur d'attente affiché).
       await new Promise((r) => setTimeout(r, 0));
-      const text = readPdfText(bytes);
-      setLoaded({
-        name: file.name,
-        sha256: await sha256Hex(bytes),
-        origin: 'pdf',
-        blocks: text.blocks,
-        pages: text.pages,
-        incomplete: text.incomplete,
-        truncated: text.truncated,
-        confidence: null,
-      });
+      try {
+        const text = readPdfText(bytes);
+        setLoaded({
+          name: file.name,
+          sha256: await sha256Hex(bytes),
+          origin: 'pdf',
+          blocks: text.blocks,
+          pages: text.pages,
+          incomplete: text.incomplete,
+          truncated: text.truncated,
+          confidence: null,
+        });
+      } catch (e) {
+        // Aucun texte lisible : document scanné (parfois avec une couche de texte sans correspondance de caractères),
+        // ses pages sont lues comme des images (ADR-0047).
+        if (e instanceof PdfError && (e.kind === 'no_text' || e.kind === 'unreadable')) scanned = { bytes, reason: e.kind };
+        else throw e;
+      }
     } catch (e) {
       setError(e instanceof PdfError ? PDF_ERROR_MESSAGES[e.kind] : PDF_ERROR_MESSAGES.malformed);
     } finally {
       setBusy(null);
+    }
+    if (scanned) await readScanned(file.name, scanned.bytes, scanned.reason);
+  };
+
+  const readScanned = async (name: string, bytes: Uint8Array, reason: 'no_text' | 'unreadable') => {
+    setBusy('scan');
+    try {
+      const scan = readPdfPageImages(bytes);
+      const blocks: OcrBlock[] = [];
+      const missing = [...scan.missing];
+      for (const [i, image] of scan.images.entries()) {
+        setProgress({ current: i + 1, total: scan.images.length });
+        const page = pageImageFile(image);
+        try {
+          blocks.push(...(await ocr.recognize(new Blob([page.bytes as BlobPart], { type: page.type }), image.page)));
+        } catch (e) {
+          // Une page illisible n'empêche pas de lire les autres ; un module indisponible arrête tout.
+          if (e instanceof OcrError && e.kind === 'unreadable') missing.push(image.page);
+          else throw e;
+        }
+        if (blocks.length >= OCR_LIMITS.maxBlocks) break;
+      }
+      if (blocks.length === 0) throw new OcrError(missing.length === scan.pages - scan.skipped ? 'unreadable' : 'no_text');
+      const kept = blocks.slice(0, OCR_LIMITS.maxBlocks);
+      setLoaded({
+        name,
+        sha256: await sha256Hex(bytes),
+        origin: 'pdf_ocr',
+        blocks: kept,
+        pages: scan.pages,
+        incomplete: false,
+        truncated: blocks.length >= OCR_LIMITS.maxBlocks,
+        confidence: meanConfidence(kept),
+        missing: missing.sort((a, b) => a - b),
+        skipped: scan.skipped,
+      });
+    } catch (e) {
+      // Sans image lisible, un texte non décodable garde son propre message.
+      if (e instanceof PdfError) setError(PDF_ERROR_MESSAGES[e.kind === 'no_image' && reason === 'unreadable' ? 'unreadable' : e.kind]);
+      else setError(SCAN_OCR_MESSAGES[e instanceof OcrError ? e.kind : 'unreadable']);
+    } finally {
+      setBusy(null);
+      setProgress(null);
     }
   };
 
@@ -155,9 +221,10 @@ export function ImportPdfTexts({
         <FileText aria-hidden className="size-5" /> Importer des textes : PDF ou capture d’écran
       </h3>
       <p className="text-secondary text-fg-muted">
-        PDF textuel (document, plaquette, liste de légendes) ou capture d’écran (PNG, JPEG, WebP), 10 Mo au maximum. Le fichier est lu sur cet
-        appareil et n’est pas envoyé ; le texte d’une capture est reconnu automatiquement et peut comporter des erreurs. Choisissez les paragraphes à
-        utiliser comme bio ou comme légendes, puis vérifiez-les et corrigez-les si besoin. Les chiffres (abonnés, interactions) restent à saisir.
+        PDF (document, plaquette, liste de légendes, y compris scanné) ou capture d’écran (PNG, JPEG, WebP), 10 Mo au maximum. Le fichier est lu sur
+        cet appareil et n’est pas envoyé ; le texte d’une capture ou d’un PDF scanné ({PDF_SCAN_LIMITS.maxPages} premières pages) est reconnu
+        automatiquement et peut comporter des erreurs. Choisissez les paragraphes à utiliser comme bio ou comme légendes, puis vérifiez-les et
+        corrigez-les si besoin. Les chiffres (abonnés, interactions) restent à saisir.
       </p>
       <div className="flex flex-col gap-1">
         <label htmlFor={inputId} className="font-medium text-fg">
@@ -186,6 +253,12 @@ export function ImportPdfTexts({
           Lecture du texte de l’image sur cet appareil… Au premier usage, le module de lecture (environ 2 Mo) est d’abord téléchargé.
         </p>
       ) : null}
+      {busy === 'scan' ? (
+        <p role="status" className="text-fg-muted">
+          PDF scanné : lecture du texte {progress ? `de la page ${progress.current} sur ${progress.total} ` : ''}sur cet appareil… Au premier usage,
+          le module de lecture (environ 2 Mo) est d’abord téléchargé.
+        </p>
+      ) : null}
       {error ? (
         <Alert tone="danger" title="Lecture impossible">
           {error}
@@ -202,12 +275,28 @@ export function ImportPdfTexts({
             {loaded.name} ·{' '}
             {loaded.origin === 'ocr'
               ? `capture lue par reconnaissance de texte${loaded.confidence === null ? '' : `, confiance moyenne ${percent(loaded.confidence)}`}`
-              : `${loaded.pages} page${loaded.pages > 1 ? 's' : ''}`}{' '}
+              : loaded.origin === 'pdf_ocr'
+                ? `PDF scanné de ${loaded.pages} page${loaded.pages > 1 ? 's' : ''}, lu par reconnaissance de texte${
+                    loaded.confidence === null ? '' : `, confiance moyenne ${percent(loaded.confidence)}`
+                  }`
+                : `${loaded.pages} page${loaded.pages > 1 ? 's' : ''}`}{' '}
             · {blocks.length} paragraphe{blocks.length > 1 ? 's' : ''}
           </p>
-          {loaded.origin === 'ocr' ? (
+          {loaded.origin !== 'pdf' ? (
             <Alert tone="warning" title="Texte reconnu automatiquement">
-              Comparez chaque paragraphe retenu avec la capture : lettres, accents et ponctuation peuvent être mal lus.
+              Comparez chaque paragraphe retenu avec {loaded.origin === 'ocr' ? 'la capture' : 'le document'} : lettres, accents et ponctuation
+              peuvent être mal lus.
+            </Alert>
+          ) : null}
+          {loaded.missing && loaded.missing.length > 0 ? (
+            <Alert tone="warning" title="Pages non lues">
+              {pageList(loaded.missing)} : pas d’image lisible (compression non prise en charge ou image illisible). Saisissez leur texte si besoin.
+            </Alert>
+          ) : null}
+          {loaded.skipped ? (
+            <Alert tone="warning" title="Pages limitées">
+              Seules les {PDF_SCAN_LIMITS.maxPages} premières pages sont lues ({loaded.skipped} page{loaded.skipped > 1 ? 's' : ''} non lue
+              {loaded.skipped > 1 ? 's' : ''}) : importez la suite dans un autre fichier si besoin.
             </Alert>
           ) : null}
           {loaded.incomplete ? (
@@ -217,7 +306,7 @@ export function ImportPdfTexts({
           ) : null}
           {loaded.truncated ? (
             <Alert tone="warning" title="Texte limité">
-              {loaded.origin === 'ocr'
+              {loaded.origin !== 'pdf'
                 ? `Seuls les ${OCR_LIMITS.maxBlocks} premiers paragraphes sont proposés.`
                 : `Seuls les ${PDF_LIMITS.maxChars.toLocaleString('fr-FR')} premiers caractères sont proposés.`}
             </Alert>
@@ -230,7 +319,9 @@ export function ImportPdfTexts({
                   <span className="flex flex-wrap items-center gap-2 text-secondary text-fg-muted">
                     {block.confidence === undefined
                       ? `Paragraphe ${i + 1} · page ${block.page}`
-                      : `Paragraphe ${i + 1} · confiance de lecture ${percent(block.confidence)}`}
+                      : loaded.origin === 'pdf_ocr'
+                        ? `Paragraphe ${i + 1} · page ${block.page} · confiance de lecture ${percent(block.confidence)}`
+                        : `Paragraphe ${i + 1} · confiance de lecture ${percent(block.confidence)}`}
                     {block.confidence !== undefined && block.confidence < OCR_LOW_CONFIDENCE ? (
                       <Badge tone="warning">À vérifier attentivement</Badge>
                     ) : null}

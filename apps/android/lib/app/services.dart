@@ -19,6 +19,7 @@ import '../data/profiles.dart';
 import '../data/workspace_detail.dart';
 import '../data/workspaces.dart';
 import '../imports/file_source.dart';
+import '../imports/page_image.dart';
 import '../imports/pdf.dart';
 import '../offline/connectivity.dart';
 import '../offline/outbox.dart';
@@ -53,11 +54,13 @@ class AppServices {
     Future<Logo> Function(Uint8List bytes)? prepareLogoBytes,
     Future<RgbaImage> Function(Uint8List bytes)? decodeImage,
     Future<PdfText> Function(Uint8List bytes)? readPdf,
+    Future<PdfScanFiles> Function(Uint8List bytes)? scanPdf,
     OcrEngine? ocr,
   }) : prepareLogoBytes = prepareLogoBytes ?? _prepareInBackground,
        ocr = ocr ?? TesseractOcr(),
        decodeImage = decodeImage ?? _decodeInBackground,
        readPdf = readPdf ?? _readPdfInBackground,
+       scanPdf = scanPdf ?? _scanPdfInBackground,
        feedbackDevice = feedbackDevice ?? SystemFeedbackDevice(),
        outbox = outbox ?? FileOutboxStore(),
        network = network ?? SystemNetworkStatus(),
@@ -88,6 +91,9 @@ class AppServices {
 
   /// Texte d'un PDF textuel (ADR-0036), lu hors du fil d'interface ; remplaçable en test.
   final Future<PdfText> Function(Uint8List bytes) readPdf;
+
+  /// Pages d'un PDF scanné, extraites et encodées hors du fil d'interface (ADR-0047) ; remplaçable en test.
+  final Future<PdfScanFiles> Function(Uint8List bytes) scanPdf;
 
   /// Lecture du texte des captures sur l'appareil (Tesseract, ADR-0044) ; remplaçable en test.
   final OcrEngine ocr;
@@ -139,6 +145,7 @@ class AppServices {
 Future<Logo> _prepareInBackground(Uint8List bytes) => Isolate.run(() => prepareLogo(bytes));
 Future<RgbaImage> _decodeInBackground(Uint8List bytes) => Isolate.run(() => decodeImageBytes(bytes));
 Future<PdfText> _readPdfInBackground(Uint8List bytes) => Isolate.run(() => readPdfText(bytes));
+Future<PdfScanFiles> _scanPdfInBackground(Uint8List bytes) => Isolate.run(() => readPdfPageFiles(bytes));
 
 /// Fourni par `ProviderScope(overrides: …)` au démarrage ou dans les tests.
 final servicesProvider = Provider<AppServices>((ref) => throw StateError('Services non fournis'));

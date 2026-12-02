@@ -215,8 +215,8 @@ export type PdfTextsChoice = {
   /** Fichier d'origine pour la provenance : nom et empreinte SHA-256. */
   readonly fileName: string;
   readonly sha256: string;
-  /** PDF textuel (défaut) ou capture lue par reconnaissance de texte (OCR, ADR-0044). */
-  readonly origin?: 'pdf' | 'ocr';
+  /** PDF textuel (défaut), capture lue par reconnaissance de texte (OCR, ADR-0044) ou PDF scanné lu de même (ADR-0047). */
+  readonly origin?: 'pdf' | 'ocr' | 'pdf_ocr';
   /** Confiance moyenne de la lecture OCR (0–100). */
   readonly confidence?: number | null;
 };
@@ -228,12 +228,15 @@ export type PdfTextsChoice = {
  */
 export function applyPdfTexts(d: AuditDraft, choice: PdfTextsChoice, newKey: (index: number) => string): AuditDraft {
   const digest = `empreinte SHA-256 ${choice.sha256.slice(0, 12)}`;
+  const ocr = `lu${choice.origin === 'ocr' ? 'e' : ''} sur l’appareil par reconnaissance de texte (OCR${
+    choice.confidence == null ? '' : `, confiance moyenne ${Math.round(choice.confidence)} %`
+  }), ${digest}`;
   const file =
     choice.origin === 'ocr'
-      ? `de la capture « ${choice.fileName} » lue sur l’appareil par reconnaissance de texte (OCR${
-          choice.confidence == null ? '' : `, confiance moyenne ${Math.round(choice.confidence)} %`
-        }), ${digest}`
-      : `du PDF « ${choice.fileName} », ${digest}`;
+      ? `de la capture « ${choice.fileName} » ${ocr}`
+      : choice.origin === 'pdf_ocr'
+        ? `du PDF scanné « ${choice.fileName} » ${ocr}`
+        : `du PDF « ${choice.fileName} », ${digest}`;
   let next = d;
   if (choice.bio !== null && choice.bio.trim() !== '') {
     next = {

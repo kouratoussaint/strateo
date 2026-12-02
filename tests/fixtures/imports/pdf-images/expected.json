@@ -1,0 +1,251 @@
+{
+  "bilevel.pdf": {
+    "pages": 1,
+    "images": [
+      [
+        1,
+        "gray",
+        33,
+        45,
+        0,
+        "149a5c8d7ff2cf1ef4fd70c8e1fc018af3630f6f32d3b238e3e102625ba80ec1"
+      ]
+    ],
+    "missing": [],
+    "skipped": 0
+  },
+  "bomb.pdf": {
+    "error": "too_large"
+  },
+  "colors.pdf": {
+    "pages": 4,
+    "images": [
+      [
+        1,
+        "gray",
+        34,
+        32,
+        0,
+        "3c2d97c1806d3185ab721ea126ea7a1f8f030cea56ae95cd03d8ebb4f0ee4013"
+      ],
+      [
+        2,
+        "gray",
+        33,
+        32,
+        0,
+        "8dcc3e7483c55009ec556e2379e6c37f6b91a7a72c24f688c9c5bf0869f6f6d7"
+      ],
+      [
+        3,
+        "gray",
+        32,
+        35,
+        0,
+        "75b1b7e26d3b02b98328471f06227aeef261be7bdfdd236ad9b8d02876a3d2dc"
+      ],
+      [
+        4,
+        "gray",
+        37,
+        32,
+        0,
+        "f9f5590b846d61cce3c6bc5221ce6ced6eb2dfd8fbd2b9446432505bc00d4c24"
+      ]
+    ],
+    "missing": [],
+    "skipped": 0
+  },
+  "encrypted.pdf": {
+    "error": "encrypted"
+  },
+  "gray-predictor.pdf": {
+    "pages": 1,
+    "images": [
+      [
+        1,
+        "gray",
+        40,
+        36,
+        0,
+        "d936661c2ae80eb6b23689f5bd43b57fd5afa9a7fd4672c5f3e2b8930bb5cbe0"
+      ]
+    ],
+    "missing": [],
+    "skipped": 0
+  },
+  "jpeg-rotation.pdf": {
+    "pages": 3,
+    "images": [
+      [
+        1,
+        "jpeg",
+        600,
+        800,
+        90,
+        "8a2f89ea04bf088f8d860141126373d251b6031d424d14b14aa34960281eb184"
+      ],
+      [
+        2,
+        "jpeg",
+        800,
+        600,
+        0,
+        "8a2f89ea04bf088f8d860141126373d251b6031d424d14b14aa34960281eb184"
+      ],
+      [
+        3,
+        "jpeg",
+        800,
+        600,
+        90,
+        "8a2f89ea04bf088f8d860141126373d251b6031d424d14b14aa34960281eb184"
+      ]
+    ],
+    "missing": [],
+    "skipped": 0
+  },
+  "jpeg.pdf": {
+    "pages": 1,
+    "images": [
+      [
+        1,
+        "jpeg",
+        600,
+        800,
+        0,
+        "8a2f89ea04bf088f8d860141126373d251b6031d424d14b14aa34960281eb184"
+      ]
+    ],
+    "missing": [],
+    "skipped": 0
+  },
+  "largest.pdf": {
+    "pages": 1,
+    "images": [
+      [
+        1,
+        "gray",
+        64,
+        64,
+        0,
+        "6cf69da1d3c79a145bec5df73e2c7cb342db519887b1c307f72c72acb1f62ab5"
+      ]
+    ],
+    "missing": [],
+    "skipped": 0
+  },
+  "many.pdf": {
+    "pages": 12,
+    "images": [
+      [
+        1,
+        "gray",
+        32,
+        32,
+        0,
+        "ef99e5bb1826cd02e082cc959c482c76ce4d909885786aaa19e6a0126b94fe7e"
+      ],
+      [
+        2,
+        "gray",
+        32,
+        32,
+        0,
+        "b1b51f4d7bde643612c375a9db572fe09d9fd5622479ad44049b3eb08b832249"
+      ],
+      [
+        3,
+        "gray",
+        32,
+        32,
+        0,
+        "5212f582e02ff0eab99170d230150970c073c690eba19ca64aa15f64670a74db"
+      ],
+      [
+        4,
+        "gray",
+        32,
+        32,
+        0,
+        "731ef8d3712e6ead13b293f04c67835f08cb501ec255a8dceed373f482207fac"
+      ],
+      [
+        5,
+        "gray",
+        32,
+        32,
+        0,
+        "21adbe251463214b38efc6859d06a8e21fc2a7f5e8f24bbbd9876cacba6d6f4c"
+      ],
+      [
+        6,
+        "gray",
+        32,
+        32,
+        0,
+        "2beca9d58b5378b299a63a0a883b9bd50fbb2c0d152f45c253904a6c8156e1b5"
+      ],
+      [
+        7,
+        "gray",
+        32,
+        32,
+        0,
+        "69a664ac02430537b9ea4811bd72f05621028703a84239fd399222ad85c0a944"
+      ],
+      [
+        8,
+        "gray",
+        32,
+        32,
+        0,
+        "ef99461b6167fb6a68e4ec02b48a29887ce0cfa48a10a3dbe6e62ba39f0bbfa8"
+      ],
+      [
+        9,
+        "gray",
+        32,
+        32,
+        0,
+        "f90f097211381b98a214b143e1aca8b791b222af5b8b34fed1aed65c5bc8a6a9"
+      ],
+      [
+        10,
+        "gray",
+        32,
+        32,
+        0,
+        "dce96d2ef661634945b3f78bde0b4fa10169fa03c1f829fdea9faacce0ac0743"
+      ]
+    ],
+    "missing": [],
+    "skipped": 2
+  },
+  "mixed.pdf": {
+    "pages": 5,
+    "images": [
+      [
+        1,
+        "jpeg",
+        600,
+        800,
+        0,
+        "8a2f89ea04bf088f8d860141126373d251b6031d424d14b14aa34960281eb184"
+      ]
+    ],
+    "missing": [
+      2,
+      3,
+      4,
+      5
+    ],
+    "skipped": 0
+  },
+  "not-pdf.pdf": {
+    "error": "not_pdf"
+  },
+  "unsupported.pdf": {
+    "error": "no_image"
+  }
+}

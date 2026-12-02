@@ -19,12 +19,18 @@ class MainActivity : FlutterActivity() {
             }
             val image = call.argument<ByteArray>("image")
             val dataPath = call.argument<String>("dataPath")
+            // Rotation horaire (JPEG d'une page de PDF scanné, ADR-0047) ; toute autre valeur est refusée.
+            val rotation = call.argument<Int>("rotation") ?: 0
+            if (rotation !in Ocr.ROTATIONS) {
+                result.error("unreadable", null, null)
+                return@setMethodCallHandler
+            }
             if (image == null || dataPath == null) {
                 result.error("unreadable", null, null)
                 return@setMethodCallHandler
             }
             ocrExecutor.execute {
-                val outcome = runCatching { Ocr.recognize(image, dataPath) }
+                val outcome = runCatching { Ocr.recognize(image, dataPath, rotation) }
                 runOnUiThread {
                     outcome.fold(
                         onSuccess = { result.success(it) },

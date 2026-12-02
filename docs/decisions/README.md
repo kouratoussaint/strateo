@@ -51,3 +51,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0044](ADR-0044-ocr-tesseract.md) | Lecture du texte des captures (OCR) : Tesseract sur l'appareil, servi par l'application, textes vérifiés avant usage | Acceptée (Web et Android) |
 | [0045](ADR-0045-emails-authentification.md) | E-mails d'authentification : SMTP Brevo réglé hors dépôt, modèles français versionnés et vérifiés | Acceptée |
 | [0046](ADR-0046-publication-pre-versions-android.md) | Pré-versions Android publiées par lancement manuel du workflow (depuis main, pré-version conforme à pubspec, jamais remplacée) | Acceptée |
+| [0047](ADR-0047-pdf-scannes.md) | PDF scannés : images des pages extraites sur l'appareil (parité Web/Android), remises à l'endroit, lues par Tesseract | Acceptée (Web et Android) |

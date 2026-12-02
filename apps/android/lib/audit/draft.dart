@@ -244,7 +244,8 @@ class PdfTextsChoice {
   final String fileName;
   final String sha256;
 
-  /// « pdf » (PDF textuel) ou « ocr » (capture lue par reconnaissance de texte, ADR-0044).
+  /// « pdf » (PDF textuel), « ocr » (capture lue par reconnaissance de texte, ADR-0044) ou « pdf_ocr » (PDF scanné
+  /// lu de même, ADR-0047).
   final String origin;
 
   /// Confiance moyenne de la lecture OCR (0–100).
@@ -256,10 +257,14 @@ class PdfTextsChoice {
 /// garantie) ; provenance : nom et empreinte du fichier (parité avec applyPdfTexts en TypeScript).
 void applyPdfTexts(AuditDraft d, PdfTextsChoice choice, String Function(int index) newKey) {
   final digest = 'empreinte SHA-256 ${choice.sha256.substring(0, 12)}';
-  final file = choice.origin == 'ocr'
-      ? 'de la capture « ${choice.fileName} » lue sur l’appareil par reconnaissance de texte '
-            '(OCR${choice.confidence == null ? '' : ', confiance moyenne ${choice.confidence!.round()} %'}), $digest'
-      : 'du PDF « ${choice.fileName} », $digest';
+  final ocr =
+      'lu${choice.origin == 'ocr' ? 'e' : ''} sur l’appareil par reconnaissance de texte '
+      '(OCR${choice.confidence == null ? '' : ', confiance moyenne ${choice.confidence!.round()} %'}), $digest';
+  final file = switch (choice.origin) {
+    'ocr' => 'de la capture « ${choice.fileName} » $ocr',
+    'pdf_ocr' => 'du PDF scanné « ${choice.fileName} » $ocr',
+    _ => 'du PDF « ${choice.fileName} », $digest',
+  };
   final bio = choice.bio?.trim() ?? '';
   if (bio.isNotEmpty) {
     d

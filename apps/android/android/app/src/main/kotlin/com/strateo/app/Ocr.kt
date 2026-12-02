@@ -1,6 +1,8 @@
 package com.strateo.app
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.graphics.Matrix
 import com.googlecode.tesseract.android.TessBaseAPI
 
 /** Erreur de lecture renvoyée à Dart par son code (« unreadable », « unavailable », « too_large »). */
@@ -15,12 +17,34 @@ object Ocr {
     /** Au-delà, l'image est refusée (mémoire) : 40 millions de pixels. */
     private const val MAX_PIXELS = 40_000_000L
 
-    fun recognize(bytes: ByteArray, dataPath: String): List<Map<String, Any>> {
+    /** Rotations horaires acceptées (degrés). */
+    val ROTATIONS = setOf(0, 90, 180, 270)
+
+    /**
+     * Image remise à l'endroit : rotation horaire exacte (multiple de 90°), nouvelle image aux dimensions échangées
+     * pour 90 et 270 (rien n'est rogné). L'image d'origine est libérée.
+     */
+    private fun rotated(bitmap: Bitmap, rotation: Int): Bitmap {
+        if (rotation == 0) return bitmap
+        val matrix = Matrix().apply { postRotate(rotation.toFloat()) }
+        val out = Bitmap.createBitmap(bitmap, 0, 0, bitmap.width, bitmap.height, matrix, false)
+        if (out !== bitmap) bitmap.recycle()
+        return out
+    }
+
+    fun recognize(bytes: ByteArray, dataPath: String, rotation: Int = 0): List<Map<String, Any>> {
+        if (rotation !in ROTATIONS) throw OcrException("unreadable")
         val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
         BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)
         if (bounds.outWidth <= 0 || bounds.outHeight <= 0) throw OcrException("unreadable")
         if (bounds.outWidth.toLong() * bounds.outHeight > MAX_PIXELS) throw OcrException("too_large")
-        val bitmap = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw OcrException("unreadable")
+        val decoded = BitmapFactory.decodeByteArray(bytes, 0, bytes.size) ?: throw OcrException("unreadable")
+        val bitmap = try {
+            rotated(decoded, rotation)
+        } catch (e: OutOfMemoryError) {
+            decoded.recycle()
+            throw OcrException("too_large")
+        }
         val api = TessBaseAPI()
         try {
             if (!api.init(dataPath, "fra", TessBaseAPI.OEM_LSTM_ONLY)) throw OcrException("unavailable")

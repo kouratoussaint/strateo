@@ -56,8 +56,9 @@ class OcrLine {
 }
 
 abstract interface class OcrEngine {
-  /// Paragraphes lus dans l'image, dans l'ordre de lecture ; l'image ne quitte pas l'appareil.
-  Future<List<OcrBlock>> recognize(Uint8List image, int page);
+  /// Paragraphes lus dans l'image, dans l'ordre de lecture ; l'image ne quitte pas l'appareil. [rotation] : rotation
+  /// horaire (0, 90, 180, 270) à appliquer d'abord, pour le JPEG d'une page de PDF scanné (ADR-0047).
+  Future<List<OcrBlock>> recognize(Uint8List image, int page, {int rotation = 0});
 }
 
 /// En dessous : paragraphe signalé « à vérifier attentivement ».

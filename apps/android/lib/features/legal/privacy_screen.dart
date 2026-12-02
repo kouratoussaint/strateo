@@ -34,7 +34,7 @@ class PrivacyScreen extends StatelessWidget {
     (
       'Images et documents importés',
       'Les visuels, PDF et captures d’écran que vous importez dans un audit sont lus sur votre appareil. Le texte d’une '
-          'capture est reconnu localement (Tesseract) ; ni l’image ni son texte ne sont envoyés : seuls les textes que vous '
+          'capture ou des pages d’un PDF scanné est reconnu localement (Tesseract) ; ni l’image ni son texte ne sont envoyés : seuls les textes que vous '
           'retenez et vérifiez, les mesures et l’empreinte du fichier sont enregistrés avec l’audit.',
     ),
     (

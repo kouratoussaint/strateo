@@ -19,6 +19,7 @@ import 'package:strateo_app/data/profiles.dart';
 import 'package:strateo_app/data/social.dart';
 import 'package:strateo_app/imports/file_source.dart';
 import 'package:strateo_app/imports/ocr.dart';
+import 'package:strateo_app/imports/pdf.dart' show PdfErrorKind;
 import 'package:strateo_audit_engine/strateo_audit_engine.dart';
 import 'package:strateo_recommendation_engine/strateo_recommendation_engine.dart' as rec;
 import 'package:strateo_score_engine/strateo_score_engine.dart' as sc;
@@ -857,6 +858,106 @@ void main() {
           hasLength(1),
         );
         expect(provenances.where((p) => p.contains('légendes tirées de la capture « profil.png »')), hasLength(1));
+      },
+    );
+
+    testWidgets(
+      'PDF scanné : pages lues par reconnaissance de texte, rotation transmise, pages non lues et limite (ADR-0047)',
+      (tester) async {
+        final f = await start(tester);
+        await tapText(tester, 'Maison Lysa');
+        await tapText(tester, 'Nouvel audit');
+        await tester.pumpAndSettle();
+        await choose(tester, 'Type d’audit', 'Textes et légendes');
+        await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
+        await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
+        await tapText(tester, 'Continuer');
+        PickedFile scan(String fixture, String name) =>
+            PickedFile(name, File('../../tests/fixtures/imports/pdf-images/$fixture').readAsBytesSync());
+
+        // Images non prises en charge (CCITT, JPEG 2000) : message qui oriente vers les captures.
+        f.fileSource.next = scan('unsupported.pdf', 'fax.pdf');
+        await tapText(tester, 'Choisir un PDF ou une capture');
+        expect(find.text(PdfErrorKind.noImage.message), findsOneWidget);
+        expect(f.ocr.calls, isEmpty);
+
+        // Douze pages : les dix premières sont lues (PNG en niveaux de gris), la limite est signalée.
+        f.ocr.next = (int page) => [
+          OcrBlock(text: 'Texte de la page $page', page: page, confidence: 90, x0: 0, y0: 0, x1: 1, y1: 1),
+        ];
+        f.fileSource.next = scan('many.pdf', 'catalogue.pdf');
+        await tapText(tester, 'Choisir un PDF ou une capture');
+        expect(
+          find.text(
+            'catalogue.pdf · PDF scanné de 12 pages, lu par reconnaissance de texte, confiance moyenne 90 % · '
+            '10 paragraphes',
+          ),
+          findsOneWidget,
+        );
+        expect(find.textContaining('Seules les 10 premières pages sont lues (2 pages non lues)'), findsOneWidget);
+        expect([for (final c in f.ocr.calls) c.page], [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+        expect(f.ocr.kinds.toSet(), {'png'});
+
+        // JPEG transmis avec leur rotation ; page 2 illisible : les autres restent proposées, la page est signalée.
+        f.ocr.calls.clear();
+        f.ocr.rotations.clear();
+        f.ocr.kinds.clear();
+        f.ocr.next = (int page) => page == 2
+            ? const OcrError(OcrErrorKind.unreadable)
+            : [
+                OcrBlock(text: 'Pagnes tissés à Ouagadougou.', page: page, confidence: 92, x0: 0, y0: 0, x1: 1, y1: 1),
+                OcrBlock(text: 'Nouvelle colection #wax', page: page, confidence: 61, x0: 0, y0: 2, x1: 1, y1: 3),
+              ];
+        f.fileSource.next = scan('jpeg-rotation.pdf', 'plaquette-scannee.pdf');
+        await tapText(tester, 'Choisir un PDF ou une capture');
+        expect(
+          find.textContaining(
+            RegExp(
+              r'^plaquette-scannee\.pdf · PDF scanné de 3 pages, lu par reconnaissance de texte, '
+              r'confiance moyenne \d+ % · 4 paragraphes$',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect([for (final c in f.ocr.calls) c.page], [1, 2, 3]);
+        expect(f.ocr.rotations, [90, 0, 90]);
+        expect(f.ocr.kinds.toSet(), {'jpeg'});
+        expect(find.textContaining(RegExp(r'^Page 2 : pas d’image lisible')), findsOneWidget);
+        expect(find.textContaining('Comparez chaque paragraphe retenu avec le document'), findsOneWidget);
+        await reveal(tester, find.text('Paragraphe 1 · page 1 · confiance de lecture 92 %'));
+        expect(find.text('À vérifier attentivement'), findsWidgets);
+        await chooseAny(tester, 'Utilisation du paragraphe 1', 'Bio du profil');
+        await chooseAny(tester, 'Utilisation du paragraphe 2', 'Légende d’une publication');
+        await enter(tester, 'Texte du paragraphe 2', 'Nouvelle collection #wax');
+        await enter(tester, 'Date de publication (paragraphe 2, AAAA-MM-JJ)', '2026-11-09');
+        await tapText(tester, 'J’ai vérifié les textes retenus');
+        await tapText(tester, 'Utiliser les textes retenus');
+        expect(tester.widget<TextField>(field('Bio ou description')).controller!.text, 'Pagnes tissés à Ouagadougou.');
+
+        await tapText(tester, 'Vérifier');
+        expect(
+          find.text('Profil : relevé (bio tirée d’un PDF scanné, lu par reconnaissance de texte)'),
+          findsOneWidget,
+        );
+        await tapText(tester, 'Ces données proviennent de sources que j’ai le droit d’utiliser');
+        await tapText(tester, 'Analyser');
+        await tapText(tester, 'Enregistrer l’audit');
+        final provenances = [
+          for (final s in f.audits.saveCalls.single['sources']! as List) '${(s as Map)['provenance']}',
+        ];
+        expect(
+          provenances.where(
+            (p) => RegExp(
+              r'bio tirée du PDF scanné « plaquette-scannee\.pdf » lu sur l’appareil par reconnaissance de texte '
+              r'\(OCR, confiance moyenne \d+ %\), empreinte SHA-256 [0-9a-f]{12}\)$',
+            ).hasMatch(p),
+          ),
+          hasLength(1),
+        );
+        expect(
+          provenances.where((p) => p.contains('légendes tirées du PDF scanné « plaquette-scannee.pdf »')),
+          hasLength(1),
+        );
       },
     );
 

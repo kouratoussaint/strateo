@@ -19,4 +19,4 @@
 - Taille : aucune sur le chargement initial du Web ; environ 12 Mo de fichiers OCR hébergés (trois variantes du moteur selon le processeur, une seule téléchargée).
 - Tests : conversion des résultats de Tesseract (paragraphes, confiance, texte normalisé), parcours d'import avec un moteur simulé, et lecture réelle d'une image de référence par Tesseract en Node (mêmes fichiers que ceux servis).
 - Android : environ 6 Mo de bibliothèques natives par architecture ; les bibliothèques x86 32 bits sont écartées et les bibliothèques natives sont compressées dans l'APK. La lecture réelle n'est vérifiée qu'à la compilation en CI (pas d'appareil Android ici) : essai sur téléphone prévu à la recette (phase 12–13).
-- À suivre : PDF scannés (images des pages) ; zones de texte proposées par l'OCR pour VISUAL_007 (ADR-0043).
+- PDF scannés : pages extraites et lues de même (ADR-0047). À suivre : zones de texte proposées par l'OCR pour VISUAL_007 (ADR-0043).
