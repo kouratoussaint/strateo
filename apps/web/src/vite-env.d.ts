@@ -7,6 +7,8 @@ interface ImportMetaEnv {
   readonly VITE_LABORATOIRE?: string;
   /** Empreinte de la couche de données, calculée au build (ADR-0031). */
   readonly VITE_DATA_SCHEMA?: string;
+  /** Version de l'application (package.json), injectée au build et en test. */
+  readonly VITE_APP_VERSION?: string;
 }
 
 interface ImportMeta {

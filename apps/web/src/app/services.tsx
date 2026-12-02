@@ -1,3 +1,4 @@
+import { createSupabaseSettingsRepository, type SettingsRepository } from '../data/versions';
 import { createSupabaseAdminRepository, type AdminRepository } from '../data/admin';
 import { createSupabaseNotificationRepository, type NotificationRepository } from '../data/notifications';
 import { createClient } from '@supabase/supabase-js';
@@ -37,6 +38,8 @@ export type AppServices = {
   readonly notifications: NotificationRepository;
   /** Administration de la plateforme, réservée aux personnes désignées (ADR-0038). */
   readonly admin: AdminRepository;
+  /** Réglages publics de la plateforme : versions publiées des applications (ADR-0038). */
+  readonly settings: SettingsRepository;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -72,6 +75,7 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     brand: createSupabaseBrandRepository(client),
     notifications: createSupabaseNotificationRepository(client),
     admin: createSupabaseAdminRepository(client),
+    settings: createSupabaseSettingsRepository(client),
     logoCodec: browserLogoCodec,
     imageDecoder: decodeImageInBrowser,
   };

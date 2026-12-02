@@ -17,6 +17,8 @@ const publicSupabase = JSON.parse(readFileSync(new URL('../../config/supabase.pu
  * Empreinte de la couche de données (src/data, hors tests) : la copie des données sur l'appareil (ADR-0031) écrite
  * par une version dont la forme des données diffère est ignorée. Inchangée d'une version à l'autre sinon.
  */
+const appVersion = (JSON.parse(readFileSync(new URL('./package.json', import.meta.url), 'utf8')) as { version: string }).version;
+
 function dataSchema(): string {
   const dir = new URL('./src/data/', import.meta.url);
   const hash = createHash('sha256');
@@ -52,8 +54,10 @@ export default defineConfig(({ mode }) => {
     // Même règle pour les tests exécutés dans l'environnement Node (rendu PDF) : source des moteurs, pas de dist.
     ssr: { resolve: { conditions: ['strateo-source', ...defaultServerConditions], externalConditions: ['strateo-source'] } },
     // Les tests n'utilisent jamais le projet distant : les services y sont remplacés par des doubles.
-    define:
-      mode === 'test'
+    define: {
+      // Version de l'application (package.json), comparée aux versions publiées par l'administration (ADR-0038).
+      'import.meta.env.VITE_APP_VERSION': JSON.stringify(appVersion),
+      ...(mode === 'test'
         ? {}
         : {
             'import.meta.env.VITE_SUPABASE_URL': JSON.stringify(env.VITE_SUPABASE_URL || publicSupabase.url),
@@ -61,7 +65,8 @@ export default defineConfig(({ mode }) => {
               env.VITE_SUPABASE_PUBLISHABLE_KEY || publicSupabase.publishableKey,
             ),
             'import.meta.env.VITE_DATA_SCHEMA': JSON.stringify(dataSchema()),
-          },
+          }),
+    },
     build: {
       target: 'es2022',
       sourcemap: true,

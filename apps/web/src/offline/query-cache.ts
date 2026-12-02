@@ -21,6 +21,8 @@ export const PERSISTED_QUERIES: ReadonlySet<string> = new Set([
   // Notifications déjà reçues et pastille, relues sans réseau (ADR-0037).
   'notifications',
   'notificationsUnread',
+  // Versions publiées des applications (invitation à recharger, ADR-0038).
+  'publishedVersions',
 ]);
 
 /** Durée de conservation : au-delà, la copie est ignorée et supprimée au chargement suivant. */

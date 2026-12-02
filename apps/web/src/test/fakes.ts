@@ -904,6 +904,8 @@ export function fakeServices(): {
   const imageDecoder = new FakeImageDecoder();
   const notifications = new FakeNotifications(auth);
   const admin = new FakeAdmin(auth);
+  // Versions publiées : celles enregistrées par l'administration en mémoire.
+  const settings = { publishedVersions: async () => admin.versions };
   return {
     services: {
       auth,
@@ -919,6 +921,7 @@ export function fakeServices(): {
       imageDecoder: () => imageDecoder.decode(),
       notifications,
       admin,
+      settings,
     },
     imageDecoder,
     notifications,

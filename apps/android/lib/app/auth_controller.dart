@@ -122,6 +122,17 @@ final myLogoProvider = FutureProvider<Logo?>((ref) async {
   return ref.watch(servicesProvider).brand.myLogo(userId);
 });
 
+/// Versions publiées des applications (invitation à mettre à jour, ADR-0038) ; vides en cas d'erreur.
+final publishedVersionsProvider = FutureProvider<Map<String, String>>((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return const {};
+  try {
+    return await ref.watch(servicesProvider).settings.publishedVersions();
+  } on Object {
+    return const {};
+  }
+});
+
 /// Nombre de notifications non lues (pastille de l'en-tête) ; rappels des tâches créés au passage (ADR-0037).
 final unreadNotificationsProvider = FutureProvider<int>((ref) async {
   final userId = ref.watch(authProvider.select((s) => s.user?.id));
