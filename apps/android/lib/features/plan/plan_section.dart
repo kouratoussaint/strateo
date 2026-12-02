@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/auth_controller.dart';
+import '../../app/feedback.dart';
 import '../../app/services.dart';
 import '../../audit/plan.dart';
 import '../../data/audits.dart';
@@ -79,6 +80,7 @@ class _CreatePlanState extends ConsumerState<_CreatePlan> {
               taskId: (id) => _taskIds[id] ?? uuidV4(),
             ),
           );
+      ref.read(feedbackProvider).success();
       ref
         ..invalidate(planForAuditProvider(a.summary.id))
         ..invalidate(auditProvider(a.summary.id));
@@ -156,6 +158,7 @@ class _TasksState extends ConsumerState<_Tasks> {
     });
     try {
       await ref.read(servicesProvider).plans.setTaskStatus(widget.plan.workspaceId, task.id, status);
+      if (status == 'done') ref.read(feedbackProvider).success();
       ref.invalidate(planForAuditProvider(widget.auditId));
       await ref.read(planForAuditProvider(widget.auditId).future);
     } on Object catch (e) {

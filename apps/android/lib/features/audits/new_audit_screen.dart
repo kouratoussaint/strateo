@@ -7,6 +7,7 @@ import 'package:strateo_audit_engine/strateo_audit_engine.dart';
 import 'package:strateo_score_engine/strateo_score_engine.dart' as sc;
 
 import '../../app/auth_controller.dart';
+import '../../app/feedback.dart';
 import '../../app/services.dart';
 import '../../audit/describe.dart';
 import '../../audit/draft.dart';
@@ -188,6 +189,7 @@ class _WizardState extends ConsumerState<_Wizard> {
             ),
           );
       ref.invalidate(workspaceAuditsProvider(widget.w.id));
+      ref.read(feedbackProvider).auditComplete();
       if (mounted) context.pushReplacement('/audits/$id');
     } on Object catch (e) {
       if (mounted) setState(() => _saveError = e);

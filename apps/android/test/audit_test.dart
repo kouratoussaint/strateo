@@ -262,6 +262,9 @@ void main() {
       expect(f.audits.saveCalls, hasLength(2));
       expect(f.audits.saveCalls[0]['id'], f.audits.saveCalls[1]['id']);
       expect(f.audits.saved, hasLength(1));
+      // Fin d'audit : double vibration légère (activée par défaut), aucun son (désactivés par défaut).
+      expect(f.feedback.vibrations, [true]);
+      expect(f.feedback.played, isEmpty);
       expect(find.text('Audit complet'), findsOneWidget);
       expect(find.text('Stratéo Score'), findsOneWidget);
       await reveal(tester, find.text('Critères analysés'));

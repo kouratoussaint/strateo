@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:typed_data';
 
+import 'package:strateo_app/app/feedback.dart';
 import 'package:strateo_app/app/services.dart';
 import 'package:strateo_app/app/theme_store.dart';
 import 'package:strateo_app/auth/auth_types.dart';
@@ -673,6 +674,18 @@ class FakeAccountRepo implements AccountRepository {
   }
 }
 
+/// Sons et vibrations enregistrés au lieu d'être joués.
+class FakeFeedbackDevice implements FeedbackDevice {
+  final played = <(Sound, double)>[];
+  final vibrations = <bool>[];
+
+  @override
+  Future<void> play(Sound sound, double volume) async => played.add((sound, volume));
+
+  @override
+  Future<void> vibrate({bool twice = false}) async => vibrations.add(twice);
+}
+
 class Fakes {
   Fakes() : auth = FakeAuth(), themeStore = MemoryThemeStore() {
     profiles = FakeProfiles(auth);
@@ -693,6 +706,7 @@ class Fakes {
   late final FakeAccountRepo account;
   final reportSharer = FakeReportSharer();
   final fileSource = FakeFileSource();
+  final feedback = FakeFeedbackDevice();
   final MemoryThemeStore themeStore;
 
   AppServices get services => AppServices(
@@ -706,6 +720,7 @@ class Fakes {
     themeStore: themeStore,
     reportSharer: reportSharer,
     fileSource: fileSource,
+    feedbackDevice: feedback,
   );
 
   /// Compte dont l'accueil est terminé : mode choisi et premier espace créé.
