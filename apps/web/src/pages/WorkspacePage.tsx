@@ -28,6 +28,7 @@ import {
   type WorkspaceDetail,
 } from '../data/workspace-detail';
 import { CITY_MAX, WORKSPACE_NAME_MAX, WORKSPACE_TYPE_LABELS } from '../data/workspaces';
+import { BrandKitSection } from '../features/brand/BrandKitSection';
 import { DeleteWorkspace } from '../features/account/DeleteWorkspace';
 import { PendingAudits } from '../offline/PendingAudits';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -635,6 +636,7 @@ export function WorkspacePage() {
       <AuditsSection w={w} />
       <IdentitySection key={`id-${w.name}`} w={w} editable={editable} />
       <ProfileSection w={w} editable={editable} />
+      <BrandKitSection workspaceId={w.id} workspaceName={w.name} editable={editable} />
       <ObjectivesSection w={w} editable={editable} />
       <SocialSection w={w} editable={editable} />
       <DeleteWorkspace w={w} />

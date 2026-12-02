@@ -9,7 +9,27 @@ export type ReportAssets = {
   readonly semibold: Uint8Array;
   /** Symbole Stratéo validé, rendu PNG (scripts/logo/generer_icones.py). */
   readonly symbol: Uint8Array;
+  /** Logo du client (kit de marque, PNG réduit, ADR-0033), facultatif. */
+  readonly clientLogo?: Uint8Array | null;
+  /** Logo du préparateur du rapport (SMM, agence), facultatif. */
+  readonly preparerLogo?: Uint8Array | null;
 };
+
+/** Logo facultatif : une image illisible est ignorée (le rapport reste générable). */
+async function embedLogo(doc: PDFDocument, bytes: Uint8Array | null | undefined): Promise<PDFImage | null> {
+  if (!bytes) return null;
+  try {
+    return await doc.embedPng(bytes);
+  } catch {
+    return null;
+  }
+}
+
+/** Dimensions d'une image contenue dans un cadre (proportions conservées, jamais agrandie au-delà du cadre). */
+export function fitBox(width: number, height: number, maxW: number, maxH: number): { width: number; height: number } {
+  const scale = Math.min(maxW / width, maxH / height);
+  return { width: width * scale, height: height * scale };
+}
 
 const hex = (h: string): RGB => rgb(parseInt(h.slice(1, 3), 16) / 255, parseInt(h.slice(3, 5), 16) / 255, parseInt(h.slice(5, 7), 16) / 255);
 const light = tokens.colors.light;
@@ -169,12 +189,25 @@ export async function renderReportPdf(model: ReportModel, assets: ReportAssets, 
   const small: Style = { font: regular, size: 8, color: C.muted, lead: 10 };
   const L = new Layout(doc, supported);
 
-  // En-tête : symbole validé (non retouché) et nom de la marque, comme l'en-tête de l'application.
+  // En-tête : symbole validé (non retouché) et nom de la marque, comme l'en-tête de l'application ; à droite, le logo
+  // du préparateur du rapport s'il en a un (ADR-0033).
   const symbolH = 34;
   const symbolW = (symbol.width / symbol.height) * symbolH;
   L.page.drawImage(symbol, { x: M, y: L.y - symbolH, width: symbolW, height: symbolH });
   L.page.drawText('Stratéo', { x: M + symbolW + 10, y: L.y - symbolH / 2 - 6, size: 18, font: semibold, color: C.text });
+  const preparerLogo = await embedLogo(doc, assets.preparerLogo);
+  if (preparerLogo) {
+    const box = fitBox(preparerLogo.width, preparerLogo.height, 150, symbolH);
+    L.page.drawImage(preparerLogo, { x: W - M - box.width, y: L.y - symbolH + (symbolH - box.height) / 2, ...box });
+  }
   L.y -= symbolH + 22;
+  // Logo du client au-dessus du titre (kit de marque).
+  const clientLogo = await embedLogo(doc, assets.clientLogo);
+  if (clientLogo) {
+    const box = fitBox(clientLogo.width, clientLogo.height, 200, 60);
+    L.page.drawImage(clientLogo, { x: M, y: L.y - box.height, ...box });
+    L.y -= box.height + 16;
+  }
   L.text(model.title, { font: semibold, size: 20, color: C.text, lead: 26 });
   L.text(model.subtitle, { font: regular, size: 13, color: C.muted, lead: 18 }, { gapAfter: 10 });
   drawFacts(L, model.meta, body, muted);

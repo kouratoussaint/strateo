@@ -4,7 +4,9 @@ import { createSupabaseAuthGateway, storedSessionUser } from '../auth/supabase-g
 import { createSupabaseAuditRepository, type AuditRepository } from '../data/audits';
 import type { AuthGateway } from '../auth/types';
 import type { SupabasePublicConfig } from '../config/supabase-config';
+import { browserLogoCodec, type LogoCodec } from '../brand/logo';
 import { createSupabaseAccountRepository, type AccountRepository } from '../data/account';
+import { createSupabaseBrandRepository, type BrandRepository } from '../data/brand';
 import { createSupabasePlanRepository, type PlanRepository } from '../data/plans';
 import { createOutboxStore, type OutboxStore } from '../offline/outbox';
 import { createSupabaseProfileRepository, type ProfileRepository } from '../data/profiles';
@@ -22,6 +24,10 @@ export type AppServices = {
   readonly account: AccountRepository;
   /** File d'attente des enregistrements faits hors connexion (sur l'appareil). */
   readonly outbox: OutboxStore;
+  /** Kit de marque et logo du préparateur (ADR-0033). */
+  readonly brand: BrandRepository;
+  /** Réduction des logos sur l'appareil (canevas du navigateur ; double en test). */
+  readonly logoCodec: LogoCodec;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -54,6 +60,8 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     plans: createSupabasePlanRepository(client),
     account: createSupabaseAccountRepository(client),
     outbox: createOutboxStore(),
+    brand: createSupabaseBrandRepository(client),
+    logoCodec: browserLogoCodec,
   };
 }
 

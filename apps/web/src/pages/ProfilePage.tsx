@@ -6,7 +6,9 @@ import { ThemeSwitch } from '../components/theme-switch';
 import { Alert, Button, Card, ErrorState, Skeleton, TextField } from '../components/ui';
 import { ACCOUNT_MODE_LABELS, DISPLAY_NAME_MAX } from '../data/profiles';
 import { dataErrorMessage } from '../data/messages';
+import { useMyLogo, useSetMyLogo } from '../data/useBrand';
 import { useProfile, useUpdateDisplayName } from '../data/useProfile';
+import { LogoPicker } from '../features/brand/LogoPicker';
 import { ComfortSettings } from '../features/account/ComfortSettings';
 import { DataSection } from '../features/account/DataSection';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -55,6 +57,38 @@ function DisplayNameForm({ initial }: { initial: string }) {
   );
 }
 
+/** Logo du préparateur, affiché dans les rapports qu'il génère (« Préparé par », ADR-0033). */
+function ReportLogoSection() {
+  const logo = useMyLogo();
+  const setLogo = useSetMyLogo();
+  return (
+    <Card className="flex flex-col gap-4 p-6">
+      <div className="flex flex-col gap-1">
+        <h2 className="text-h3 font-medium text-fg">Logo de vos rapports</h2>
+        <p className="text-secondary text-fg-muted">
+          Votre logo (agence, activité de SMM ou de conseil) figure en haut des rapports PDF que vous préparez. Il n’est
+          visible que de vous et des destinataires de vos rapports.
+        </p>
+      </div>
+      {logo.isPending ? <Skeleton className="h-28 w-full" /> : null}
+      {logo.isLoadingError ? (
+        <ErrorState titleAs="h3" title="Logo indisponible" description={dataErrorMessage(logo.error)} onRetry={() => void logo.refetch()} />
+      ) : null}
+      {logo.data !== undefined ? (
+        <LogoPicker
+          label="Choisir votre logo"
+          alt="Votre logo"
+          logo={logo.data}
+          editable
+          busy={setLogo.isPending}
+          error={setLogo.error}
+          onChange={(next) => setLogo.mutate(next)}
+        />
+      ) : null}
+    </Card>
+  );
+}
+
 /** Profil et paramètres du compte. */
 export function ProfilePage() {
   usePageTitle('Profil');
@@ -87,6 +121,8 @@ export function ProfilePage() {
         ) : null}
         {profile.data ? <DisplayNameForm initial={profile.data.displayName ?? ''} /> : null}
       </Card>
+
+      <ReportLogoSection />
 
       <Card className="flex flex-col gap-4 p-6">
         <h2 className="text-h3 font-medium text-fg">Affichage et sons</h2>

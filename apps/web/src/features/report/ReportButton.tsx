@@ -1,7 +1,9 @@
 import { FileDown } from 'lucide-react';
 import { useState } from 'react';
 import { Alert, Button } from '../../components/ui';
+import { fromBase64 } from '../../brand/logo';
 import type { AuditDetail } from '../../data/audits';
+import { useBrandKit, useMyLogo } from '../../data/useBrand';
 import type { ActionPlan } from '../../data/plans';
 import type { WorkspaceDetail } from '../../data/workspace-detail';
 import { useSound } from '../../settings/PreferencesContext';
@@ -22,20 +24,28 @@ export function ReportButton({
 }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
   const sound = useSound();
-  const ready = workspace !== undefined && plan !== undefined;
+  // Logos du kit de marque et du préparateur (ADR-0033) ; indisponibles : rapport sans logo.
+  const kit = useBrandKit(audit.workspaceId);
+  const mine = useMyLogo();
+  const ready = workspace !== undefined && plan !== undefined && !kit.isPending && !mine.isPending;
   const generate = async () => {
     if (!workspace || plan === undefined) return;
     setState({ kind: 'busy' });
     try {
       const { downloadReport } = await import('../../report/download');
-      const { fileName } = await downloadReport({
-        audit,
-        plan,
-        workspaceName: workspace.name,
-        preparedBy,
-        generatedAt: new Date(),
-        timezone: workspace.profile?.timezone ?? 'Africa/Ouagadougou',
-      });
+      const clientLogo = kit.data?.logo;
+      const preparerLogo = mine.data;
+      const { fileName } = await downloadReport(
+        {
+          audit,
+          plan,
+          workspaceName: workspace.name,
+          preparedBy,
+          generatedAt: new Date(),
+          timezone: workspace.profile?.timezone ?? 'Africa/Ouagadougou',
+        },
+        { client: clientLogo ? fromBase64(clientLogo.png) : null, preparer: preparerLogo ? fromBase64(preparerLogo.png) : null },
+      );
       setState({ kind: 'done', fileName });
       sound('report_ready');
     } catch {

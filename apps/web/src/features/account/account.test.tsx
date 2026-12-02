@@ -30,7 +30,9 @@ afterEach(() => vi.restoreAllMocks());
 
 describe('vos données', () => {
   it('export JSON de toutes les données du compte, généré sur l’appareil', async () => {
-    const { services, plans, ws } = setup();
+    const { services, plans, ws, brand, auth } = setup();
+    brand.kits.set(ws.id, { palette: ['#041B3D'], fonts: ['Inter'], notes: null, logo: { png: 'iVBORw0KGgo', sha256: 'a'.repeat(64) } });
+    brand.logos.set(auth.user?.id ?? '', { png: 'iVBORw0KGgo', sha256: 'b'.repeat(64) });
     await plans.create({
       id: 'plan-1',
       workspaceId: ws.id,
@@ -45,13 +47,19 @@ describe('vos données', () => {
     const data = JSON.parse(await (blobs[0] as Blob).text()) as {
       format: string;
       version: number;
-      account: { email: string; displayName: string };
-      workspaces: { name: string; audits: { id: string; recommendations: unknown[]; plan: { tasks: unknown[] } | null }[] }[];
+      account: { email: string; displayName: string; reportLogo: { sha256: string } | null };
+      workspaces: {
+        name: string;
+        brandKit: { palette: string[]; logo: { sha256: string } | null } | null;
+        audits: { id: string; recommendations: unknown[]; plan: { tasks: unknown[] } | null }[];
+      }[];
       notes: string[];
     };
     expect(data).toMatchObject({ format: 'strateo-export', version: 1, account: { email: 'awa@exemple.bf', displayName: 'Awa' } });
     expect(data.workspaces).toHaveLength(1);
     expect(data.workspaces[0]?.name).toBe('Maison Lysa');
+    expect(data.workspaces[0]?.brandKit).toMatchObject({ palette: ['#041B3D'], logo: { sha256: 'a'.repeat(64) } });
+    expect(data.account.reportLogo?.sha256).toBe('b'.repeat(64));
     expect(data.workspaces[0]?.audits[0]?.id).toBe('audit-1');
     expect(data.workspaces[0]?.audits[0]?.recommendations).toHaveLength(1);
     expect(data.workspaces[0]?.audits[0]?.plan?.tasks).toHaveLength(1);
