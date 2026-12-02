@@ -99,7 +99,7 @@ export function OnboardingPage() {
   const [step, setStep] = useState<'mode' | 'space'>('mode');
 
   if (profile.isPending) return <LoadingState label="Ouverture de votre compte…" />;
-  if (profile.isError) {
+  if (profile.isLoadingError) {
     return (
       <main id="contenu" tabIndex={-1} className="p-(--st-screen-margin)">
         <ErrorState titleAs="h1" title="Compte indisponible" description={dataErrorMessage(profile.error)} onRetry={() => void profile.refetch()} />

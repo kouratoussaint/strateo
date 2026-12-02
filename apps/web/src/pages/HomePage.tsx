@@ -60,7 +60,7 @@ export function HomePage() {
           {clients ? 'Mes clients' : 'Mon espace'}
         </h2>
         {workspaces.isPending ? <Skeleton className="h-28 w-full" /> : null}
-        {workspaces.isError ? (
+        {workspaces.isLoadingError ? (
           <ErrorState
             titleAs="h3"
             title="Espaces indisponibles"

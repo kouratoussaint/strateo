@@ -85,7 +85,7 @@ export function ClientsPage() {
       </div>
 
       {workspaces.isPending ? <Skeleton className="h-28 w-full" /> : null}
-      {workspaces.isError ? (
+      {workspaces.isLoadingError ? (
         <ErrorState
           titleAs="h2"
           title="Clients indisponibles"

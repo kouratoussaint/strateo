@@ -1,4 +1,5 @@
-import { readFileSync } from 'node:fs';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
 import { defaultClientConditions, defaultServerConditions, loadEnv } from 'vite';
@@ -11,6 +12,19 @@ const publicSupabase = JSON.parse(readFileSync(new URL('../../config/supabase.pu
   url: string;
   publishableKey: string;
 };
+
+/**
+ * Empreinte de la couche de données (src/data, hors tests) : la copie des données sur l'appareil (ADR-0031) écrite
+ * par une version dont la forme des données diffère est ignorée. Inchangée d'une version à l'autre sinon.
+ */
+function dataSchema(): string {
+  const dir = new URL('./src/data/', import.meta.url);
+  const hash = createHash('sha256');
+  for (const name of readdirSync(dir).filter((n) => n.endsWith('.ts') && !n.endsWith('.test.ts')).sort()) {
+    hash.update(name).update('\0').update(readFileSync(new URL(name, dir))).update('\0');
+  }
+  return hash.digest('hex').slice(0, 16);
+}
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), 'VITE_');
@@ -46,6 +60,7 @@ export default defineConfig(({ mode }) => {
             'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY': JSON.stringify(
               env.VITE_SUPABASE_PUBLISHABLE_KEY || publicSupabase.publishableKey,
             ),
+            'import.meta.env.VITE_DATA_SCHEMA': JSON.stringify(dataSchema()),
           },
     build: {
       target: 'es2022',

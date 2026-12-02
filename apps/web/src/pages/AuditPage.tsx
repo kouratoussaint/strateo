@@ -80,7 +80,7 @@ export function AuditPage() {
   usePageTitle('Résultat de l’audit');
 
   if (audit.isPending) return <LoadingState label="Chargement de l’audit…" />;
-  if (audit.isError) {
+  if (audit.isLoadingError) {
     return <ErrorState titleAs="h1" title="Audit indisponible" description={dataErrorMessage(audit.error)} onRetry={() => void audit.refetch()} />;
   }
   const a = audit.data;

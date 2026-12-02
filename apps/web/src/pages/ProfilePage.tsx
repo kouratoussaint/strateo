@@ -82,7 +82,7 @@ export function ProfilePage() {
           ) : null}
         </dl>
         {profile.isPending ? <Skeleton className="h-14 w-full" /> : null}
-        {profile.isError ? (
+        {profile.isLoadingError ? (
           <ErrorState titleAs="h3" title="Profil indisponible" description={dataErrorMessage(profile.error)} onRetry={() => void profile.refetch()} />
         ) : null}
         {profile.data ? <DisplayNameForm initial={profile.data.displayName ?? ''} /> : null}

@@ -1,4 +1,5 @@
 import { render } from '@testing-library/react';
+import type { Persister } from '@tanstack/react-query-persist-client';
 import { StrictMode, useEffect } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { App } from '../App';
@@ -22,12 +23,21 @@ function LocationProbe({ onChange }: { onChange: (path: string) => void }) {
 const silent: SoundPlayer = () => undefined;
 
 /** Rend l'application complète (mode strict compris) à l'adresse indiquée, avec des services de test. */
-export function renderApp(path: string, services: AppServices, options: { soundPlayer?: SoundPlayer } = {}) {
+export function renderApp(
+  path: string,
+  services: AppServices,
+  options: { soundPlayer?: SoundPlayer; queryPersister?: Persister; dataSchema?: string } = {},
+) {
   return render(
     <StrictMode>
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe onChange={recordLocation} />
-        <App services={services} soundPlayer={options.soundPlayer ?? silent} />
+        <App
+          services={services}
+          soundPlayer={options.soundPlayer ?? silent}
+          queryPersister={options.queryPersister}
+          dataSchema={options.dataSchema}
+        />
       </MemoryRouter>
     </StrictMode>,
   );

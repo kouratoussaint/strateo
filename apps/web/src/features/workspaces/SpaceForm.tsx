@@ -58,7 +58,7 @@ export function SpaceForm({
   };
 
   if (sectors.isPending) return <LoadingState label="Chargement des secteurs…" />;
-  if (sectors.isError) {
+  if (sectors.isLoadingError) {
     return (
       <ErrorState
         titleAs="h2"

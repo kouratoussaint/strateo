@@ -90,7 +90,7 @@ function Result({ reference, current }: { reference: AuditDetail; current: Audit
 function Reference({ id, current }: { id: string; current: AuditDetail }) {
   const reference = useAudit(id);
   if (reference.isPending) return <LoadingState label="Chargement de l’audit comparé…" />;
-  if (reference.isError) {
+  if (reference.isLoadingError) {
     return (
       <Alert tone="danger" title="Audit comparé indisponible">
         {dataErrorMessage(reference.error)}
@@ -110,7 +110,7 @@ export function ComparisonSection({ audit }: { audit: AuditDetail }) {
     <Card className="flex flex-col gap-4 p-6">
       <h2 className="text-h3 font-semibold text-fg">Évolution</h2>
       {list.isPending ? <LoadingState label="Chargement de l’historique…" /> : null}
-      {list.isError ? (
+      {list.isLoadingError ? (
         <Alert tone="danger" title="Historique indisponible">
           {dataErrorMessage(list.error)}
         </Alert>
