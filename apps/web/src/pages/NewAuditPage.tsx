@@ -244,10 +244,12 @@ function Editor({
                 <SelectField
                   label="Origine des informations"
                   value={draft.profile.source}
-                  onChange={(e) => update({ profile: { ...draft.profile, source: e.target.value as 'manual_entry' | 'screenshot' } })}
+                  onChange={(e) => update({ profile: { ...draft.profile, source: e.target.value as 'manual_entry' | 'screenshot' | 'api' } })}
                   options={[
                     { value: 'manual_entry', label: 'Saisie à partir du profil' },
                     { value: 'screenshot', label: 'Relevé sur une capture d’écran' },
+                    // Profil lu par l'API officielle (ADR-0048) : proposé seulement tant que la lecture n'a pas été modifiée.
+                    ...(draft.profile.source === 'api' ? [{ value: 'api', label: 'Lu par l’API officielle du réseau' }] : []),
                   ]}
                 />
                 {PROFILE_TEXT_FIELDS.map((f) => {

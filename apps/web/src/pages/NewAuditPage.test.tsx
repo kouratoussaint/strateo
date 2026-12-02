@@ -463,6 +463,13 @@ describe('nouvel audit', () => {
     expect(screen.getByText(/Profil, abonnés et 2 vidéos de la période \(liste complète\)/)).toBeInTheDocument();
     expect(screen.getByText(/Profil : relevé \(lu par l’API officielle du réseau\)/)).toBeInTheDocument();
     expect(screen.getByText(/Publications : 2 \(liste complète\)/)).toBeInTheDocument();
+    // Retour à la saisie : les données lues y sont, l'origine « API » est affichée.
+    click('Retour');
+    await screen.findByRole('heading', { level: 2, name: 'Profil' });
+    expect(screen.getByLabelText(label('Origine des informations'))).toHaveValue('api');
+    expect(screen.getByLabelText(label('Nom affiché du profil'))).toHaveValue('Maison Lysa');
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
     fireEvent.click(screen.getByRole('checkbox', { name: /sources que j’ai le droit d’utiliser/ }));
     click('Analyser');
     expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
