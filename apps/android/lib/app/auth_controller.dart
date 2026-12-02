@@ -7,6 +7,8 @@ import '../audit/framework.dart';
 import '../brand/logo.dart';
 import '../data/audits.dart';
 import '../data/brand.dart';
+import '../data/notifications.dart';
+import '../data/profiles.dart' show DataError;
 import '../data/plans.dart';
 import '../data/workspace_detail.dart';
 
@@ -118,6 +120,26 @@ final myLogoProvider = FutureProvider<Logo?>((ref) async {
   final userId = ref.watch(authProvider.select((s) => s.user?.id));
   if (userId == null) return null;
   return ref.watch(servicesProvider).brand.myLogo(userId);
+});
+
+/// Nombre de notifications non lues (pastille de l'en-tête) ; rappels des tâches créés au passage (ADR-0037).
+final unreadNotificationsProvider = FutureProvider<int>((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return 0;
+  return ref.watch(servicesProvider).notifications.refresh();
+});
+
+/// Notifications de la personne connectée, plus récentes d'abord ; rappels à jour avant la liste.
+final notificationsProvider = FutureProvider<List<AppNotification>>((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return const [];
+  final repo = ref.watch(servicesProvider).notifications;
+  try {
+    await repo.refresh();
+  } on DataError {
+    // rappels non créés (réseau, serveur) : la liste connue reste affichée
+  }
+  return repo.list();
 });
 
 /// Plan d'action créé à partir d'un audit (null s'il n'existe pas encore).
