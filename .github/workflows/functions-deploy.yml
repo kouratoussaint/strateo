@@ -55,4 +55,4 @@ jobs:
       - name: Déployer
         env:
           FUNCTION: ${{ inputs.function }}
-        run: supabase functions deploy "$FUNCTION" --project-ref "$SUPABASE_PROJECT_REF" --use-api
+        run: supabase functions deploy "$FUNCTION" --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
