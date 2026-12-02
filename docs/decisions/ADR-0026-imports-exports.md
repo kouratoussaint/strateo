@@ -18,4 +18,4 @@
 
 - Lecture dans le fil principal : suffisante pour 10 Mo / 5 000 lignes ; un Web Worker pourra être ajouté si des mesures le justifient.
 - **Android** : mêmes lecteurs et règles en Dart (archive 4.7 et xml 7.1, MIT, déjà présents via le package `pdf` ; le décodeur zip ne produit jamais plus que la taille déclarée, vérifiée avant lecture ; empreinte par `crypto`, BSD), fichier choisi par le sélecteur du système (`file_picker` 13.4.1, MIT : aucune permission de stockage), mêmes tests que le Web.
-- À suivre : statistiques du compte importées, PDF textuel, captures avec OCR.
+- À suivre : statistiques du compte importées, captures avec OCR. PDF textuel : ADR-0036.
