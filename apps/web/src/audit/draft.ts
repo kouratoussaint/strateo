@@ -100,6 +100,8 @@ export type AuditDraft = {
     readonly followersEnd: string;
     readonly reach: string;
     readonly interactions: string;
+    /** Export quotidien importé (nom et empreinte), repris dans la provenance ; le fichier n'est pas conservé. */
+    readonly importLabel?: string;
   };
   readonly posts: {
     readonly enabled: boolean;
@@ -162,6 +164,43 @@ export const emptyPost = (key: string): PostDraft => ({
 export function editedPosts(posts: AuditDraft['posts']): AuditDraft['posts'] {
   if (posts.source !== 'export') return posts;
   return { ...posts, source: 'manual_entry', importLabel: posts.importLabel ? `${posts.importLabel}, puis modifié à la saisie` : undefined };
+}
+
+/**
+ * Statistiques importées puis modifiées à la main : la source devient la saisie (plus prudente) et la provenance garde
+ * la trace du fichier (même règle que les publications, ADR-0026).
+ */
+export function editedAccount(account: AuditDraft['account']): AuditDraft['account'] {
+  if (account.source !== 'export' || account.importLabel === undefined) return account;
+  return { ...account, source: 'manual_entry', importLabel: `${account.importLabel}, puis modifié à la saisie` };
+}
+
+/** Valeurs établies depuis un export quotidien (les autres restent telles que saisies). */
+export type AccountImportValues = { readonly followersStart?: number; readonly followersEnd?: number; readonly interactions?: number };
+
+/**
+ * Valeurs d'un export versées dans la saisie. Source « export » seulement si toutes les valeurs renseignées en viennent ;
+ * une valeur gardée de la saisie (la portée, par exemple) rend l'ensemble « saisie », plus prudent, avec la trace du fichier.
+ */
+export function applyAccountImport(d: AuditDraft, values: AccountImportValues, label: string): AuditDraft {
+  const text = (v: number | undefined, current: string) => (v === undefined ? current : String(v));
+  const next = {
+    followersStart: text(values.followersStart, d.account.followersStart),
+    followersEnd: text(values.followersEnd, d.account.followersEnd),
+    interactions: text(values.interactions, d.account.interactions),
+  };
+  const kept = (['followersStart', 'followersEnd', 'interactions'] as const).some((f) => values[f] === undefined && next[f].trim() !== '');
+  const mixed = kept || d.account.reach.trim() !== '';
+  return {
+    ...d,
+    account: {
+      ...d.account,
+      ...next,
+      enabled: true,
+      source: mixed ? 'manual_entry' : 'export',
+      importLabel: mixed ? `${label}, complété à la saisie` : label,
+    },
+  };
 }
 
 /** Textes retenus d'un PDF textuel, vérifiés par l'utilisateur (ADR-0036). */
@@ -346,7 +385,8 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
         ...ref(
           d.account.source,
           d.account.source === 'export' ? 'import' : 'manual_entry',
-          `Statistiques du compte ${platformLabel}, ${d.periodStart} → ${d.periodEnd} (${d.account.source === 'export' ? 'export' : 'saisie'})`,
+          `Statistiques du compte ${platformLabel}, ${d.periodStart} → ${d.periodEnd} (${d.account.source === 'export' ? 'export' : 'saisie'})` +
+            (d.account.importLabel ? ` (${d.account.importLabel})` : ''),
           null,
         ),
         followersStart: parseFrenchNumber(d.account.followersStart),

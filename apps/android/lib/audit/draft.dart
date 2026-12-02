@@ -134,6 +134,17 @@ class AuditDraft {
   String accountReach = '';
   String interactions = '';
 
+  /// Export quotidien importé (nom et empreinte), repris dans la provenance ; le fichier n'est pas conservé.
+  String? accountImportLabel;
+
+  /// Statistiques importées puis modifiées à la main : la source devient la saisie et la provenance garde la trace du
+  /// fichier (même règle que les publications, parité Web).
+  void markAccountEdited() {
+    if (accountSource != sc.EvidenceSource.export || accountImportLabel == null) return;
+    accountSource = sc.EvidenceSource.manualEntry;
+    accountImportLabel = '$accountImportLabel, puis modifié à la saisie';
+  }
+
   bool postsEnabled = false;
   sc.EvidenceSource postsSource = sc.EvidenceSource.manualEntry;
   bool postsComplete = false;
@@ -163,6 +174,32 @@ class AuditDraft {
   bool get imagesUsed => images.isNotEmpty && visualAuditTypes.contains(type);
 
   bool attested = false;
+}
+
+/// Valeurs d'un export quotidien versées dans la saisie (parité Web). Source « export » seulement si toutes les valeurs
+/// renseignées en viennent ; une valeur gardée de la saisie (la portée, par exemple) rend l'ensemble « saisie ».
+void applyAccountImport(
+  AuditDraft d, {
+  int? followersStart,
+  int? followersEnd,
+  int? interactions,
+  required String label,
+}) {
+  final next = {
+    'followersStart': followersStart?.toString() ?? d.followersStart,
+    'followersEnd': followersEnd?.toString() ?? d.followersEnd,
+    'interactions': interactions?.toString() ?? d.interactions,
+  };
+  final provided = {'followersStart': followersStart, 'followersEnd': followersEnd, 'interactions': interactions};
+  final kept = next.entries.any((e) => provided[e.key] == null && e.value.trim().isNotEmpty);
+  final mixed = kept || d.accountReach.trim().isNotEmpty;
+  d
+    ..followersStart = next['followersStart']!
+    ..followersEnd = next['followersEnd']!
+    ..interactions = next['interactions']!
+    ..accountEnabled = true
+    ..accountSource = mixed ? sc.EvidenceSource.manualEntry : sc.EvidenceSource.export
+    ..accountImportLabel = mixed ? '$label, complété à la saisie' : label;
 }
 
 /// Publications saisies sans date : le moteur ne les analyse pas (elles ne peuvent être situées dans la période).
@@ -391,7 +428,8 @@ bool? _tri(TriState t) => switch (t) {
       ref(
         d.accountSource,
         export ? 'import' : 'manual_entry',
-        'Statistiques du compte $platformLabel, ${d.periodStart} → ${d.periodEnd} (${export ? 'export' : 'saisie'})',
+        'Statistiques du compte $platformLabel, ${d.periodStart} → ${d.periodEnd} (${export ? 'export' : 'saisie'})'
+        '${d.accountImportLabel == null ? '' : ' (${d.accountImportLabel})'}',
         null,
       ),
       followersStart: parseFrenchNumber(d.followersStart),
