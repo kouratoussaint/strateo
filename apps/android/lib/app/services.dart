@@ -9,6 +9,7 @@ import '../data/plans.dart';
 import '../data/profiles.dart';
 import '../data/workspace_detail.dart';
 import '../data/workspaces.dart';
+import '../report/share.dart';
 import 'theme_store.dart';
 
 /// Services de l'application, injectés pour être remplacés par des doubles dans les tests.
@@ -21,6 +22,7 @@ class AppServices {
     required this.audits,
     required this.plans,
     required this.themeStore,
+    this.reportSharer = const PrintingReportSharer(),
   });
 
   final AuthGateway auth;
@@ -30,6 +32,7 @@ class AppServices {
   final AuditRepository audits;
   final PlanRepository plans;
   final ThemeStore themeStore;
+  final ReportSharer reportSharer;
 
   /// Initialise Supabase (flux PKCE, session chiffrée, liens de retour détectés).
   static Future<AppServices> supabase(SupabasePublicConfig config, ThemeStore themeStore) async {
