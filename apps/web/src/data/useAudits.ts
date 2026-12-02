@@ -28,3 +28,17 @@ export function useSaveAudit(workspaceId: string) {
     onSuccess: () => queryClient.invalidateQueries({ queryKey: auditsKey(user.id, workspaceId) }),
   });
 }
+
+/** Suppression d'un audit : la liste de l'espace est rechargée, le détail retiré du cache. */
+export function useDeleteAudit(workspaceId: string) {
+  const user = useCurrentUser();
+  const { audits } = useServices();
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (auditId: string) => audits.remove(auditId),
+    onSuccess: async (_deleted, auditId) => {
+      queryClient.removeQueries({ queryKey: auditKey(user.id, auditId) });
+      await queryClient.invalidateQueries({ queryKey: auditsKey(user.id, workspaceId) });
+    },
+  });
+}

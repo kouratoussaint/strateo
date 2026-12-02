@@ -370,6 +370,10 @@ export class FakeAudits implements AuditRepository {
   readonly saved = new Map<string, P>();
   /** Recommandations passées à « acceptée » (par la création d'un plan). */
   readonly accepted = new Set<string>();
+  readonly removeCalls: string[] = [];
+  failRemoveNext: DataError['kind'] | null = null;
+  /** Appelé après une suppression (les plans de l'audit disparaissent avec lui, comme delete_audit). */
+  onRemove: (auditId: string) => void = () => undefined;
   readonly saveCalls: P[] = [];
   failNext: DataError['kind'] | null = null;
 
@@ -383,7 +387,7 @@ export class FakeAudits implements AuditRepository {
   }
 
   /** Audit terminé déposé directement (sans passer par le moteur) pour les tests de suivi. */
-  seed(id: string, workspaceId: string, recommendations: readonly P[]) {
+  seed(id: string, workspaceId: string, recommendations: readonly P[], extra: P = {}) {
     this.saved.set(id, {
       id,
       workspace_id: workspaceId,
@@ -400,6 +404,7 @@ export class FakeAudits implements AuditRepository {
       criteria: [],
       dimensions: [],
       recommendations,
+      ...extra,
     });
   }
 
@@ -431,6 +436,21 @@ export class FakeAudits implements AuditRepository {
       globalScore: (score.global_score as number | null) ?? null,
       coverage: (score.coverage as number | null) ?? null,
     };
+  }
+
+  async remove(auditId: string) {
+    this.removeCalls.push(auditId);
+    const kind = this.failRemoveNext;
+    if (kind) {
+      this.failRemoveNext = null;
+      throw new DataError(kind);
+    }
+    const p = this.saved.get(auditId);
+    if (!p || !this.store.rows.some((w) => w.id === p.workspace_id && w.ownerId === this.auth.user?.id)) return false;
+    if (!this.mine(p.workspace_id as string)) throw new DataError('forbidden');
+    this.saved.delete(auditId);
+    this.onRemove(auditId);
+    return true;
   }
 
   async listForWorkspace(workspaceId: string) {
@@ -487,6 +507,7 @@ export class FakeAudits implements AuditRepository {
         source: e.evidence_source as string,
         provenance: (sources.get(e.source_id as string)?.provenance as string) ?? '',
         excerpt: (e.excerpt as string | null) ?? null,
+        confidence: (e.confidence as number | null | undefined) ?? null,
       })),
     };
   }
@@ -572,6 +593,9 @@ export function fakeServices(): {
   const workspaceDetail = new FakeWorkspaceDetail(auth, workspaces);
   const audits = new FakeAudits(auth, workspaces);
   const plans = new FakePlans(auth, workspaces, audits);
+  audits.onRemove = (auditId) => {
+    for (const [id, plan] of plans.plans) if (plan.auditId === auditId) plans.plans.delete(id);
+  };
   return { services: { auth, profiles, workspaces, workspaceDetail, audits, plans }, auth, profiles, workspaces, workspaceDetail, audits, plans };
 }
 

@@ -63,8 +63,8 @@ function audit(extra: Partial<AuditDetail> = {}): AuditDetail {
     ],
     recommendations: [rec(0), rec(1)],
     evidence: [
-      { id: 'e1', source: 'manual_entry', provenance: 'Profil Instagram relevé le 2 décembre 2026 (saisie)', excerpt: null },
-      { id: 'e2', source: 'manual_entry', provenance: 'Profil Instagram relevé le 2 décembre 2026 (saisie)', excerpt: null },
+      { id: 'e1', source: 'manual_entry', provenance: 'Profil Instagram relevé le 2 décembre 2026 (saisie)', excerpt: null, confidence: null },
+      { id: 'e2', source: 'manual_entry', provenance: 'Profil Instagram relevé le 2 décembre 2026 (saisie)', excerpt: null, confidence: null },
     ],
     ...extra,
   };

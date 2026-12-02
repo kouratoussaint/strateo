@@ -66,9 +66,11 @@ jobs:
           for f in $pending; do
             [ -f "supabase/migrations/$f" ] || { echo "::error::Migration $f absente du dépôt."; exit 1; }
           done
+          # Instructions exécutées par la migration (corps de fonctions exclus, blocs DO inclus) :
+          # scripts/check-destructive-sql.mjs, testé par database-tests.
           destructive=""
           for f in $pending; do
-            if grep -qiE '\b(drop[[:space:]]+(table|column|schema|function|type|policy|view|materialized|index|trigger|constraint|extension)|truncate|delete[[:space:]]+from)\b' "supabase/migrations/$f"; then
+            if ! node scripts/check-destructive-sql.mjs "supabase/migrations/$f" > /dev/null; then
               destructive="$destructive $f"
             fi
           done
