@@ -62,6 +62,7 @@ class StoredRecommendation {
     this.effort,
     this.kpi,
     this.basis,
+    this.status = 'open',
   });
 
   final String id;
@@ -74,6 +75,9 @@ class StoredRecommendation {
   final String? effort;
   final String? kpi;
   final String? basis;
+
+  /// open, accepted (retenue dans un plan), dismissed ou done.
+  final String status;
 }
 
 class StoredEvidence {
@@ -190,6 +194,7 @@ AuditDetail auditDetailFromRow(Map<String, Object?> row) {
           effort: r['effort'] as String?,
           kpi: r['kpi'] as String?,
           basis: r['basis'] as String?,
+          status: (r['status'] as String?) ?? 'open',
         ),
     ]),
     evidence: [
@@ -246,7 +251,7 @@ class SupabaseAuditRepository implements AuditRepository {
           'audit_scores(status, global_score, score_level, coverage, coverage_level, reliability, engine_version), '
           'dimension_results(dimension_id, excluded, score, coverage), '
           'criterion_results(criterion_id, status, score, justification), '
-          'recommendations(id, criterion_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis), '
+          'recommendations(id, criterion_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis, status), '
           'audit_evidence(id, evidence_source, excerpt, audit_sources(provenance))',
         )
         .eq('id', auditId)

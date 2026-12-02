@@ -4,6 +4,7 @@ import 'package:strateo_app/app/services.dart';
 import 'package:strateo_app/app/theme_store.dart';
 import 'package:strateo_app/auth/auth_types.dart';
 import 'package:strateo_app/data/audits.dart';
+import 'package:strateo_app/data/plans.dart';
 import 'package:strateo_app/data/profiles.dart';
 import 'package:strateo_app/data/social.dart';
 import 'package:strateo_app/data/workspace_detail.dart';
@@ -398,8 +399,31 @@ class FakeAudits implements AuditRepository {
   final saveCalls = <Map<String, Object?>>[];
   DataErrorKind? failNext;
 
+  /// Recommandations passées à « acceptée » (par la création d'un plan).
+  final accepted = <String>{};
+
   bool _mine(Object? workspaceId) =>
       store.rows.any((w) => w.summary.id == workspaceId && w.ownerId == auth.currentUser?.id);
+
+  /// Audit terminé déposé directement (sans passer par le moteur) pour les tests de suivi.
+  void seed(String id, String workspaceId, List<Map<String, Object?>> recommendations) {
+    saved[id] = {
+      'id': id,
+      'workspace_id': workspaceId,
+      'type': 'profile',
+      'platform': 'instagram',
+      'period_start': '2026-11-01',
+      'period_end': '2026-11-30',
+      'final_status': 'completed',
+      'framework_version': '1.0.0-draft',
+      'score': {'status': 'insufficient', 'global_score': null, 'coverage': 20, 'engine_version': 'test'},
+      'sources': <Map<String, Object?>>[],
+      'evidence': <Map<String, Object?>>[],
+      'criteria': <Map<String, Object?>>[],
+      'dimensions': <Map<String, Object?>>[],
+      'recommendations': recommendations,
+    };
+  }
 
   @override
   Future<String> save(Map<String, Object?> payload) async {
@@ -426,7 +450,8 @@ class FakeAudits implements AuditRepository {
       'dimension_results': p['dimensions'],
       'criterion_results': p['criteria'],
       'recommendations': [
-        for (final (i, r) in (p['recommendations']! as List).cast<Map<String, Object?>>().indexed) {...r, 'id': 'r$i'},
+        for (final (i, r) in (p['recommendations']! as List).cast<Map<String, Object?>>().indexed)
+          {...r, 'id': '${p['id']}-r$i', 'status': accepted.contains('${p['id']}-r$i') ? 'accepted' : 'open'},
       ],
       'audit_evidence': [
         for (final e in (p['evidence']! as List).cast<Map<String, Object?>>())
@@ -449,12 +474,89 @@ class FakeAudits implements AuditRepository {
   }
 }
 
+/// Plans d'action en mémoire, avec les mêmes règles que create_action_plan (idempotence, droits, acceptation).
+class FakePlans implements PlanRepository {
+  FakePlans(this.auth, this.store, this.audits);
+
+  final FakeAuth auth;
+  final FakeWorkspaces store;
+  final FakeAudits audits;
+  final plans = <String, ActionPlan>{};
+  final createCalls = <Map<String, Object?>>[];
+  DataErrorKind? failNext;
+  DataErrorKind? failStatusNext;
+
+  bool _mine(Object? workspaceId) =>
+      store.rows.any((w) => w.summary.id == workspaceId && w.ownerId == auth.currentUser?.id && !w.summary.archived);
+
+  @override
+  Future<String> create(Map<String, Object?> plan) async {
+    createCalls.add(plan);
+    final kind = failNext;
+    if (kind != null) {
+      failNext = null;
+      throw DataError(kind);
+    }
+    if (!_mine(plan['workspace_id'])) throw const DataError(DataErrorKind.forbidden);
+    final tasks = (plan['tasks']! as List).cast<Map<String, Object?>>();
+    if (tasks.isEmpty) throw const DataError(DataErrorKind.invalid);
+    final id = plan['id']! as String;
+    if (!plans.containsKey(id)) {
+      plans[id] = actionPlanFromRow({
+        ...plan,
+        'action_tasks': [
+          for (final t in tasks) {...t, 'status': 'todo'},
+        ],
+      });
+      for (final t in tasks) {
+        if (t['recommendation_id'] case final String r) audits.accepted.add(r);
+      }
+    }
+    return id;
+  }
+
+  @override
+  Future<ActionPlan?> forAudit(String auditId) async {
+    for (final p in plans.values.toList().reversed) {
+      if (p.auditId == auditId &&
+          store.rows.any((w) => w.summary.id == p.workspaceId && w.ownerId == auth.currentUser?.id)) {
+        return p;
+      }
+    }
+    return null;
+  }
+
+  @override
+  Future<void> setTaskStatus(String workspaceId, String taskId, String status) async {
+    final kind = failStatusNext;
+    if (kind != null) {
+      failStatusNext = null;
+      throw DataError(kind);
+    }
+    if (!_mine(workspaceId)) throw const DataError(DataErrorKind.forbidden);
+    for (final MapEntry(:key, value: p) in plans.entries) {
+      if (p.workspaceId != workspaceId || !p.tasks.any((t) => t.id == taskId)) continue;
+      plans[key] = ActionPlan(
+        id: p.id,
+        workspaceId: p.workspaceId,
+        auditId: p.auditId,
+        title: p.title,
+        horizonDays: p.horizonDays,
+        tasks: [for (final t in p.tasks) t.id == taskId ? t.withStatus(status) : t],
+      );
+      return;
+    }
+    throw const DataError(DataErrorKind.notFound);
+  }
+}
+
 class Fakes {
   Fakes() : auth = FakeAuth(), themeStore = MemoryThemeStore() {
     profiles = FakeProfiles(auth);
     workspaces = FakeWorkspaces(auth);
     workspaceDetail = FakeWorkspaceDetail(auth, workspaces);
     audits = FakeAudits(auth, workspaces);
+    plans = FakePlans(auth, workspaces, audits);
   }
 
   final FakeAuth auth;
@@ -462,6 +564,7 @@ class Fakes {
   late final FakeWorkspaces workspaces;
   late final FakeWorkspaceDetail workspaceDetail;
   late final FakeAudits audits;
+  late final FakePlans plans;
   final MemoryThemeStore themeStore;
 
   AppServices get services => AppServices(
@@ -470,6 +573,7 @@ class Fakes {
     workspaces: workspaces,
     workspaceDetail: workspaceDetail,
     audits: audits,
+    plans: plans,
     themeStore: themeStore,
   );
 

@@ -1,0 +1,145 @@
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+import 'profiles.dart';
+
+/// États d'une tâche (contrainte de la table action_tasks).
+const taskStatuses = ['todo', 'in_progress', 'done', 'cancelled'];
+
+class ActionTask {
+  const ActionTask({
+    required this.id,
+    required this.title,
+    required this.status,
+    this.recommendationId,
+    this.description,
+    this.priorityLevel,
+    this.dueAt,
+    this.completedAt,
+  });
+
+  final String id;
+  final String? recommendationId;
+  final String title;
+  final String? description;
+  final String status;
+  final String? priorityLevel;
+  final String? dueAt;
+  final String? completedAt;
+
+  ActionTask withStatus(String value) => ActionTask(
+    id: id,
+    recommendationId: recommendationId,
+    title: title,
+    description: description,
+    status: value,
+    priorityLevel: priorityLevel,
+    dueAt: dueAt,
+    completedAt: value == 'done' ? completedAt : null,
+  );
+}
+
+class ActionPlan {
+  const ActionPlan({
+    required this.id,
+    required this.workspaceId,
+    required this.title,
+    required this.horizonDays,
+    required this.tasks,
+    this.auditId,
+  });
+
+  final String id;
+  final String workspaceId;
+  final String? auditId;
+  final String title;
+  final int horizonDays;
+  final List<ActionTask> tasks;
+}
+
+abstract interface class PlanRepository {
+  /// Création atomique et idempotente (fonction SQL create_action_plan, ADR-0023). Charge utile au format SQL.
+  Future<String> create(Map<String, Object?> plan);
+
+  /// Plan le plus récent créé à partir d'un audit, ou null.
+  Future<ActionPlan?> forAudit(String auditId);
+  Future<void> setTaskStatus(String workspaceId, String taskId, String status);
+}
+
+/// Progression réelle : tâches terminées parmi les tâches non abandonnées (jamais de valeur inventée).
+({int done, int total}) planProgress(List<ActionTask> tasks) {
+  final active = tasks.where((t) => t.status != 'cancelled');
+  return (done: active.where((t) => t.status == 'done').length, total: active.length);
+}
+
+const _order = {'very_high': 0, 'high': 1, 'medium': 2, 'low': 3};
+
+/// Tri : échéance la plus proche d'abord, puis priorité ; sans échéance en dernier.
+List<ActionTask> sortTasks(List<ActionTask> tasks) => [...tasks]
+  ..sort((a, b) {
+    final byDue = (a.dueAt ?? '9999').compareTo(b.dueAt ?? '9999');
+    return byDue != 0 ? byDue : (_order[a.priorityLevel] ?? 9).compareTo(_order[b.priorityLevel] ?? 9);
+  });
+
+/// Délai par niveau de priorité dans un plan de 30 jours (jours après la création).
+const dueDays = {'very_high': 7, 'high': 14, 'medium': 21, 'low': 30};
+
+ActionPlan actionPlanFromRow(Map<String, Object?> row) => ActionPlan(
+  id: row['id']! as String,
+  workspaceId: row['workspace_id']! as String,
+  auditId: row['audit_id'] as String?,
+  title: row['title']! as String,
+  horizonDays: (row['horizon_days']! as num).toInt(),
+  tasks: sortTasks([
+    for (final t in (row['action_tasks'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+      ActionTask(
+        id: t['id']! as String,
+        recommendationId: t['recommendation_id'] as String?,
+        title: t['title']! as String,
+        description: t['description'] as String?,
+        status: t['status']! as String,
+        priorityLevel: t['priority_level'] as String?,
+        dueAt: t['due_at'] as String?,
+        completedAt: t['completed_at'] as String?,
+      ),
+  ]),
+);
+
+class SupabasePlanRepository implements PlanRepository {
+  SupabasePlanRepository(this._client);
+
+  final sb.SupabaseClient _client;
+
+  Future<T> _run<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on DataError {
+      rethrow;
+    } on Object catch (e) {
+      throw classifyDataError(e);
+    }
+  }
+
+  @override
+  Future<String> create(Map<String, Object?> plan) =>
+      _run(() => _client.rpc<String>('create_action_plan', params: {'p_plan': plan}));
+
+  @override
+  Future<ActionPlan?> forAudit(String auditId) => _run(() async {
+    final row = await _client
+        .from('action_plans')
+        .select(
+          'id, workspace_id, audit_id, title, horizon_days, '
+          'action_tasks(id, recommendation_id, title, description, status, priority_level, due_at, completed_at)',
+        )
+        .eq('audit_id', auditId)
+        .order('created_at', ascending: false)
+        .limit(1)
+        .maybeSingle();
+    return row == null ? null : actionPlanFromRow(row);
+  });
+
+  @override
+  Future<void> setTaskStatus(String workspaceId, String taskId, String status) => _run(() async {
+    await _client.from('action_tasks').update({'status': status}).eq('id', taskId).eq('workspace_id', workspaceId);
+  });
+}

@@ -5,6 +5,7 @@ import '../auth/auth_types.dart';
 import '../auth/supabase_auth_gateway.dart';
 import '../config/supabase_config.dart';
 import '../data/audits.dart';
+import '../data/plans.dart';
 import '../data/profiles.dart';
 import '../data/workspace_detail.dart';
 import '../data/workspaces.dart';
@@ -18,6 +19,7 @@ class AppServices {
     required this.workspaces,
     required this.workspaceDetail,
     required this.audits,
+    required this.plans,
     required this.themeStore,
   });
 
@@ -26,6 +28,7 @@ class AppServices {
   final WorkspaceRepository workspaces;
   final WorkspaceDetailRepository workspaceDetail;
   final AuditRepository audits;
+  final PlanRepository plans;
   final ThemeStore themeStore;
 
   /// Initialise Supabase (flux PKCE, session chiffrée, liens de retour détectés).
@@ -46,6 +49,7 @@ class AppServices {
       workspaces: SupabaseWorkspaceRepository(client),
       workspaceDetail: SupabaseWorkspaceDetailRepository(client),
       audits: SupabaseAuditRepository(client),
+      plans: SupabasePlanRepository(client),
       themeStore: themeStore,
     );
   }
