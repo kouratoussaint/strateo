@@ -5,6 +5,7 @@ import '../config/supabase_config.dart';
 import '../design/theme.dart';
 import '../design/tokens.g.dart';
 import '../features/config/config_missing_screen.dart';
+import '../offline/offline_providers.dart';
 import 'feedback.dart';
 import 'router.dart';
 import 'services.dart';
@@ -45,8 +46,9 @@ class _RouterApp extends ConsumerWidget {
       // Animations réduites choisies dans l'application, en plus du réglage système (ADR-0028).
       builder: (context, child) {
         final reduce = ref.watch(comfortProvider.select((p) => p.reduceMotion));
-        if (!reduce || child == null) return child ?? const SizedBox.shrink();
-        return MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: child);
+        final app = OutboxSync(child: child ?? const SizedBox.shrink());
+        if (!reduce) return app;
+        return MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: app);
       },
     );
   }

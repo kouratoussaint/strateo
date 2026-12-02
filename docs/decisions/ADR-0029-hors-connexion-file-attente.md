@@ -13,5 +13,6 @@
 
 ## Conséquences
 
-- À suivre : plans d'action et tâches dans la même file, lecture des données mises en cache (persistance du cache de requêtes) et chargement de l'application sans réseau (PWA, service worker), parité Android (fichier local).
+- **Android** : même file et mêmes règles ; stockage dans un fichier du dossier privé de l'application (`path_provider`, écriture atomique, opérations sérialisées, fichier illisible conservé à part plutôt qu'écrasé) ; état du réseau par `connectivity_plus` 7.3.2 (BSD-3) ; synchronisation aussi au retour de l'application au premier plan.
+- À suivre : plans d'action et tâches dans la même file, lecture des données mises en cache et chargement de l'application Web sans réseau (PWA, service worker).
 - Les audits en attente restent lisibles sur l'appareil jusqu'à leur envoi ; ils ne contiennent que les données saisies ou importées par l'utilisateur pour son propre audit.

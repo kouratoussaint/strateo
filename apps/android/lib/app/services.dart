@@ -11,6 +11,8 @@ import '../data/profiles.dart';
 import '../data/workspace_detail.dart';
 import '../data/workspaces.dart';
 import '../imports/file_source.dart';
+import '../offline/connectivity.dart';
+import '../offline/outbox.dart';
 import '../report/share.dart';
 import 'feedback.dart';
 import 'theme_store.dart';
@@ -29,7 +31,11 @@ class AppServices {
     this.reportSharer = const PrintingReportSharer(),
     this.fileSource = const SystemFileSource(),
     FeedbackDevice? feedbackDevice,
-  }) : feedbackDevice = feedbackDevice ?? SystemFeedbackDevice();
+    OutboxStore? outbox,
+    NetworkStatus? network,
+  }) : feedbackDevice = feedbackDevice ?? SystemFeedbackDevice(),
+       outbox = outbox ?? FileOutboxStore(),
+       network = network ?? SystemNetworkStatus();
 
   final AuthGateway auth;
   final ProfileRepository profiles;
@@ -42,6 +48,10 @@ class AppServices {
   final ReportSharer reportSharer;
   final FileSource fileSource;
   final FeedbackDevice feedbackDevice;
+
+  /// File d'attente des enregistrements faits hors connexion (ADR-0029).
+  final OutboxStore outbox;
+  final NetworkStatus network;
 
   /// Initialise Supabase (flux PKCE, session chiffrée, liens de retour détectés).
   static Future<AppServices> supabase(SupabasePublicConfig config, ThemeStore themeStore) async {

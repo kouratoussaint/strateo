@@ -5,6 +5,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/auth_controller.dart';
 import '../../data/profiles.dart';
+import '../../design/components.dart';
+import '../../offline/offline_providers.dart';
 import '../auth/auth_scaffold.dart';
 
 bool managesClients(AccountMode? mode) => mode == AccountMode.smm || mode == AccountMode.agency;
@@ -52,7 +54,25 @@ class AppShell extends ConsumerWidget {
           const SizedBox(width: 8),
         ],
       ),
-      body: SafeArea(child: child),
+      body: SafeArea(
+        child: Column(
+          children: [
+            if (!ref.watch(onlineProvider))
+              const Padding(
+                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                child: StAlert(
+                  tone: StTone.warning,
+                  icon: LucideIcons.wifiOff,
+                  title: 'Vous êtes hors connexion',
+                  message:
+                      'Les audits que vous enregistrez restent sur cet appareil et seront envoyés dès le retour du réseau. '
+                      'Les autres modifications demandent une connexion.',
+                ),
+              ),
+            Expanded(child: child),
+          ],
+        ),
+      ),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index < 0 ? 0 : index,
         onDestinationSelected: (i) => context.go(destinations[i].path),

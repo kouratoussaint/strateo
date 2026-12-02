@@ -20,6 +20,8 @@ import '../../data/social.dart';
 import '../../data/workspace_detail.dart';
 import '../../data/workspaces.dart';
 import '../../design/components.dart';
+import '../../offline/outbox.dart';
+import '../../offline/sync.dart';
 import '../../design/tokens.g.dart';
 import '../auth/auth_scaffold.dart';
 import '../imports/import_posts.dart';
@@ -166,6 +168,8 @@ class _WizardState extends ConsumerState<_Wizard> {
     }
   }
 
+  bool _queued = false;
+
   Future<void> _save() async {
     final result = _result;
     if (result == null) return;
@@ -173,26 +177,50 @@ class _WizardState extends ConsumerState<_Wizard> {
       _saving = true;
       _saveError = null;
     });
+    final services = ref.read(servicesProvider);
+    final payload = toSavePayload(
+      auditId: _auditId,
+      workspaceId: widget.w.id,
+      draft: _d,
+      sources: _sources,
+      result: result,
+      framework: widget.framework,
+      capturedAtIso: _capturedAt,
+    );
+    // Hors connexion ou réseau perdu pendant l'envoi : l'audit est gardé sur l'appareil (ADR-0029).
+    Future<void> queue() async {
+      final user = ref.read(authProvider).user;
+      if (user == null) return;
+      await services.outbox.put(
+        OutboxEntry(
+          id: _auditId,
+          userId: user.id,
+          workspaceId: widget.w.id,
+          kind: 'audit.save',
+          payload: payload,
+          label: auditOutboxLabel(_d),
+          createdAt: DateTime.now().toUtc().toIso8601String(),
+        ),
+      );
+      ref.read(feedbackProvider).auditComplete();
+      if (mounted) setState(() => _queued = true);
+    }
+
     try {
-      final id = await ref
-          .read(servicesProvider)
-          .audits
-          .save(
-            toSavePayload(
-              auditId: _auditId,
-              workspaceId: widget.w.id,
-              draft: _d,
-              sources: _sources,
-              result: result,
-              framework: widget.framework,
-              capturedAtIso: _capturedAt,
-            ),
-          );
+      if (!await services.network.isOnline()) {
+        await queue();
+        return;
+      }
+      final id = await services.audits.save(payload);
       ref.invalidate(workspaceAuditsProvider(widget.w.id));
       ref.read(feedbackProvider).auditComplete();
       if (mounted) context.pushReplacement('/audits/$id');
     } on Object catch (e) {
-      if (mounted) setState(() => _saveError = e);
+      if (isNetworkError(e)) {
+        await queue();
+      } else if (mounted) {
+        setState(() => _saveError = e);
+      }
     } finally {
       if (mounted) setState(() => _saving = false);
     }
@@ -628,12 +656,26 @@ class _WizardState extends ConsumerState<_Wizard> {
         spacing: 12,
         runSpacing: 12,
         children: [
-          StButton(
-            label: 'Modifier les données',
-            variant: StButtonVariant.ghost,
-            onPressed: _saving ? null : () => setState(() => _step = 2),
-          ),
-          StButton(label: 'Enregistrer l’audit', loading: _saving, onPressed: _save),
+          if (!_queued)
+            StButton(
+              label: 'Modifier les données',
+              variant: StButtonVariant.ghost,
+              onPressed: _saving ? null : () => setState(() => _step = 2),
+            ),
+          if (_queued)
+            StAlert(
+              tone: StTone.success,
+              title: 'Audit enregistré sur cet appareil',
+              message:
+                  'Il sera envoyé automatiquement dès le retour de la connexion, sans doublon. Vous le retrouvez en attente '
+                  'dans la fiche de l’espace.',
+              action: TextButton(
+                onPressed: () => context.go('/espaces/${widget.w.id}'),
+                child: const Text('Retour à l’espace'),
+              ),
+            )
+          else
+            StButton(label: 'Enregistrer l’audit', loading: _saving, onPressed: _save),
         ],
       ),
     ];
@@ -665,3 +707,8 @@ class _WizardState extends ConsumerState<_Wizard> {
     );
   }
 }
+
+/// Description d'un audit en attente d'envoi (affichée dans la fiche de l'espace), parité Web.
+String auditOutboxLabel(AuditDraft d) =>
+    '${auditTypeLabels[d.type] ?? d.type} · ${d.platform?.label ?? 'réseau non précisé'} · '
+    '${formatIsoDate(d.periodStart)} – ${formatIsoDate(d.periodEnd)}';
