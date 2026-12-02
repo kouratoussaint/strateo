@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../offline/read_cache.dart';
+
 import 'profiles.dart';
 import 'social.dart';
 import 'workspaces.dart';
@@ -223,9 +225,14 @@ WorkspaceDetail workspaceDetailFromRow(Map<String, Object?> row, MemberRole? rol
 }
 
 class SupabaseWorkspaceDetailRepository implements WorkspaceDetailRepository {
-  SupabaseWorkspaceDetailRepository(this._client);
+  SupabaseWorkspaceDetailRepository(this._client, [ReadCache? cache]) : _cache = cache ?? MemoryReadCache();
 
   final sb.SupabaseClient _client;
+  final ReadCache _cache;
+  static const _columns =
+      'id, name, type, status, business_profiles(*), '
+      'business_objectives(id, objective, metric, target, deadline, status, created_at), '
+      'social_accounts(id, platform, profile_url, handle, status)';
 
   Future<T> _run<T>(Future<T> Function() action) async {
     try {
@@ -238,27 +245,31 @@ class SupabaseWorkspaceDetailRepository implements WorkspaceDetailRepository {
   }
 
   @override
-  Future<WorkspaceDetail> get(String workspaceId, String userId) => _run(() async {
-    final row = await _client
-        .from('workspaces')
-        .select(
-          'id, name, type, status, business_profiles(*), '
-          'business_objectives(id, objective, metric, target, deadline, status, created_at), '
-          'social_accounts(id, platform, profile_url, handle, status)',
-        )
-        .eq('id', workspaceId)
-        .maybeSingle();
-    if (row == null) throw const DataError(DataErrorKind.notFound);
-    final member = await _client
-        .from('workspace_members')
-        .select('role')
-        .eq('workspace_id', workspaceId)
-        .eq('user_id', userId)
-        .eq('status', 'active')
-        .maybeSingle();
-    final role = MemberRole.values.where((r) => r.name == member?['role']).firstOrNull;
-    return workspaceDetailFromRow(row, role);
-  });
+  Future<WorkspaceDetail> get(String workspaceId, String userId) => readThrough(
+    _cache,
+    userId: userId,
+    key: 'workspace:$workspaceId',
+    shape: '$_columns | role',
+    fetch: () async {
+      final row = await _client.from('workspaces').select(_columns).eq('id', workspaceId).maybeSingle();
+      if (row == null) return {'workspace': null};
+      final member = await _client
+          .from('workspace_members')
+          .select('role')
+          .eq('workspace_id', workspaceId)
+          .eq('user_id', userId)
+          .eq('status', 'active')
+          .maybeSingle();
+      return {'workspace': row, 'role': member?['role']};
+    },
+    map: (raw) {
+      final data = rowOf(raw)!;
+      final row = rowOf(data['workspace']);
+      if (row == null) throw const DataError(DataErrorKind.notFound);
+      final role = MemberRole.values.where((r) => r.name == data['role']).firstOrNull;
+      return workspaceDetailFromRow(row, role);
+    },
+  );
 
   @override
   Future<void> rename(String workspaceId, String name) => _run(() async {

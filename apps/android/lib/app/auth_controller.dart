@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_types.dart';
@@ -40,8 +42,12 @@ class AuthState {
 class AuthController extends Notifier<AuthState> {
   @override
   AuthState build() {
-    final gateway = ref.watch(servicesProvider).auth;
+    final services = ref.watch(servicesProvider);
+    final gateway = services.auth;
+    // Les données copiées sur l'appareil ne survivent jamais à la session (ADR-0031).
+    void forgetCopies() => unawaited(services.readCache.clear().catchError((Object _) {}));
     final sub = gateway.events.listen((event) {
+      if (event.user == null) forgetCopies();
       state = AuthState(
         user: event.user,
         passwordRecovery: event.passwordRecovery || (state.passwordRecovery && event.user != null),
@@ -49,7 +55,9 @@ class AuthController extends Notifier<AuthState> {
       );
     });
     ref.onDispose(sub.cancel);
-    return AuthState(user: gateway.currentUser);
+    final user = gateway.currentUser;
+    if (user == null) forgetCopies();
+    return AuthState(user: user);
   }
 
   /// Le nouveau mot de passe est enregistré : fin du parcours de réinitialisation.

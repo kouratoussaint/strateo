@@ -3,6 +3,8 @@ import 'dart:io';
 
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../offline/read_cache.dart';
+
 /// Modes de compte (profiles.account_mode) ; l'agence est simplifiée en V1.
 enum AccountMode { business, creator, smm, agency }
 
@@ -77,20 +79,21 @@ abstract interface class ProfileRepository {
 }
 
 class SupabaseProfileRepository implements ProfileRepository {
-  SupabaseProfileRepository(this._client);
+  SupabaseProfileRepository(this._client, [ReadCache? cache]) : _cache = cache ?? MemoryReadCache();
 
   final sb.SupabaseClient _client;
+  final ReadCache _cache;
   static const _columns = 'id, display_name, account_mode';
 
   @override
-  Future<Profile> get(String userId) async {
-    try {
-      final row = await _client.from('profiles').select(_columns).eq('id', userId).single();
-      return Profile.fromRow(row);
-    } on Object catch (e) {
-      throw classifyDataError(e);
-    }
-  }
+  Future<Profile> get(String userId) => readThrough(
+    _cache,
+    userId: userId,
+    key: 'profile',
+    shape: _columns,
+    fetch: () => _client.from('profiles').select(_columns).eq('id', userId).single(),
+    map: (raw) => Profile.fromRow(rowOf(raw)!),
+  );
 
   @override
   Future<Profile> updateDisplayName(String userId, String displayName) async {

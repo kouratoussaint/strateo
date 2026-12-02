@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../offline/read_cache.dart';
+
 import 'profiles.dart';
 
 enum WorkspaceType { business, creator, client, prospect }
@@ -97,22 +99,21 @@ abstract interface class WorkspaceRepository {
 }
 
 class SupabaseWorkspaceRepository implements WorkspaceRepository {
-  SupabaseWorkspaceRepository(this._client);
+  SupabaseWorkspaceRepository(this._client, [ReadCache? cache]) : _cache = cache ?? MemoryReadCache();
 
   final sb.SupabaseClient _client;
+  final ReadCache _cache;
+  static const _listColumns = 'id, name, type, status, business_profiles(sector_id, country, city)';
 
   @override
-  Future<List<WorkspaceSummary>> listMine() async {
-    try {
-      final rows = await _client
-          .from('workspaces')
-          .select('id, name, type, status, business_profiles(sector_id, country, city)')
-          .order('created_at', ascending: true);
-      return [for (final r in rows) WorkspaceSummary.fromRow(r)];
-    } on Object catch (e) {
-      throw classifyDataError(e);
-    }
-  }
+  Future<List<WorkspaceSummary>> listMine() => readThrough(
+    _cache,
+    userId: _client.auth.currentUser?.id,
+    key: 'workspaces',
+    shape: _listColumns,
+    fetch: () => _client.from('workspaces').select(_listColumns).order('created_at', ascending: true),
+    map: (raw) => [for (final r in rowsOf(raw)) WorkspaceSummary.fromRow(r)],
+  );
 
   @override
   Future<String> setup(SetupWorkspaceInput input) async {
@@ -139,12 +140,12 @@ class SupabaseWorkspaceRepository implements WorkspaceRepository {
   }
 
   @override
-  Future<List<Sector>> sectors() async {
-    try {
-      final rows = await _client.from('sectors').select('id, label').order('position', ascending: true);
-      return [for (final r in rows) Sector(r['id']! as String, r['label']! as String)];
-    } on Object catch (e) {
-      throw classifyDataError(e);
-    }
-  }
+  Future<List<Sector>> sectors() => readThrough(
+    _cache,
+    userId: _client.auth.currentUser?.id,
+    key: 'sectors',
+    shape: 'id, label',
+    fetch: () => _client.from('sectors').select('id, label').order('position', ascending: true),
+    map: (raw) => [for (final r in rowsOf(raw)) Sector(r['id']! as String, r['label']! as String)],
+  );
 }

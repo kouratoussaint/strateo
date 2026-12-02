@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../offline/read_cache.dart';
+
 import 'profiles.dart';
 
 /// États d'une tâche (contrainte de la table action_tasks).
@@ -105,9 +107,13 @@ ActionPlan actionPlanFromRow(Map<String, Object?> row) => ActionPlan(
 );
 
 class SupabasePlanRepository implements PlanRepository {
-  SupabasePlanRepository(this._client);
+  SupabasePlanRepository(this._client, [ReadCache? cache]) : _cache = cache ?? MemoryReadCache();
 
   final sb.SupabaseClient _client;
+  final ReadCache _cache;
+  static const _columns =
+      'id, workspace_id, audit_id, title, horizon_days, '
+      'action_tasks(id, recommendation_id, title, description, status, priority_level, due_at, completed_at)';
 
   Future<T> _run<T>(Future<T> Function() action) async {
     try {
@@ -124,19 +130,23 @@ class SupabasePlanRepository implements PlanRepository {
       _run(() => _client.rpc<String>('create_action_plan', params: {'p_plan': plan}));
 
   @override
-  Future<ActionPlan?> forAudit(String auditId) => _run(() async {
-    final row = await _client
+  Future<ActionPlan?> forAudit(String auditId) => readThrough(
+    _cache,
+    userId: _client.auth.currentUser?.id,
+    key: 'plan:$auditId',
+    shape: _columns,
+    fetch: () => _client
         .from('action_plans')
-        .select(
-          'id, workspace_id, audit_id, title, horizon_days, '
-          'action_tasks(id, recommendation_id, title, description, status, priority_level, due_at, completed_at)',
-        )
+        .select(_columns)
         .eq('audit_id', auditId)
         .order('created_at', ascending: false)
         .limit(1)
-        .maybeSingle();
-    return row == null ? null : actionPlanFromRow(row);
-  });
+        .maybeSingle(),
+    map: (raw) {
+      final row = rowOf(raw);
+      return row == null ? null : actionPlanFromRow(row);
+    },
+  );
 
   @override
   Future<void> setTaskStatus(String workspaceId, String taskId, String status) => _run(() async {

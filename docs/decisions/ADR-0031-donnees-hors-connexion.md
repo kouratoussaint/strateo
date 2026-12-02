@@ -20,4 +20,13 @@
 - La page de confidentialité décrit cette copie (contenu, durée, suppression à la déconnexion). Une personne ayant accès au navigateur pourrait la lire tant que le compte reste connecté, comme les pages déjà ouvertes : sur un appareil partagé, se déconnecter.
 - Sécurité : relire le compte sur l'appareil ne donne aucun accès au serveur (RLS et jetons inchangés) ; une valeur modifiée à la main n'ouvre que la copie locale portant cet identifiant.
 - Tests : règles de copie, IndexedDB, parcours (copie relue après rechargement sans réseau malgré l'échec des nouvelles lectures, supprimée à la déconnexion, ignorée si la forme des données diffère ou si elle a plus de sept jours), passerelle (compte relu seulement sur erreur réseau, lecture de la session, événement initial ignoré).
-- À suivre : parité Android (cache des lectures sur l'appareil), plans d'action et tâches dans la file d'attente.
+- À suivre : plans d'action et tâches dans la file d'attente.
+
+## Complément — Android (parité)
+
+- **Lecture réseau d'abord, copie en repli** (`lib/offline/read_cache.dart`, `readThrough`) dans les dépôts Supabase : chaque lecture réussie (profil, secteurs, espaces, fiche d'un espace avec le rôle, audits, détail d'un audit, plan d'action) copie la **réponse brute du serveur** ; les conversions en objets restent celles du code (aucune sérialisation supplémentaire). Sans réseau, la dernière copie est relue ; refus du serveur et autres erreurs jamais masqués ; donnée introuvable sur le serveur : copie retirée.
+- **Forme de la requête** (colonnes demandées) enregistrée avec chaque copie : une copie écrite par une version qui demandait d'autres colonnes est ignorée (équivalent de l'empreinte de la couche de données du Web).
+- **Fichier `read_cache.json`** du dossier privé de l'application (écriture atomique, opérations sérialisées), 7 jours au plus, 200 copies au plus (les plus anciennes retirées), propre à chaque compte, fichier illisible abandonné ; **supprimé à la déconnexion** et au démarrage sans session.
+- **Appareil hors ligne** (connectivité « aucune ») : copie relue sans requête. Si l'appareil se croit en ligne sans accès réel, le client Supabase réessaie les lectures (environ 7 s, réglage non transmis par `SupabaseClient.from` dans supabase 2.16.5) avant que la copie soit relue.
+- Session : supabase_flutter garde déjà la session enregistrée quand son renouvellement échoue faute de réseau (aucun changement).
+- Tests : règles (mémoire et fichier, plafond, fichier illisible), lecture réseau d'abord (copie, repli sur échec de connexion, refus non masqué, appareil hors ligne, donnée supprimée), dépôts Supabase réels sur un client HTTP simulé, suppression à la déconnexion.
