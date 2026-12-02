@@ -133,10 +133,37 @@ class AuditDetail {
   final List<StoredEvidence> evidence;
 }
 
+/// Audit d'un espace quelconque de l'utilisateur, avec le nom de l'espace (écran Audits, ADR-0041).
+class AuditListItem {
+  const AuditListItem({required this.summary, required this.workspaceName, this.workspaceArchived = false});
+
+  final AuditSummary summary;
+  final String workspaceName;
+  final bool workspaceArchived;
+}
+
+/// Recommandation rattachée à son audit (écran Conseils, ADR-0041).
+class AdviceItem {
+  const AdviceItem({required this.recommendation, required this.auditId, required this.workspaceId});
+
+  final StoredRecommendation recommendation;
+  final String auditId;
+  final String workspaceId;
+}
+
+/// Audits relus pour l'écran Audits (les plus récents ; la fiche de chaque espace garde son propre historique).
+const auditsListMax = 200;
+
 abstract interface class AuditRepository {
   Future<String> save(Map<String, Object?> payload);
   Future<List<AuditSummary>> listForWorkspace(String workspaceId);
   Future<AuditDetail> get(String auditId);
+
+  /// Audits de tous les espaces accessibles (RLS), du plus récent au plus ancien, [auditsListMax] au plus.
+  Future<List<AuditListItem>> listAll();
+
+  /// Recommandations des audits indiqués (écran Conseils), dans l'ordre de priorité.
+  Future<List<AdviceItem>> listRecommendations(List<String> auditIds);
 
   /// Suppression de l'historique avec ses résultats et ses plans (delete_audit, ADR-0025) ; false si déjà absent.
   Future<bool> remove(String auditId);
@@ -173,12 +200,43 @@ AuditSummary auditSummaryFromRow(Map<String, Object?> row) {
   );
 }
 
+/// Ordre d'affichage : niveau de priorité, puis priorité calculée décroissante.
+int compareByPriority(StoredRecommendation a, StoredRecommendation b) {
+  final byLevel = (_priorityOrder[a.priorityLevel] ?? 9).compareTo(_priorityOrder[b.priorityLevel] ?? 9);
+  return byLevel != 0 ? byLevel : (b.priority ?? -1).compareTo(a.priority ?? -1);
+}
+
 /// Recommandations triées par niveau de priorité puis par priorité décroissante.
-List<StoredRecommendation> sortRecommendations(List<StoredRecommendation> list) => [...list]
-  ..sort((a, b) {
-    final byLevel = (_priorityOrder[a.priorityLevel] ?? 9).compareTo(_priorityOrder[b.priorityLevel] ?? 9);
-    return byLevel != 0 ? byLevel : (b.priority ?? -1).compareTo(a.priority ?? -1);
-  });
+List<StoredRecommendation> sortRecommendations(List<StoredRecommendation> list) => [...list]..sort(compareByPriority);
+
+StoredRecommendation storedRecommendationFromRow(Map<String, Object?> r) => StoredRecommendation(
+  id: r['id']! as String,
+  criterionId: r['criterion_id'] as String?,
+  observation: r['observation']! as String,
+  action: r['action']! as String,
+  priority: _num(r['priority']),
+  priorityLevel: r['priority_level'] as String?,
+  costFcfa: _num(r['cost_fcfa']),
+  effort: r['effort'] as String?,
+  kpi: r['kpi'] as String?,
+  basis: r['basis'] as String?,
+  status: (r['status'] as String?) ?? 'open',
+);
+
+AuditListItem auditListItemFromRow(Map<String, Object?> row) {
+  final w = _one(row['workspaces']);
+  return AuditListItem(
+    summary: auditSummaryFromRow(row),
+    workspaceName: (w?['name'] as String?) ?? 'Espace',
+    workspaceArchived: w?['status'] == 'archived',
+  );
+}
+
+AdviceItem adviceItemFromRow(Map<String, Object?> r) => AdviceItem(
+  recommendation: storedRecommendationFromRow(r),
+  auditId: r['audit_id']! as String,
+  workspaceId: r['workspace_id']! as String,
+);
 
 AuditDetail auditDetailFromRow(Map<String, Object?> row) {
   final score = _one(row['audit_scores']);
@@ -208,22 +266,7 @@ AuditDetail auditDetailFromRow(Map<String, Object?> row) {
           evidenceIds: [for (final id in (c['evidence_ids'] as List<Object?>? ?? const [])) id! as String],
         ),
     ],
-    recommendations: sortRecommendations([
-      for (final r in list('recommendations'))
-        StoredRecommendation(
-          id: r['id']! as String,
-          criterionId: r['criterion_id'] as String?,
-          observation: r['observation']! as String,
-          action: r['action']! as String,
-          priority: _num(r['priority']),
-          priorityLevel: r['priority_level'] as String?,
-          costFcfa: _num(r['cost_fcfa']),
-          effort: r['effort'] as String?,
-          kpi: r['kpi'] as String?,
-          basis: r['basis'] as String?,
-          status: (r['status'] as String?) ?? 'open',
-        ),
-    ]),
+    recommendations: sortRecommendations([for (final r in list('recommendations')) storedRecommendationFromRow(r)]),
     evidence: [
       for (final e in list('audit_evidence'))
         StoredEvidence(
@@ -245,12 +288,16 @@ class SupabaseAuditRepository implements AuditRepository {
   static const _listColumns =
       'id, workspace_id, type, platform, period_start, period_end, status, completed_at, '
       'audit_scores(status, global_score, coverage)';
+  static const _recommendationColumns =
+      'id, criterion_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis, status';
+  static const _allColumns = '$_listColumns, workspaces(name, status)';
+  static const _adviceColumns = '$_recommendationColumns, audit_id, workspace_id';
   static const _detailColumns =
       'id, workspace_id, type, platform, period_start, period_end, status, completed_at, framework_version, '
       'audit_scores(status, global_score, score_level, coverage, coverage_level, reliability, engine_version), '
       'dimension_results(dimension_id, excluded, score, coverage), '
       'criterion_results(criterion_id, status, score, method, justification, evidence_ids), '
-      'recommendations(id, criterion_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis, status), '
+      'recommendations($_recommendationColumns), '
       'audit_evidence(id, evidence_source, confidence, excerpt, audit_sources(provenance))';
 
   Future<T> _run<T>(Future<T> Function() action) async {
@@ -284,6 +331,31 @@ class SupabaseAuditRepository implements AuditRepository {
         .limit(100),
     map: (raw) => [for (final r in rowsOf(raw)) auditSummaryFromRow(r)],
   );
+
+  @override
+  Future<List<AuditListItem>> listAll() => readThrough(
+    _cache,
+    userId: _client.auth.currentUser?.id,
+    key: 'allAudits',
+    shape: _allColumns,
+    fetch: () => _client.from('audits').select(_allColumns).order('created_at', ascending: false).limit(auditsListMax),
+    map: (raw) => [for (final r in rowsOf(raw)) auditListItemFromRow(r)],
+  );
+
+  @override
+  Future<List<AdviceItem>> listRecommendations(List<String> auditIds) async {
+    if (auditIds.isEmpty) return const [];
+    return readThrough(
+      _cache,
+      userId: _client.auth.currentUser?.id,
+      key: 'advice:${auditIds.join(',')}',
+      shape: _adviceColumns,
+      fetch: () => _client.from('recommendations').select(_adviceColumns).inFilter('audit_id', auditIds),
+      map: (raw) =>
+          [for (final r in rowsOf(raw)) adviceItemFromRow(r)]
+            ..sort((a, b) => compareByPriority(a.recommendation, b.recommendation)),
+    );
+  }
 
   @override
   Future<AuditDetail> get(String auditId) => readThrough(

@@ -1,6 +1,6 @@
 # ADR-0041 — Pages Audits et Conseils : tous les espaces, conseils du dernier audit terminé de chaque espace actif
 
-- Statut : Acceptée (Web) ; Android à suivre
+- Statut : Acceptée (Web et Android)
 - Date : 2026-12-02
 - Contexte : phase 10. La navigation de `05-ux-design.md` prévoit **Accueil, Audits, Conseils, Outils, Profil** (entreprise, créateur) et **Accueil, Clients, Audits, Conseils, Profil** (SMM, agence ; outils accessibles depuis l'accueil). Jusqu'ici, les audits et leurs recommandations n'étaient visibles que depuis la fiche de chaque espace. Règles : aucune statistique inventée, aucune fonction future visible, conseils justifiés par des preuves.
 
@@ -14,4 +14,5 @@
 ## Conséquences
 
 - Composants communs avec la fiche d'espace et la page de résultats (lien d'audit, recommandation) : un seul rendu à tester.
+- Mêmes règles en TypeScript et en Dart (sélection du dernier audit, filtres), mêmes parcours testés ; sur Android, l'onglet Audits reste actif sur le résultat d'un audit et les deux écrans sont vérifiés avec un texte agrandi à 200 % (un libellé de chargement qui débordait passe désormais à la ligne).
 - Limite assumée : au-delà de 200 audits, les plus anciens ne figurent que sur la fiche de leur espace.

@@ -67,3 +67,11 @@ String formatIsoDate(String iso) {
 
 /// États d'une recommandation autres que « ouverte » (parité Web).
 const recommendationStatusLabels = {'accepted': 'Retenue dans le plan', 'dismissed': 'Écartée', 'done': 'Réalisée'};
+
+/// Libellés du filtre d'état de l'écran Conseils (parité Web).
+const recommendationStatusFilterLabels = {
+  'open': 'Pas encore dans un plan',
+  'accepted': 'Retenues dans un plan',
+  'done': 'Réalisées',
+  'dismissed': 'Écartées',
+};

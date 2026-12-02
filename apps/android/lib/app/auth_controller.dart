@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/auth_types.dart';
 import '../audit/framework.dart';
 import '../brand/logo.dart';
+import '../data/audit_lists.dart';
 import '../data/audits.dart';
 import '../data/brand.dart';
 import '../data/notifications.dart';
@@ -101,6 +102,23 @@ final workspaceDetailProvider = FutureProvider.family<WorkspaceDetail, String>((
 final workspaceAuditsProvider = FutureProvider.family<List<AuditSummary>, String>(
   (ref, workspaceId) => ref.watch(servicesProvider).audits.listForWorkspace(workspaceId),
 );
+
+/// Audits de tous les espaces (écran Audits et base de l'écran Conseils, ADR-0041).
+final allAuditsProvider = FutureProvider<List<AuditListItem>>((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) throw StateError('Aucun utilisateur connecté');
+  return ref.watch(servicesProvider).audits.listAll();
+});
+
+/// Conseils : recommandations du dernier audit terminé de chaque espace actif (ADR-0041).
+typedef Advice = ({List<AuditListItem> audits, List<AdviceItem> items});
+
+final adviceProvider = FutureProvider<Advice>((ref) async {
+  final latest = latestAuditPerWorkspace(await ref.watch(allAuditsProvider.future));
+  if (latest.isEmpty) return (audits: latest, items: const <AdviceItem>[]);
+  final items = await ref.watch(servicesProvider).audits.listRecommendations([for (final a in latest) a.summary.id]);
+  return (audits: latest, items: items);
+});
 
 /// Audit enregistré.
 final auditProvider = FutureProvider.family<AuditDetail, String>(

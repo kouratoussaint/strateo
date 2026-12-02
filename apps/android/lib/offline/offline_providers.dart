@@ -80,6 +80,8 @@ class _OutboxSyncState extends ConsumerState<OutboxSync> with WidgetsBindingObse
       if ((result.sent > 0 || result.failed > 0) && mounted) {
         ref
           ..invalidate(workspaceAuditsProvider)
+          ..invalidate(allAuditsProvider)
+          ..invalidate(adviceProvider)
           ..invalidate(auditProvider)
           ..invalidate(planForAuditProvider);
         if (result.sent > 0) ref.read(feedbackProvider).success();

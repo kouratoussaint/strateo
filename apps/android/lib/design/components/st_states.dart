@@ -111,7 +111,8 @@ class StLoadingState extends StatelessWidget {
                   : CircularProgressIndicator(strokeWidth: 3, color: _primaryText(context)),
             ),
             const SizedBox(width: 12),
-            Text(label, style: Theme.of(context).textTheme.bodyMedium),
+            // Texte agrandi : le libellé passe à la ligne au lieu de déborder.
+            Flexible(child: Text(label, style: Theme.of(context).textTheme.bodyMedium)),
           ],
         ),
       ),
