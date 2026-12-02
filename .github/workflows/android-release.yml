@@ -1,10 +1,19 @@
 name: android-release
 
-# APK signé publié sur GitHub Releases pour un tag vX.Y.Z (PLAN.md, phase 13).
+# APK signé publié sur GitHub Releases (PLAN.md, phase 13, ADR-0046) :
+# - tag vX.Y.Z[-suffixe] poussé ou créé dans l'interface GitHub ;
+# - lancement manuel depuis main avec une version de pré-version : le workflow crée le tag et la pré-version ;
+# - lancement manuel sans version : compilation signée et vérifiée, sans publication.
 on:
   push:
     tags: ['v*.*.*']
   workflow_dispatch:
+    inputs:
+      version:
+        description: "Pré-version à publier (ex. 0.1.0-alpha.2), conforme à pubspec.yaml ; vide = compilation de contrôle sans publication"
+        required: false
+        default: ''
+        type: string
 
 permissions:
   contents: read
@@ -77,21 +86,44 @@ jobs:
             echo "keyAlias=$ANDROID_KEY_ALIAS"
             echo "keyPassword=$ANDROID_KEY_PASSWORD"
           } > android/key.properties
-      - name: Version (tag vX.Y.Z[-suffixe] conforme à pubspec.yaml)
+      - name: Version (conforme à pubspec.yaml ; pré-version seulement au lancement manuel)
         id: version
+        env:
+          INPUT_VERSION: ${{ inputs.version }}
         run: |
           base=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/^version: *([^+]+).*/\1/')
+          publish=false
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             name="${GITHUB_REF_NAME#v}"
-            if [ "${name%%-*}" != "$base" ]; then
-              echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à la version $base de pubspec.yaml."
+            publish=true
+          elif [ -n "$INPUT_VERSION" ]; then
+            name="${INPUT_VERSION#v}"
+            if [ "$GITHUB_REF" != refs/heads/main ]; then
+              echo "::error::Une publication se lance depuis main seulement (ici $GITHUB_REF)."
               exit 1
             fi
+            if ! [[ "$name" =~ ^[0-9]+\.[0-9]+\.[0-9]+-[0-9A-Za-z]+(\.[0-9A-Za-z]+)*$ ]]; then
+              echo "::error::« $name » n'est pas une pré-version (forme attendue : 0.1.0-alpha.2)."
+              exit 1
+            fi
+            if git ls-remote --exit-code --tags origin "refs/tags/v$name" >/dev/null; then
+              echo "::error::Le tag v$name existe déjà : une version publiée n'est jamais remplacée."
+              exit 1
+            fi
+            publish=true
           else
             name="$base-dev"
           fi
-          echo "name=$name" >> "$GITHUB_OUTPUT"
-          echo "Version $name, code $GITHUB_RUN_NUMBER (croissant : chaque APK installe par-dessus le précédent)"
+          if [ "$publish" = true ] && [ "${name%%-*}" != "$base" ]; then
+            echo "::error::La version $name ne correspond pas à la version $base de pubspec.yaml."
+            exit 1
+          fi
+          {
+            echo "name=$name"
+            echo "tag=v$name"
+            echo "publish=$publish"
+          } >> "$GITHUB_OUTPUT"
+          echo "Version $name, code $GITHUB_RUN_NUMBER (croissant : chaque APK installe par-dessus le précédent), publication : $publish"
       - run: flutter pub get
       - run: flutter test
       - name: Compilation APK release signé
@@ -124,12 +156,16 @@ jobs:
       - name: Supprimer la clé du runner
         if: always()
         run: rm -f android/app/upload-keystore.jks android/key.properties
-      - name: Publier (pré-version)
-        if: startsWith(github.ref, 'refs/tags/v')
+      - name: Publier (pré-version ; tag créé sur le commit compilé s'il n'existe pas)
+        if: steps.version.outputs.publish == 'true'
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
+          tag_name: ${{ steps.version.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          name: Stratéo ${{ steps.version.outputs.name }}
           prerelease: true
           body_path: .github/release-notes-android.md
+          fail_on_unmatched_files: true
           files: |
             release/*.apk
             release/SHA256SUMS.txt
