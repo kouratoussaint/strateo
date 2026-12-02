@@ -1,36 +1,80 @@
-import { Sparkles } from 'lucide-react';
-import { Card, EmptyState, ErrorState, Skeleton } from '../components/ui';
+import { Archive, MapPin } from 'lucide-react';
+import { Badge, Card, ErrorState, Skeleton } from '../components/ui';
+import { countryByCode } from '../data/geo';
 import { dataErrorMessage } from '../data/messages';
 import { useProfile } from '../data/useProfile';
+import { useSectors, useWorkspaces } from '../data/useWorkspaces';
+import { WORKSPACE_TYPE_LABELS, type WorkspaceSummary } from '../data/workspaces';
 import { usePageTitle } from '../hooks/usePageTitle';
 
-/** Accueil connecté. N'annonce que ce qui est disponible ; aucune donnée fictive. */
+function WorkspaceCard({ workspace, sectorLabel }: { workspace: WorkspaceSummary; sectorLabel: string | null }) {
+  const place = [workspace.city, countryByCode(workspace.country)?.label ?? workspace.country].filter(Boolean).join(', ');
+  return (
+    <Card className="flex flex-col gap-3 p-5">
+      <div className="flex flex-wrap items-center gap-2">
+        <h3 className="text-h3 font-semibold text-fg">{workspace.name}</h3>
+        <Badge tone={workspace.type === 'prospect' ? 'warning' : 'primary'}>{WORKSPACE_TYPE_LABELS[workspace.type]}</Badge>
+        {workspace.archived ? (
+          <Badge tone="neutral">
+            <Archive aria-hidden className="size-4" /> Archivé
+          </Badge>
+        ) : null}
+      </div>
+      <dl className="flex flex-col gap-1 text-secondary text-fg-muted">
+        <div>
+          <dt className="sr-only">Secteur</dt>
+          <dd>{sectorLabel ?? 'Secteur non renseigné'}</dd>
+        </div>
+        {place ? (
+          <div className="flex items-center gap-1">
+            <dt className="sr-only">Localisation</dt>
+            <MapPin aria-hidden className="size-4" />
+            <dd>{place}</dd>
+          </div>
+        ) : null}
+      </dl>
+    </Card>
+  );
+}
+
+/** Accueil connecté : espaces de l'utilisateur. N'annonce que ce qui est disponible ; aucune donnée fictive. */
 export function HomePage() {
   usePageTitle('Accueil');
   const profile = useProfile();
+  const workspaces = useWorkspaces();
+  const sectors = useSectors();
+  const clients = profile.data?.accountMode === 'smm' || profile.data?.accountMode === 'agency';
+  const sectorLabel = (id: string | null) => sectors.data?.find((s) => s.id === id)?.label ?? null;
+
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div className="flex flex-col gap-1">
-        {profile.isPending ? (
-          <Skeleton className="h-9 w-64" />
-        ) : (
-          <h1 className="text-h1 font-bold text-fg">
-            {profile.data?.displayName ? `Bonjour ${profile.data.displayName}` : 'Bonjour'}
-          </h1>
-        )}
+        <h1 className="text-h1 font-bold text-fg">
+          {profile.data?.displayName ? `Bonjour ${profile.data.displayName}` : 'Bonjour'}
+        </h1>
         <p className="text-fg-muted">Votre stratégie digitale, intelligemment.</p>
       </div>
-      {profile.isError ? (
-        <ErrorState titleAs="h2" title="Profil indisponible" description={dataErrorMessage(profile.error)} onRetry={() => void profile.refetch()} />
-      ) : null}
-      <Card className="p-2">
-        <EmptyState
-          icon={Sparkles}
-          titleAs="h2"
-          title="Votre compte est actif"
-          description="La création de votre espace, l’import de vos données et les premiers audits seront ouverts dans les prochaines versions de test."
-        />
-      </Card>
+      <section aria-labelledby="titre-espaces" className="flex flex-col gap-3">
+        <h2 id="titre-espaces" className="text-h2 font-semibold text-fg">
+          {clients ? 'Mes clients' : 'Mon espace'}
+        </h2>
+        {workspaces.isPending ? <Skeleton className="h-28 w-full" /> : null}
+        {workspaces.isError ? (
+          <ErrorState titleAs="h3" title="Espaces indisponibles" description={dataErrorMessage(workspaces.error)} onRetry={() => void workspaces.refetch()} />
+        ) : null}
+        {workspaces.data ? (
+          <ul className="grid gap-3 sm:grid-cols-2">
+            {workspaces.data.map((w) => (
+              <li key={w.id}>
+                <WorkspaceCard workspace={w} sectorLabel={sectorLabel(w.sectorId)} />
+              </li>
+            ))}
+          </ul>
+        ) : null}
+        <p className="text-secondary text-fg-muted">
+          L’import de vos données et les premiers audits seront ouverts dans les prochaines versions de test.
+        </p>
+      </section>
     </div>
   );
 }

@@ -12,9 +12,17 @@ export type Profile = {
 
 export const DISPLAY_NAME_MAX = 80;
 
+export const ACCOUNT_MODE_LABELS: Readonly<Record<AccountMode, string>> = {
+  business: 'Entreprise',
+  creator: 'Créateur de contenu',
+  smm: 'Social Media Manager',
+  agency: 'Agence',
+};
+
 export interface ProfileRepository {
   get(userId: string): Promise<Profile>;
   updateDisplayName(userId: string, displayName: string): Promise<Profile>;
+  setAccountMode(userId: string, mode: AccountMode): Promise<Profile>;
 }
 
 export class DataError extends Error {
@@ -60,6 +68,17 @@ export function createSupabaseProfileRepository(client: SupabaseClient): Profile
       const { data, error } = await client
         .from('profiles')
         .update({ display_name: value })
+        .eq('id', userId)
+        .select('id, display_name, account_mode')
+        .single();
+      if (error || !data) throw classifyDataError(error);
+      return toProfile(data as ProfileRow);
+    },
+    async setAccountMode(userId, mode) {
+      if (!MODES.includes(mode)) throw new DataError('invalid');
+      const { data, error } = await client
+        .from('profiles')
+        .update({ account_mode: mode })
         .eq('id', userId)
         .select('id, display_name, account_mode')
         .single();

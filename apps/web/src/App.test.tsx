@@ -1,7 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { readThemePreference } from './theme/theme';
-import { fakeServices } from './test/fakes';
+import { fakeServices, onboard } from './test/fakes';
 import { location, renderApp } from './test/render-app';
 
 /** Libellé exact, astérisque des champs obligatoires compris. */
@@ -13,15 +13,16 @@ const heading = (name: string | RegExp) => screen.findByRole('heading', { level:
 function signedIn(displayName = 'Awa Ouédraogo') {
   const ctx = fakeServices();
   const account = ctx.auth.addAccount('awa@exemple.bf', 'Motdepasse1', { displayName });
+  onboard(ctx, account);
   ctx.auth.signInAs(account);
   return { ...ctx, account };
 }
 
 describe('accès sans session', () => {
   it('renvoie vers la connexion et mémorise la page demandée', async () => {
-    const { services, auth } = fakeServices();
-    auth.addAccount('awa@exemple.bf', 'Motdepasse1', { displayName: 'Awa' });
-    renderApp('/profil', services);
+    const ctx = fakeServices();
+    onboard(ctx, ctx.auth.addAccount('awa@exemple.bf', 'Motdepasse1', { displayName: 'Awa' }));
+    renderApp('/profil', ctx.services);
     await heading('Connexion');
     expect(location.current).toBe('/connexion?suite=%2Fprofil');
     type('Adresse e-mail', 'awa@exemple.bf');
@@ -144,8 +145,10 @@ describe('inscription', () => {
 
 describe('confirmation de l’adresse', () => {
   it('active le compte avec le code du lien, une seule fois malgré le mode strict', async () => {
-    const { services, auth } = fakeServices();
+    const ctx = fakeServices();
+    const { services, auth } = ctx;
     const account = auth.addAccount('awa@exemple.bf', 'Motdepasse1', { confirmed: false, displayName: 'Awa' });
+    onboard(ctx, account);
     auth.codes.set('code-ok', account.id);
     renderApp('/auth/confirmation?code=code-ok', services);
     await heading('Adresse confirmée');
@@ -256,8 +259,10 @@ describe('application connectée', () => {
   });
 
   it('se déconnecte et n’expose pas les données mises en cache au compte suivant', async () => {
-    const { services, auth } = signedIn('Awa');
+    const ctx = signedIn('Awa');
+    const { services, auth } = ctx;
     const other = auth.addAccount('ali@exemple.bf', 'Motdepasse2', { displayName: 'Ali' });
+    onboard(ctx, other, 'smm', { name: 'Client d’Ali' });
     renderApp('/', services);
     await heading('Bonjour Awa');
     fireEvent.click(screen.getByRole('link', { name: 'Profil et paramètres' }));

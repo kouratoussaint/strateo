@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router';
 import { describe, expect, it } from 'vitest';
 import { App } from '../App';
 import { axeViolations } from '../test/axe';
-import { fakeServices } from '../test/fakes';
+import { fakeServices, onboard } from '../test/fakes';
 import { renderApp } from '../test/render-app';
 import { DesignSystemPage } from './DesignSystemPage';
 
@@ -29,9 +29,11 @@ describe('accessibilité (axe-core)', () => {
     ['/', /^Bonjour/],
     ['/profil', 'Profil'],
   ])('%s (connecté) sans violation', async (path, title) => {
-    const { services, auth } = fakeServices();
-    auth.signInAs(auth.addAccount('awa@exemple.bf', 'Motdepasse1', { displayName: 'Awa' }));
-    const { container } = renderApp(path, services);
+    const ctx = fakeServices();
+    const account = ctx.auth.addAccount('awa@exemple.bf', 'Motdepasse1', { displayName: 'Awa' });
+    onboard(ctx, account);
+    ctx.auth.signInAs(account);
+    const { container } = renderApp(path, ctx.services);
     await h1(title);
     await screen.findByText('Votre stratégie digitale, intelligemment.').catch(() => undefined);
     expect(await axeViolations(container)).toEqual([]);

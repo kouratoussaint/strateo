@@ -4,7 +4,7 @@ import { Link } from 'react-router';
 import { useAuth, useCurrentUser } from '../auth/AuthProvider';
 import { ThemeSwitch } from '../components/theme-switch';
 import { Alert, Button, Card, ErrorState, Skeleton, TextField } from '../components/ui';
-import { DISPLAY_NAME_MAX } from '../data/profiles';
+import { ACCOUNT_MODE_LABELS, DISPLAY_NAME_MAX } from '../data/profiles';
 import { dataErrorMessage } from '../data/messages';
 import { useProfile, useUpdateDisplayName } from '../data/useProfile';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -72,6 +72,12 @@ export function ProfilePage() {
         <dl className="flex flex-col gap-1">
           <dt className="text-secondary text-fg-muted">Adresse e-mail</dt>
           <dd className="font-medium break-all text-fg">{user.email ?? 'Non renseignée'}</dd>
+          {profile.data?.accountMode ? (
+            <>
+              <dt className="mt-2 text-secondary text-fg-muted">Mode d’utilisation</dt>
+              <dd className="font-medium text-fg">{ACCOUNT_MODE_LABELS[profile.data.accountMode]}</dd>
+            </>
+          ) : null}
         </dl>
         {profile.isPending ? <Skeleton className="h-14 w-full" /> : null}
         {profile.isError ? (

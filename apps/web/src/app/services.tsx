@@ -4,11 +4,13 @@ import { createSupabaseAuthGateway } from '../auth/supabase-gateway';
 import type { AuthGateway } from '../auth/types';
 import type { SupabasePublicConfig } from '../config/supabase-config';
 import { createSupabaseProfileRepository, type ProfileRepository } from '../data/profiles';
+import { createSupabaseWorkspaceRepository, type WorkspaceRepository } from '../data/workspaces';
 
 /** Services de l'application, injectés pour pouvoir être remplacés par des doubles dans les tests. */
 export type AppServices = {
   readonly auth: AuthGateway;
   readonly profiles: ProfileRepository;
+  readonly workspaces: WorkspaceRepository;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -21,7 +23,11 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
       detectSessionInUrl: false,
     },
   });
-  return { auth: createSupabaseAuthGateway(client), profiles: createSupabaseProfileRepository(client) };
+  return {
+    auth: createSupabaseAuthGateway(client),
+    profiles: createSupabaseProfileRepository(client),
+    workspaces: createSupabaseWorkspaceRepository(client),
+  };
 }
 
 const ServicesContext = createContext<AppServices | null>(null);
