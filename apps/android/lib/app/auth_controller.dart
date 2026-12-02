@@ -4,7 +4,9 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_types.dart';
 import '../audit/framework.dart';
+import '../brand/logo.dart';
 import '../data/audits.dart';
+import '../data/brand.dart';
 import '../data/plans.dart';
 import '../data/workspace_detail.dart';
 
@@ -105,6 +107,18 @@ final auditProvider = FutureProvider.family<AuditDetail, String>(
 
 /// Référentiel embarqué (copie de frameworks/reference.json).
 final frameworkProvider = FutureProvider<sc.Framework>((ref) => loadFramework());
+
+/// Kit de marque d'un espace (null s'il n'a jamais été renseigné, ADR-0033).
+final brandKitProvider = FutureProvider.family<BrandKit?, String>(
+  (ref, workspaceId) => ref.watch(servicesProvider).brand.kit(workspaceId),
+);
+
+/// Logo du préparateur des rapports (compte connecté), ou null.
+final myLogoProvider = FutureProvider<Logo?>((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return null;
+  return ref.watch(servicesProvider).brand.myLogo(userId);
+});
 
 /// Plan d'action créé à partir d'un audit (null s'il n'existe pas encore).
 final planForAuditProvider = FutureProvider.family<ActionPlan?, String>(

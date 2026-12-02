@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:typed_data';
 
 import 'package:strateo_app/app/feedback.dart';
@@ -16,6 +17,8 @@ import 'package:strateo_app/imports/file_source.dart';
 import 'package:strateo_app/offline/connectivity.dart';
 import 'package:strateo_app/offline/outbox.dart';
 import 'package:strateo_app/offline/read_cache.dart';
+import 'package:strateo_app/brand/logo.dart';
+import 'package:strateo_app/data/brand.dart';
 import 'package:strateo_app/report/share.dart';
 
 class FakeAccount {
@@ -610,6 +613,78 @@ class FakePlans implements PlanRepository {
   }
 }
 
+/// Kit de marque et logos en mémoire, avec les règles de la base (gestionnaires de l'espace, titulaire du logo).
+class FakeBrand implements BrandRepository {
+  FakeBrand(this.auth, this.store);
+
+  final FakeAuth auth;
+  final FakeWorkspaces store;
+  final kits = <String, BrandKit>{};
+  final logos = <String, Logo>{};
+  DataErrorKind? failNext;
+
+  void _take() {
+    final kind = failNext;
+    if (kind != null) {
+      failNext = null;
+      throw DataError(kind);
+    }
+  }
+
+  bool _manageable(String workspaceId) =>
+      store.rows.any((w) => w.summary.id == workspaceId && w.ownerId == auth.currentUser?.id && !w.summary.archived);
+
+  @override
+  Future<BrandKit?> kit(String workspaceId) async {
+    _take();
+    if (!store.rows.any((w) => w.summary.id == workspaceId && w.ownerId == auth.currentUser?.id)) return null;
+    return kits[workspaceId];
+  }
+
+  @override
+  Future<void> saveKit(
+    String workspaceId, {
+    required List<String> palette,
+    required List<String> fonts,
+    String? notes,
+  }) async {
+    _take();
+    final invalid = validateBrandKit(palette: palette, fonts: fonts, notes: notes);
+    if (invalid != null) throw invalid;
+    if (!_manageable(workspaceId)) throw const DataError(DataErrorKind.forbidden);
+    kits[workspaceId] = BrandKit(palette: palette, fonts: fonts, notes: notes, logo: kits[workspaceId]?.logo);
+  }
+
+  @override
+  Future<void> setKitLogo(String workspaceId, Logo? logo) async {
+    _take();
+    if (!_manageable(workspaceId)) throw const DataError(DataErrorKind.forbidden);
+    kits[workspaceId] = (kits[workspaceId] ?? const BrandKit()).withLogo(logo);
+  }
+
+  @override
+  Future<Logo?> myLogo(String userId) async {
+    _take();
+    return userId == auth.currentUser?.id ? logos[userId] : null;
+  }
+
+  @override
+  Future<void> setMyLogo(String userId, Logo? logo) async {
+    _take();
+    if (userId != auth.currentUser?.id) throw const DataError(DataErrorKind.forbidden);
+    if (logo == null) {
+      logos.remove(userId);
+    } else {
+      logos[userId] = logo;
+    }
+  }
+}
+
+/// PNG 1 × 1 valide.
+final tinyPng = base64Decode(
+  'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==',
+);
+
 /// Partage du rapport enregistré en mémoire (pas de feuille de partage en test).
 class FakeReportSharer implements ReportSharer {
   final shared = <(Uint8List, String)>[];
@@ -744,6 +819,10 @@ class Fakes {
   late final FakeAudits audits;
   late final FakePlans plans;
   late final FakeAccountRepo account;
+  late final FakeBrand brand = FakeBrand(auth, workspaces);
+
+  /// Formats reçus par la préparation des logos (exécutée sans isolat en test).
+  final logoFormats = <ImageFormat>[];
   final reportSharer = FakeReportSharer();
   final fileSource = FakeFileSource();
   final feedback = FakeFeedbackDevice();
@@ -760,7 +839,15 @@ class Fakes {
     audits: audits,
     plans: plans,
     account: account,
+    brand: brand,
     themeStore: themeStore,
+    prepareLogoBytes: (bytes) async => prepareLogo(
+      bytes,
+      reduce: (b, format) {
+        logoFormats.add(format);
+        return reduceToPng(b, format);
+      },
+    ),
     reportSharer: reportSharer,
     fileSource: fileSource,
     feedbackDevice: feedback,

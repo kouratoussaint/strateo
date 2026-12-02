@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import '../app/services.dart';
 import '../auth/auth_types.dart';
 import 'audits.dart';
+import 'brand.dart';
 import 'plans.dart';
 import 'workspace_detail.dart';
 
@@ -85,7 +86,7 @@ Map<String, Object?> _audit(AuditDetail a, ActionPlan? plan) {
   };
 }
 
-Map<String, Object?> _workspace(WorkspaceDetail w, List<Map<String, Object?>> audits) => {
+Map<String, Object?> _workspace(WorkspaceDetail w, BrandKit? brandKit, List<Map<String, Object?>> audits) => {
   'id': w.id,
   'name': w.name,
   'type': w.type.name,
@@ -119,21 +120,25 @@ Map<String, Object?> _workspace(WorkspaceDetail w, List<Map<String, Object?>> au
     for (final a in w.socialAccounts)
       {'id': a.id, 'platform': a.platform.label, 'profileUrl': a.profileUrl, 'handle': a.handle},
   ],
+  'brandKit': brandKit?.toJson(),
   'audits': audits,
 };
 
 /// Export de toutes les données accessibles au compte (portabilité, parité Web, ADR-0027), lu avec les droits de
-/// l'application (RLS) : profil, espaces, fiches, objectifs, profils sociaux, audits, preuves, plans d'action.
+/// l'application (RLS) : profil et logo des rapports, espaces, fiches, kits de marque, objectifs, profils sociaux,
+/// audits, preuves, plans d'action.
 Future<Map<String, Object?>> collectExport(AppServices services, AuthUser user, DateTime now) async {
   final profile = await services.profiles.get(user.id);
+  final reportLogo = await services.brand.myLogo(user.id);
   final workspaces = <Map<String, Object?>>[];
   for (final s in await services.workspaces.listMine()) {
     final detail = await services.workspaceDetail.get(s.id, user.id);
+    final brandKit = await services.brand.kit(s.id);
     final audits = <Map<String, Object?>>[];
     for (final a in await services.audits.listForWorkspace(s.id)) {
       audits.add(_audit(await services.audits.get(a.id), await services.plans.forAudit(a.id)));
     }
-    workspaces.add(_workspace(detail, audits));
+    workspaces.add(_workspace(detail, brandKit, audits));
   }
   return {
     'format': exportFormat,
@@ -144,11 +149,13 @@ Future<Map<String, Object?>> collectExport(AppServices services, AuthUser user, 
       'email': user.email,
       'displayName': profile.displayName,
       'accountMode': profile.accountMode?.name,
+      'reportLogo': reportLogo?.toJson(),
     },
     'workspaces': workspaces,
     'notes': [
       'Les valeurs null correspondent à des données non disponibles (N/D), jamais à 0.',
       'Les fichiers importés ne sont pas conservés par Stratéo : seuls leur nom et leur empreinte figurent dans les sources des audits.',
+      'Les logos (kit de marque, logo de vos rapports) figurent en PNG encodé en base64, avec leur empreinte SHA-256.',
     ],
   };
 }

@@ -22,7 +22,9 @@ class PrivacyScreen extends StatelessWidget {
       'Hébergement et isolation',
       'Les données sont enregistrées dans une base PostgreSQL hébergée par Supabase, dans l’Union européenne. Chaque '
           'espace (entreprise, créateur, client ou prospect) est isolé : seules les personnes qui en sont membres '
-          'peuvent y accéder.',
+          'peuvent y accéder. Les logos que vous ajoutez (kit de marque d’un espace, logo de vos rapports) sont réduits '
+          'et nettoyés sur votre appareil avant l’envoi (métadonnées supprimées, dont une éventuelle position), puis '
+          'supprimés avec l’espace ou le compte.',
     ),
     (
       'Intelligence artificielle',
