@@ -33,12 +33,23 @@ class AuditSummary {
 }
 
 class StoredCriterion {
-  const StoredCriterion({required this.criterionId, required this.status, this.score, this.justification});
+  const StoredCriterion({
+    required this.criterionId,
+    required this.status,
+    this.score,
+    this.justification,
+    this.method = 'algorithmic',
+    this.evidenceIds = const [],
+  });
 
   final String criterionId;
   final String status;
   final double? score;
   final String? justification;
+
+  /// algorithmic, hybrid, ai ou manual.
+  final String method;
+  final List<String> evidenceIds;
 }
 
 class StoredDimension {
@@ -81,12 +92,21 @@ class StoredRecommendation {
 }
 
 class StoredEvidence {
-  const StoredEvidence({required this.id, required this.source, required this.provenance, this.excerpt});
+  const StoredEvidence({
+    required this.id,
+    required this.source,
+    required this.provenance,
+    this.excerpt,
+    this.confidence,
+  });
 
   final String id;
   final String source;
   final String provenance;
   final String? excerpt;
+
+  /// Confiance 0–1 (OCR, IA), null pour les autres sources.
+  final double? confidence;
 }
 
 class AuditDetail {
@@ -115,6 +135,9 @@ abstract interface class AuditRepository {
   Future<String> save(Map<String, Object?> payload);
   Future<List<AuditSummary>> listForWorkspace(String workspaceId);
   Future<AuditDetail> get(String auditId);
+
+  /// Suppression de l'historique avec ses résultats et ses plans (delete_audit, ADR-0025) ; false si déjà absent.
+  Future<bool> remove(String auditId);
 }
 
 double? _num(Object? v) => switch (v) {
@@ -179,6 +202,8 @@ AuditDetail auditDetailFromRow(Map<String, Object?> row) {
           status: c['status']! as String,
           score: _num(c['score']),
           justification: c['justification'] as String?,
+          method: (c['method'] as String?) ?? 'algorithmic',
+          evidenceIds: [for (final id in (c['evidence_ids'] as List<Object?>? ?? const [])) id! as String],
         ),
     ],
     recommendations: sortRecommendations([
@@ -204,6 +229,7 @@ AuditDetail auditDetailFromRow(Map<String, Object?> row) {
           source: e['evidence_source']! as String,
           provenance: (_one(e['audit_sources'])?['provenance'] as String?) ?? 'Source non décrite',
           excerpt: e['excerpt'] as String?,
+          confidence: _num(e['confidence']),
         ),
     ],
   );
@@ -229,6 +255,9 @@ class SupabaseAuditRepository implements AuditRepository {
       _run(() => _client.rpc<String>('save_core_audit', params: {'p_audit': payload}));
 
   @override
+  Future<bool> remove(String auditId) => _run(() => _client.rpc<bool>('delete_audit', params: {'p_audit': auditId}));
+
+  @override
   Future<List<AuditSummary>> listForWorkspace(String workspaceId) => _run(() async {
     final rows = await _client
         .from('audits')
@@ -250,9 +279,9 @@ class SupabaseAuditRepository implements AuditRepository {
           'id, workspace_id, type, platform, period_start, period_end, status, completed_at, framework_version, '
           'audit_scores(status, global_score, score_level, coverage, coverage_level, reliability, engine_version), '
           'dimension_results(dimension_id, excluded, score, coverage), '
-          'criterion_results(criterion_id, status, score, justification), '
+          'criterion_results(criterion_id, status, score, method, justification, evidence_ids), '
           'recommendations(id, criterion_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis, status), '
-          'audit_evidence(id, evidence_source, excerpt, audit_sources(provenance))',
+          'audit_evidence(id, evidence_source, confidence, excerpt, audit_sources(provenance))',
         )
         .eq('id', auditId)
         .maybeSingle();

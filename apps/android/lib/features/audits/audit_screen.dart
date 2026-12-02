@@ -9,6 +9,8 @@ import '../../data/audits.dart';
 import '../../data/profiles.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
+import '../history/comparison_section.dart';
+import '../history/delete_audit.dart';
 import '../plan/plan_section.dart';
 import '../report/report_button.dart';
 import 'audit_labels.dart';
@@ -148,6 +150,8 @@ class _Body extends StatelessWidget {
         const SizedBox(height: 16),
         card('Plan d’action', [PlanSection(audit: a, editable: editable)]),
         const SizedBox(height: 16),
+        card('Évolution', [ComparisonSection(audit: a)]),
+        const SizedBox(height: 16),
         card('Critères analysés', [
           Text(
             'N/D : donnée non disponible (jamais comptée comme 0). Les critères hors du périmètre de cet audit ne sont pas affichés.',
@@ -193,6 +197,10 @@ class _Body extends StatelessWidget {
                 'il ne garantit ni ventes ni résultats.',
           ),
         ]),
+        if (editable) ...[
+          const SizedBox(height: 16),
+          DeleteAudit(auditId: a.summary.id, workspaceId: a.summary.workspaceId),
+        ],
       ],
     );
   }

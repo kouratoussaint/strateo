@@ -403,12 +403,22 @@ class FakeAudits implements AuditRepository {
 
   /// Recommandations passées à « acceptée » (par la création d'un plan).
   final accepted = <String>{};
+  final removeCalls = <String>[];
+  DataErrorKind? failRemoveNext;
+
+  /// Appelé après une suppression (les plans de l'audit disparaissent avec lui, comme delete_audit).
+  void Function(String auditId) onRemove = (_) {};
 
   bool _mine(Object? workspaceId) =>
       store.rows.any((w) => w.summary.id == workspaceId && w.ownerId == auth.currentUser?.id);
 
   /// Audit terminé déposé directement (sans passer par le moteur) pour les tests de suivi.
-  void seed(String id, String workspaceId, List<Map<String, Object?>> recommendations) {
+  void seed(
+    String id,
+    String workspaceId,
+    List<Map<String, Object?>> recommendations, [
+    Map<String, Object?> extra = const {},
+  ]) {
     saved[id] = {
       'id': id,
       'workspace_id': workspaceId,
@@ -424,6 +434,7 @@ class FakeAudits implements AuditRepository {
       'criteria': <Map<String, Object?>>[],
       'dimensions': <Map<String, Object?>>[],
       'recommendations': recommendations,
+      ...extra,
     };
   }
 
@@ -447,7 +458,7 @@ class FakeAudits implements AuditRepository {
     return {
       ...p,
       'status': p['final_status'],
-      'completed_at': '2026-12-02T10:00:00Z',
+      'completed_at': p['completed_at'] ?? '2026-12-02T10:00:00Z',
       'audit_scores': p['score'],
       'dimension_results': p['dimensions'],
       'criterion_results': p['criteria'],
@@ -460,6 +471,24 @@ class FakeAudits implements AuditRepository {
           {...e, 'audit_sources': sources[e['source_id']]},
       ],
     };
+  }
+
+  @override
+  Future<bool> remove(String auditId) async {
+    removeCalls.add(auditId);
+    final kind = failRemoveNext;
+    if (kind != null) {
+      failRemoveNext = null;
+      throw DataError(kind);
+    }
+    final p = saved[auditId];
+    if (p == null || !_mine(p['workspace_id'])) return false;
+    if (store.rows.any((w) => w.summary.id == p['workspace_id'] && w.summary.archived)) {
+      throw const DataError(DataErrorKind.forbidden);
+    }
+    saved.remove(auditId);
+    onRemove(auditId);
+    return true;
   }
 
   @override
@@ -574,6 +603,7 @@ class Fakes {
     workspaceDetail = FakeWorkspaceDetail(auth, workspaces);
     audits = FakeAudits(auth, workspaces);
     plans = FakePlans(auth, workspaces, audits);
+    audits.onRemove = (auditId) => plans.plans.removeWhere((_, p) => p.auditId == auditId);
   }
 
   final FakeAuth auth;

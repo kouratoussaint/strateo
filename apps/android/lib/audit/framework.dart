@@ -6,8 +6,11 @@ import 'package:strateo_score_engine/strateo_score_engine.dart' as sc;
 /// Chemin de la copie embarquée du référentiel (identique à frameworks/reference.json, vérifié par test).
 const frameworkAsset = 'assets/frameworks/reference.json';
 
-Future<sc.Framework> loadFramework() async =>
-    sc.Framework.fromJson(jsonDecode(await rootBundle.loadString(frameworkAsset)) as Map<String, Object?>);
+/// Lu une fois par session (le fournisseur Riverpod garde le résultat) : pas de cache du bundle, dont la
+/// promesse partagée ne se résout pas d'un test à l'autre.
+Future<sc.Framework> loadFramework() async => sc.Framework.fromJson(
+  jsonDecode(await rootBundle.loadString(frameworkAsset, cache: false)) as Map<String, Object?>,
+);
 
 const dimensionLabels = {
   'profile': 'Profil',
