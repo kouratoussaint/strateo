@@ -25,6 +25,8 @@ dependencies:
   flutter_secure_storage: 11.2.0
   shared_preferences: 2.5.6
   pdf: 3.13.1
+  # Réduction des logos sur l'appareil (ADR-0033), MIT ; déjà présent par pdf.
+  image: ^4.13.1
   printing: 5.15.1
   archive: ^4.7.1
   xml: ^7.1.0

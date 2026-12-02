@@ -18,6 +18,7 @@ import '../account/delete_workspace.dart';
 import '../../audit/draft.dart';
 import '../audits/audit_labels.dart';
 import '../auth/auth_scaffold.dart';
+import '../brand/brand_kit_section.dart';
 
 /// Section de la fiche (titre et contenu dans une carte).
 class _Section extends StatelessWidget {
@@ -110,6 +111,8 @@ class WorkspaceScreen extends ConsumerWidget {
           _Identity(key: ValueKey('id-${value.name}-${value.archived}'), w: value),
           const SizedBox(height: 16),
           _ProfileSection(key: ValueKey('profil-${value.archived}'), w: value),
+          const SizedBox(height: 16),
+          BrandKitSection(key: ValueKey('marque-${value.archived}'), w: value),
           const SizedBox(height: 16),
           _Objectives(w: value),
           const SizedBox(height: 16),

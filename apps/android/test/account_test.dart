@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import 'package:strateo_app/app/app.dart';
 import 'package:strateo_app/data/profiles.dart';
 import 'package:strateo_app/design/components.dart';
+import 'package:strateo_app/brand/logo.dart';
+import 'package:strateo_app/data/brand.dart';
 
 import 'support/fakes.dart';
 
@@ -59,6 +61,12 @@ void main() {
         {'id': 't1', 'title': 'Tâche', 'priority_level': 'low'},
       ],
     });
+    final wsId = f.workspaces.rows.single.summary.id;
+    f.brand.kits[wsId] = BrandKit(
+      palette: const ['#041B3D'],
+      logo: Logo(png: 'iVBORw0KGgo', sha256: 'a' * 64),
+    );
+    f.brand.logos[f.auth.currentUser!.id] = Logo(png: 'iVBORw0KGgo', sha256: 'b' * 64);
     f.fileSource.cancelSave = true;
     await tapText(tester, 'Exporter mes données');
     expect(find.textContaining('Fichier enregistré'), findsNothing);
@@ -74,6 +82,9 @@ void main() {
     expect(data['account'], containsPair('email', 'awa@exemple.bf'));
     final ws = (data['workspaces']! as List).single as Map<String, Object?>;
     expect(ws['name'], 'Maison Lysa');
+    expect(((ws['brandKit']! as Map)['logo'] as Map)['sha256'], 'a' * 64);
+    expect((ws['brandKit']! as Map)['palette'], ['#041B3D']);
+    expect(((data['account']! as Map)['reportLogo'] as Map)['sha256'], 'b' * 64);
     final audit = (ws['audits']! as List).single as Map<String, Object?>;
     expect(audit['id'], 'audit-1');
     expect((audit['recommendations']! as List), hasLength(1));

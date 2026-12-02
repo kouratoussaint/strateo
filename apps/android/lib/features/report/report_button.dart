@@ -54,7 +54,12 @@ class _ReportButtonState extends ConsumerState<ReportButton> {
         timezone: workspace.profile?.timezone ?? 'Africa/Ouagadougou',
         framework: ref.read(frameworkProvider).value,
       );
-      final bytes = await renderReportPdf(model, await loadReportAssets(rootBundle), now);
+      // Logos du kit de marque et du préparateur (ADR-0033) ; indisponibles : rapport sans logo.
+      final clientLogo = await ref.read(brandKitProvider(a.summary.workspaceId).future).catchError((Object _) => null);
+      final preparerLogo = await ref.read(myLogoProvider.future).catchError((Object _) => null);
+      final assets = (await loadReportAssets(rootBundle))
+          .withLogos(client: clientLogo?.logo?.bytes, preparer: preparerLogo?.bytes);
+      final bytes = await renderReportPdf(model, assets, now);
       await ref.read(servicesProvider).reportSharer.share(bytes, model.fileName);
       ref.read(feedbackProvider).reportReady();
       if (mounted) setState(() => _done = model.fileName);

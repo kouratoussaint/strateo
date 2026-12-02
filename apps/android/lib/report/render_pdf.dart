@@ -7,12 +7,34 @@ import 'package:pdf/widgets.dart' as pw;
 import '../design/tokens.g.dart';
 import 'model.dart';
 
-/// Ressources du rapport : Inter 400 et 600 statiques (identiques au Web) et symbole validé.
+/// Ressources du rapport : Inter 400 et 600 statiques (identiques au Web), symbole validé et logos facultatifs du
+/// client et du préparateur (kit de marque, ADR-0033).
 class ReportAssets {
-  const ReportAssets({required this.regular, required this.semibold, required this.symbol});
+  const ReportAssets({
+    required this.regular,
+    required this.semibold,
+    required this.symbol,
+    this.clientLogo,
+    this.preparerLogo,
+  });
   final ByteData regular;
   final ByteData semibold;
   final Uint8List symbol;
+  final Uint8List? clientLogo;
+  final Uint8List? preparerLogo;
+
+  ReportAssets withLogos({Uint8List? client, Uint8List? preparer}) =>
+      ReportAssets(regular: regular, semibold: semibold, symbol: symbol, clientLogo: client, preparerLogo: preparer);
+}
+
+/// Logo facultatif : une image illisible est ignorée (le rapport reste générable).
+pw.MemoryImage? _logo(Uint8List? bytes) {
+  if (bytes == null) return null;
+  try {
+    return pw.MemoryImage(bytes);
+  } on Object {
+    return null;
+  }
 }
 
 PdfColor _c(Color c) => PdfColor.fromInt(c.toARGB32());
@@ -65,6 +87,8 @@ Future<Uint8List> renderReportPdf(ReportModel model, ReportAssets assets, DateTi
   final muted = body.copyWith(color: _muted);
   final strong = body.copyWith(fontWeight: pw.FontWeight.bold, fontSize: 11);
   final symbol = pw.MemoryImage(assets.symbol);
+  final preparerLogo = _logo(assets.preparerLogo);
+  final clientLogo = _logo(assets.clientLogo);
 
   pw.Widget facts(List<(String, String)> rows) => pw.Column(
     crossAxisAlignment: pw.CrossAxisAlignment.start,
@@ -173,9 +197,25 @@ Future<Uint8List> renderReportPdf(ReportModel model, ReportAssets assets, DateTi
             pw.Image(symbol, height: 34),
             pw.SizedBox(width: 10),
             pw.Text('Stratéo', style: body.copyWith(fontWeight: pw.FontWeight.bold, fontSize: 18)),
+            // Logo du préparateur du rapport, à droite de l'en-tête (parité Web).
+            if (preparerLogo != null) ...[
+              pw.Spacer(),
+              pw.ConstrainedBox(
+                constraints: const pw.BoxConstraints(maxWidth: 150, maxHeight: 34),
+                child: pw.Image(preparerLogo, fit: pw.BoxFit.contain),
+              ),
+            ],
           ],
         ),
         pw.SizedBox(height: 22),
+        // Logo du client au-dessus du titre (kit de marque).
+        if (clientLogo != null) ...[
+          pw.ConstrainedBox(
+            constraints: const pw.BoxConstraints(maxWidth: 200, maxHeight: 60),
+            child: pw.Image(clientLogo, fit: pw.BoxFit.contain, alignment: pw.Alignment.centerLeft),
+          ),
+          pw.SizedBox(height: 16),
+        ],
         pw.Text(p(model.title), style: body.copyWith(fontWeight: pw.FontWeight.bold, fontSize: 20)),
         pw.Text(p(model.subtitle), style: muted.copyWith(fontSize: 13)),
         pw.SizedBox(height: 10),

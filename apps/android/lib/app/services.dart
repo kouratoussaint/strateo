@@ -1,3 +1,6 @@
+import 'dart:isolate';
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
@@ -5,7 +8,9 @@ import '../auth/auth_types.dart';
 import '../auth/supabase_auth_gateway.dart';
 import '../config/supabase_config.dart';
 import '../data/account.dart';
+import '../brand/logo.dart';
 import '../data/audits.dart';
+import '../data/brand.dart';
 import '../data/plans.dart';
 import '../data/profiles.dart';
 import '../data/workspace_detail.dart';
@@ -28,6 +33,7 @@ class AppServices {
     required this.audits,
     required this.plans,
     required this.account,
+    required this.brand,
     required this.themeStore,
     this.reportSharer = const PrintingReportSharer(),
     this.fileSource = const SystemFileSource(),
@@ -35,7 +41,9 @@ class AppServices {
     OutboxStore? outbox,
     NetworkStatus? network,
     ReadCache? readCache,
-  }) : feedbackDevice = feedbackDevice ?? SystemFeedbackDevice(),
+    Future<Logo> Function(Uint8List bytes)? prepareLogoBytes,
+  }) : prepareLogoBytes = prepareLogoBytes ?? _prepareInBackground,
+       feedbackDevice = feedbackDevice ?? SystemFeedbackDevice(),
        outbox = outbox ?? FileOutboxStore(),
        network = network ?? SystemNetworkStatus(),
        readCache = readCache ?? MemoryReadCache();
@@ -47,6 +55,12 @@ class AppServices {
   final AuditRepository audits;
   final PlanRepository plans;
   final AccountRepository account;
+
+  /// Kit de marque et logo du préparateur (ADR-0033).
+  final BrandRepository brand;
+
+  /// Préparation d'un logo (réduction, réencodage) hors du fil de l'interface ; remplaçable en test.
+  final Future<Logo> Function(Uint8List bytes) prepareLogoBytes;
   final ThemeStore themeStore;
   final ReportSharer reportSharer;
   final FileSource fileSource;
@@ -81,12 +95,16 @@ class AppServices {
       audits: SupabaseAuditRepository(client, readCache),
       plans: SupabasePlanRepository(client, readCache),
       account: SupabaseAccountRepository(client),
+      brand: SupabaseBrandRepository(client, readCache),
       themeStore: themeStore,
       network: network,
       readCache: readCache,
     );
   }
 }
+
+/// Décodage et réduction d'une grande image : plusieurs centaines de millisecondes, hors du fil de l'interface.
+Future<Logo> _prepareInBackground(Uint8List bytes) => Isolate.run(() => prepareLogo(bytes));
 
 /// Fourni par `ProviderScope(overrides: …)` au démarrage ou dans les tests.
 final servicesProvider = Provider<AppServices>((ref) => throw StateError('Services non fournis'));

@@ -11,6 +11,7 @@ import '../../design/components.dart';
 import '../../design/tokens.g.dart';
 import '../account/comfort_settings.dart';
 import '../account/data_section.dart';
+import '../brand/logo_picker.dart';
 
 /// Profil et paramètres du compte.
 class ProfileScreen extends ConsumerWidget {
@@ -59,6 +60,36 @@ class ProfileScreen extends ConsumerWidget {
               onRetry: () => ref.invalidate(profileProvider),
             ),
           if (profile.value case final Profile p) _DisplayNameForm(key: ValueKey(p.id), initial: p.displayName ?? ''),
+        ]),
+        const SizedBox(height: 16),
+        section('Logo de vos rapports', [
+          Text(
+            'Votre logo (agence, activité de SMM ou de conseil) figure en haut des rapports PDF que vous préparez. Il '
+            'n’est visible que de vous et des destinataires de vos rapports.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 12),
+          switch (ref.watch(myLogoProvider)) {
+            AsyncValue(:final value, hasValue: true) => LogoPicker(
+              chooseLabel: 'Choisir votre logo',
+              semanticLabel: 'Votre logo',
+              logo: value,
+              editable: true,
+              onChange: (logo) async {
+                final userId = user?.id;
+                if (userId == null) return;
+                await ref.read(servicesProvider).brand.setMyLogo(userId, logo);
+                ref.invalidate(myLogoProvider);
+                await ref.read(myLogoProvider.future);
+              },
+            ),
+            final AsyncValue<Object?> v when v.hasError => StErrorState(
+              title: 'Logo indisponible',
+              message: dataErrorMessage(v.error),
+              onRetry: () => ref.invalidate(myLogoProvider),
+            ),
+            _ => const StSkeleton(height: 56),
+          },
         ]),
         const SizedBox(height: 16),
         section('Affichage et sons', [
