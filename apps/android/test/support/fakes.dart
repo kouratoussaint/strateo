@@ -22,6 +22,7 @@ import 'package:strateo_app/brand/logo.dart';
 import 'package:strateo_app/tools/decode_image.dart';
 import 'package:strateo_app/data/brand.dart';
 import 'package:strateo_app/data/notifications.dart';
+import 'package:strateo_app/data/versions.dart';
 import 'package:strateo_app/report/share.dart';
 
 class FakeAccount {
@@ -617,6 +618,14 @@ class FakePlans implements PlanRepository {
 }
 
 /// Kit de marque et logos en mémoire, avec les règles de la base (gestionnaires de l'espace, titulaire du logo).
+/// Versions publiées en mémoire (réglage public).
+class FakeSettings implements SettingsRepository {
+  Map<String, String> versions = {};
+
+  @override
+  Future<Map<String, String>> publishedVersions() async => versions;
+}
+
 /// Notifications en mémoire de la personne connectée ; les rappels eux-mêmes sont testés en pgTAP (ADR-0037).
 class FakeNotifications implements NotificationRepository {
   FakeNotifications(this.auth);
@@ -913,6 +922,7 @@ class Fakes {
   late final FakeAccountRepo account;
   late final FakeBrand brand = FakeBrand(auth, workspaces);
   late final FakeNotifications notifications = FakeNotifications(auth);
+  final settings = FakeSettings();
 
   /// Formats reçus par la préparation des logos (exécutée sans isolat en test).
   final logoFormats = <ImageFormat>[];
@@ -934,6 +944,7 @@ class Fakes {
     account: account,
     brand: brand,
     notifications: notifications,
+    settings: settings,
     themeStore: themeStore,
     decodeImage: (bytes) async => decodeImageBytes(bytes),
     readPdf: (bytes) async => readPdfText(bytes),

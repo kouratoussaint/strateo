@@ -4,6 +4,8 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/auth_controller.dart';
+import '../../app/version.dart';
+import '../../data/versions.dart';
 import '../../data/profiles.dart';
 import '../../design/components.dart';
 import '../../offline/offline_providers.dart';
@@ -91,6 +93,7 @@ class AppShell extends ConsumerWidget {
                       'modifications demandent une connexion.',
                 ),
               ),
+            const _UpdateBanner(),
             Expanded(child: child),
           ],
         ),
@@ -143,6 +146,35 @@ class _NotificationsButtonState extends ConsumerState<_NotificationsButton> {
         child: Icon(LucideIcons.bell, semanticLabel: label),
       ),
       onPressed: () => context.push('/notifications'),
+    );
+  }
+}
+
+/// Invitation à mettre à jour (ADR-0038) : version qui n'est plus prise en charge, ou nouvelle version publiée.
+class _UpdateBanner extends ConsumerWidget {
+  const _UpdateBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final published = ref.watch(publishedVersionsProvider).value;
+    final status = published == null ? null : updateStatus(appVersion, published, 'android');
+    if (status == null) return const SizedBox.shrink();
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+      child: status.kind == UpdateKind.required
+          ? StAlert(
+              tone: StTone.danger,
+              title: 'Mise à jour nécessaire',
+              message:
+                  'Cette version ($appVersion) n’est plus prise en charge : installez la version ${status.version} ou '
+                  'plus récente (fichier APK de la page des versions du projet). Vos données enregistrées sont conservées.',
+            )
+          : StAlert(
+              title: 'Nouvelle version disponible',
+              message:
+                  'La version ${status.version} est publiée (vous utilisez la $appVersion) : fichier APK sur la page des '
+                  'versions du projet.',
+            ),
     );
   }
 }

@@ -1,11 +1,13 @@
 import { Bell, CircleUserRound } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router';
-import { OfflineBanner } from '../components/ui';
+import { Alert, Button, OfflineBanner } from '../components/ui';
 import { useOnline } from '../offline/useOutbox';
 import { cn } from '../lib/cn';
 import { useProfile } from '../data/useProfile';
 import { useUnreadNotifications } from '../data/useNotifications';
 import { useIsAdmin } from '../data/useAdmin';
+import { usePublishedVersions } from '../data/useVersions';
+import { APP_VERSION, pageControls, updateStatus } from '../data/versions';
 import { navItems } from './navigation';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -52,6 +54,7 @@ export function AppShell() {
         </nav>
         <main id="contenu" tabIndex={-1} className="min-w-0 flex-1 px-(--st-screen-margin) pt-6 pb-28 lg:pb-10">
           <ConnectionBanner />
+          <UpdateBanner />
           <Outlet />
         </main>
       </div>
@@ -97,6 +100,28 @@ function NotificationsLink() {
         </span>
       ) : null}
     </Link>
+  );
+}
+
+/** Version qui n'est plus prise en charge (sous la version minimale publiée, ADR-0038) : rechargement proposé. */
+function UpdateBanner() {
+  const published = usePublishedVersions().data;
+  const status = published ? updateStatus(APP_VERSION, published, 'web') : null;
+  if (status?.kind !== 'required') return null;
+  return (
+    <Alert
+      tone="warning"
+      title="Nouvelle version de Stratéo"
+      className="mx-auto mb-6 max-w-3xl"
+      action={
+        <Button variant="secondary" onClick={() => pageControls.reload()}>
+          Recharger la page
+        </Button>
+      }
+    >
+      Cette version ({APP_VERSION}) n’est plus prise en charge : rechargez la page pour passer à la version {status.version} ou plus récente.
+      Vos données enregistrées sont conservées.
+    </Alert>
   );
 }
 

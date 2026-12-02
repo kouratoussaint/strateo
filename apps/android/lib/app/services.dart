@@ -13,6 +13,7 @@ import '../brand/logo.dart';
 import '../data/audits.dart';
 import '../data/brand.dart';
 import '../data/notifications.dart';
+import '../data/versions.dart';
 import '../data/plans.dart';
 import '../data/profiles.dart';
 import '../data/workspace_detail.dart';
@@ -39,6 +40,7 @@ class AppServices {
     required this.account,
     required this.brand,
     required this.notifications,
+    required this.settings,
     required this.themeStore,
     this.reportSharer = const PrintingReportSharer(),
     this.fileSource = const SystemFileSource(),
@@ -70,6 +72,9 @@ class AppServices {
 
   /// Notifications : rappels des tâches et audits synchronisés (ADR-0037).
   final NotificationRepository notifications;
+
+  /// Réglages publics : versions publiées des applications (ADR-0038).
+  final SettingsRepository settings;
 
   /// Préparation d'un logo (réduction, réencodage) hors du fil de l'interface ; remplaçable en test.
   final Future<Logo> Function(Uint8List bytes) prepareLogoBytes;
@@ -115,6 +120,7 @@ class AppServices {
       account: SupabaseAccountRepository(client),
       brand: SupabaseBrandRepository(client, readCache),
       notifications: SupabaseNotificationRepository(client, readCache),
+      settings: SupabaseSettingsRepository(client, readCache),
       themeStore: themeStore,
       network: network,
       readCache: readCache,
