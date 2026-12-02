@@ -1,0 +1,4 @@
+fra.traineddata — données de langue française de Tesseract (LSTM, « best » en entiers, 4.0.0_best_int).
+Origine : https://github.com/tesseract-ocr/tessdata_best (licence Apache-2.0), via le paquet npm
+@tesseract.js-data/fra 1.0.0 (MIT), décompressé tel quel. Même fichier que celui servi par l'application Web (ADR-0044).
+Licence Apache-2.0 : http://www.apache.org/licenses/LICENSE-2.0

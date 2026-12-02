@@ -6,6 +6,7 @@ import '../../app/services.dart';
 import '../../audit/draft.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
+import '../../imports/ocr.dart';
 import '../../imports/pdf.dart';
 import '../../imports/posts.dart' show sha256Hex;
 import '../../imports/table.dart';
@@ -24,8 +25,36 @@ enum _Use {
 
 final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
-/// Textes d'un PDF textuel (parité Web, ADR-0036) : lus sur l'appareil hors du fil d'interface, choisis paragraphe par
-/// paragraphe (bio ou légendes datées), vérifiés et corrigés avant d'alimenter la saisie, qui reste modifiable ensuite.
+/// Captures lues par reconnaissance de texte (OCR, ADR-0044).
+const _imageExtensions = ['png', 'jpg', 'jpeg', 'webp'];
+
+String _percent(double v) => '${v.round()} %';
+
+/// Paragraphe proposé : texte, page, et confiance de lecture pour une capture.
+typedef _Block = ({String text, int page, double? confidence});
+
+/// Fichier lu : PDF textuel ou capture.
+class _Loaded {
+  const _Loaded({
+    required this.origin,
+    required this.blocks,
+    required this.pages,
+    this.incomplete = false,
+    this.truncated = false,
+    this.confidence,
+  });
+
+  final String origin;
+  final List<_Block> blocks;
+  final int pages;
+  final bool incomplete;
+  final bool truncated;
+  final double? confidence;
+}
+
+/// Textes d'un PDF textuel (ADR-0036) ou d'une capture lue par reconnaissance de texte (ADR-0044), parité Web : lus sur
+/// l'appareil hors du fil d'interface, choisis paragraphe par paragraphe (bio ou légendes datées), vérifiés et corrigés
+/// avant d'alimenter la saisie, qui reste modifiable ensuite.
 class PdfTexts extends ConsumerStatefulWidget {
   const PdfTexts({super.key, required this.periodStart, required this.periodEnd, required this.onUse});
 
@@ -44,10 +73,11 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
 
   String? _name;
   String? _sha256;
-  PdfText? _text;
+  _Loaded? _text;
   String? _error;
   String? _done;
   bool _busy = false;
+  bool _ocrBusy = false;
   bool _checked = false;
   int _shown = pdfBlocksPage;
   final _uses = <int, _Use>{};
@@ -74,11 +104,34 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
       _error = null;
       _done = null;
     });
+    var image = false;
     try {
       final services = ref.read(servicesProvider);
-      final file = await services.fileSource.pick(const ['pdf']);
+      final file = await services.fileSource.pick(const ['pdf', ..._imageExtensions]);
       if (file == null) return;
-      final text = await services.readPdf(file.bytes);
+      image = _imageExtensions.contains(file.name.split('.').last.toLowerCase());
+      final _Loaded loaded;
+      if (image) {
+        setState(() => _ocrBusy = true);
+        final read = await services.ocr.recognize(file.bytes, 1);
+        if (read.isEmpty) throw const OcrError(OcrErrorKind.noText);
+        loaded = _Loaded(
+          origin: 'ocr',
+          blocks: [for (final b in read) (text: b.text, page: b.page, confidence: b.confidence)],
+          pages: 1,
+          truncated: read.length >= ocrMaxBlocks,
+          confidence: meanConfidence([for (final b in read) (text: b.text, confidence: b.confidence)]),
+        );
+      } else {
+        final text = await services.readPdf(file.bytes);
+        loaded = _Loaded(
+          origin: 'pdf',
+          blocks: [for (final b in text.blocks) (text: b.text, page: b.page, confidence: null)],
+          pages: text.pages,
+          incomplete: text.incomplete,
+          truncated: text.truncated,
+        );
+      }
       if (!mounted) return;
       setState(() {
         _clearControllers();
@@ -87,16 +140,23 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
         _shown = pdfBlocksPage;
         _name = file.name;
         _sha256 = sha256Hex(file.bytes);
-        _text = text;
+        _text = loaded;
       });
     } on PdfError catch (e) {
+      _fail(e.kind.message);
+    } on OcrError catch (e) {
       _fail(e.kind.message);
     } on ImportError {
       _fail(PdfErrorKind.tooLarge.message);
     } on Object {
-      _fail(PdfErrorKind.malformed.message);
+      _fail(image ? OcrErrorKind.unreadable.message : PdfErrorKind.malformed.message);
     } finally {
-      if (mounted) setState(() => _busy = false);
+      if (mounted) {
+        setState(() {
+          _busy = false;
+          _ocrBusy = false;
+        });
+      }
     }
   }
 
@@ -129,6 +189,8 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
         captions: [for (final i in captions) (text: _textOf(i), date: _dates[i]?.text.trim() ?? '')],
         fileName: _name!,
         sha256: _sha256!,
+        origin: _text!.origin,
+        confidence: _text!.confidence,
       ),
     );
     final parts = [
@@ -148,7 +210,7 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
     super.build(context);
     final theme = Theme.of(context);
     final text = _text;
-    final blocks = text?.blocks ?? const <PdfBlock>[];
+    final blocks = text?.blocks ?? const <_Block>[];
     final bio = _indexes(_Use.bio);
     final captions = _indexes(_Use.caption);
     final datesOk = captions.every((i) => _dateError(i) == null);
@@ -156,22 +218,27 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'PDF textuel (document, plaquette, liste de légendes), 10 Mo au maximum. Le fichier est lu sur cet appareil et '
-          'n’est pas envoyé. Choisissez les paragraphes à utiliser comme bio ou comme légendes, puis vérifiez-les et '
-          'corrigez-les si besoin.',
+          'PDF textuel (document, plaquette, liste de légendes) ou capture d’écran (PNG, JPEG, WebP), 10 Mo au maximum. '
+          'Le fichier est lu sur cet appareil et n’est pas envoyé ; le texte d’une capture est reconnu automatiquement '
+          'et peut comporter des erreurs. Choisissez les paragraphes à utiliser comme bio ou comme légendes, puis '
+          'vérifiez-les et corrigez-les si besoin. Les chiffres (abonnés, interactions) restent à saisir.',
           style: theme.textTheme.bodyMedium,
         ),
         const SizedBox(height: 8),
         Align(
           alignment: Alignment.centerLeft,
           child: StButton(
-            label: 'Choisir un PDF',
+            label: 'Choisir un PDF ou une capture',
             icon: LucideIcons.fileText,
             variant: StButtonVariant.secondary,
             loading: _busy,
             onPressed: _busy ? null : _choose,
           ),
         ),
+        if (_ocrBusy) ...[
+          const SizedBox(height: 8),
+          const StLoadingState(label: 'Lecture du texte de l’image sur cet appareil…'),
+        ],
         if (_error != null) ...[
           const SizedBox(height: 8),
           StAlert(tone: StTone.danger, title: 'Lecture impossible', message: _error),
@@ -183,10 +250,19 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
         if (text != null) ...[
           const SizedBox(height: 8),
           Text(
-            '$_name · ${text.pages} page${text.pages > 1 ? 's' : ''} · '
+            '$_name · '
+            '${text.origin == 'ocr' ? 'capture lue par reconnaissance de texte${text.confidence == null ? '' : ', confiance moyenne ${_percent(text.confidence!)}'}' : '${text.pages} page${text.pages > 1 ? 's' : ''}'} · '
             '${blocks.length} paragraphe${blocks.length > 1 ? 's' : ''}',
             style: theme.textTheme.bodyLarge,
           ),
+          if (text.origin == 'ocr') ...[
+            const SizedBox(height: 8),
+            const StAlert(
+              tone: StTone.warning,
+              title: 'Texte reconnu automatiquement',
+              message: 'Comparez chaque paragraphe retenu avec la capture : lettres, accents et ponctuation peuvent être mal lus.',
+            ),
+          ],
           if (text.incomplete) ...[
             const SizedBox(height: 8),
             const StAlert(
@@ -197,10 +273,12 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
           ],
           if (text.truncated) ...[
             const SizedBox(height: 8),
-            const StAlert(
+            StAlert(
               tone: StTone.warning,
               title: 'Texte limité',
-              message: 'Seuls les 200 000 premiers caractères sont proposés.',
+              message: text.origin == 'ocr'
+                  ? 'Seuls les $ocrMaxBlocks premiers paragraphes sont proposés.'
+                  : 'Seuls les 200 000 premiers caractères sont proposés.',
             ),
           ],
           for (var i = 0; i < blocks.length && i < _shown; i++) _block(context, i, blocks[i]),
@@ -240,7 +318,7 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
     );
   }
 
-  Widget _block(BuildContext context, int i, PdfBlock block) {
+  Widget _block(BuildContext context, int i, _Block block) {
     final theme = Theme.of(context);
     final use = _uses[i] ?? _Use.ignore;
     return Container(
@@ -253,7 +331,21 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          Text('Paragraphe ${i + 1} · page ${block.page}', style: theme.textTheme.bodySmall),
+          Wrap(
+            spacing: 8,
+            runSpacing: 4,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              Text(
+                block.confidence == null
+                    ? 'Paragraphe ${i + 1} · page ${block.page}'
+                    : 'Paragraphe ${i + 1} · confiance de lecture ${_percent(block.confidence!)}',
+                style: theme.textTheme.bodySmall,
+              ),
+              if (block.confidence != null && block.confidence! < ocrLowConfidence)
+                const StBadge(label: 'À vérifier attentivement', tone: StTone.warning),
+            ],
+          ),
           const SizedBox(height: 4),
           if (use == _Use.ignore)
             Text(block.text, maxLines: 6, overflow: TextOverflow.ellipsis)

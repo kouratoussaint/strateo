@@ -24,6 +24,7 @@ import 'package:strateo_app/data/brand.dart';
 import 'package:strateo_app/data/notifications.dart';
 import 'package:strateo_app/data/versions.dart';
 import 'package:strateo_app/report/share.dart';
+import 'package:strateo_app/imports/ocr.dart';
 
 class FakeAccount {
   FakeAccount(this.id, this.email, this.password, {required this.confirmed, required this.displayName});
@@ -978,6 +979,21 @@ class FakeNetworkStatus implements NetworkStatus {
   Stream<bool> get changes => _changes.stream;
 }
 
+/// Lecture de texte simulée (OCR, ADR-0044) : paragraphes fournis par le test.
+class FakeOcr implements OcrEngine {
+  /// Paragraphes renvoyés ; une erreur simule un échec.
+  Object next = const <OcrBlock>[];
+  final calls = <({int bytes, int page})>[];
+
+  @override
+  Future<List<OcrBlock>> recognize(Uint8List image, int page) async {
+    calls.add((bytes: image.length, page: page));
+    final n = next;
+    if (n is Exception) throw n;
+    return [...(n as List<OcrBlock>)];
+  }
+}
+
 class Fakes {
   Fakes() : auth = FakeAuth(), themeStore = MemoryThemeStore() {
     profiles = FakeProfiles(auth);
@@ -1003,6 +1019,7 @@ class Fakes {
   /// Formats reçus par la préparation des logos (exécutée sans isolat en test).
   final logoFormats = <ImageFormat>[];
   final reportSharer = FakeReportSharer();
+  final ocr = FakeOcr();
   final fileSource = FakeFileSource();
   final feedback = FakeFeedbackDevice();
   final outbox = MemoryOutboxStore();
@@ -1024,6 +1041,7 @@ class Fakes {
     themeStore: themeStore,
     decodeImage: (bytes) async => decodeImageBytes(bytes),
     readPdf: (bytes) async => readPdfText(bytes),
+    ocr: ocr,
     prepareLogoBytes: (bytes) async => prepareLogo(
       bytes,
       reduce: (b, format) {

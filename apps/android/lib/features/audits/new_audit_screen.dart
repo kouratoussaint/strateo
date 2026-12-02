@@ -348,7 +348,7 @@ class _WizardState extends ConsumerState<_Wizard> {
 
   List<Widget> _stepData() => [
     if (textAuditTypes.contains(_d.type)) ...[
-      _card('Textes d’un PDF', [
+      _card('Textes d’un PDF ou d’une capture', [
         PdfTexts(
           periodStart: _d.periodStart,
           periodEnd: _d.periodEnd,
@@ -672,7 +672,7 @@ class _WizardState extends ConsumerState<_Wizard> {
       ),
       Text(
         'Profil : ${_d.profileEnabled ? 'relevé' : 'non relevé'}'
-        '${_d.profileEnabled && _d.profileImportLabel != null ? ' (bio tirée d’un PDF)' : ''}',
+        '${_d.profileEnabled && _d.profileImportLabel != null ? (_d.profileImportLabel!.contains('capture') ? ' (bio tirée d’une capture, lue par reconnaissance de texte)' : ' (bio tirée d’un PDF)') : ''}',
       ),
       Text('Statistiques du compte : ${_d.accountEnabled ? 'renseignées' : 'non renseignées'}'),
       Text(

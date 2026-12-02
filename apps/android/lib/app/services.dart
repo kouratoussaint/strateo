@@ -25,6 +25,8 @@ import '../offline/outbox.dart';
 import '../offline/read_cache.dart';
 import '../report/share.dart';
 import '../tools/decode_image.dart';
+import '../imports/ocr.dart';
+import '../imports/ocr_tesseract.dart';
 import 'feedback.dart';
 import 'theme_store.dart';
 
@@ -51,7 +53,9 @@ class AppServices {
     Future<Logo> Function(Uint8List bytes)? prepareLogoBytes,
     Future<RgbaImage> Function(Uint8List bytes)? decodeImage,
     Future<PdfText> Function(Uint8List bytes)? readPdf,
+    OcrEngine? ocr,
   }) : prepareLogoBytes = prepareLogoBytes ?? _prepareInBackground,
+       ocr = ocr ?? TesseractOcr(),
        decodeImage = decodeImage ?? _decodeInBackground,
        readPdf = readPdf ?? _readPdfInBackground,
        feedbackDevice = feedbackDevice ?? SystemFeedbackDevice(),
@@ -84,6 +88,9 @@ class AppServices {
 
   /// Texte d'un PDF textuel (ADR-0036), lu hors du fil d'interface ; remplaçable en test.
   final Future<PdfText> Function(Uint8List bytes) readPdf;
+
+  /// Lecture du texte des captures sur l'appareil (Tesseract, ADR-0044) ; remplaçable en test.
+  final OcrEngine ocr;
   final ThemeStore themeStore;
   final ReportSharer reportSharer;
   final FileSource fileSource;
