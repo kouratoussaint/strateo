@@ -4,6 +4,7 @@ import { createSupabaseAuthGateway } from '../auth/supabase-gateway';
 import { createSupabaseAuditRepository, type AuditRepository } from '../data/audits';
 import type { AuthGateway } from '../auth/types';
 import type { SupabasePublicConfig } from '../config/supabase-config';
+import { createSupabasePlanRepository, type PlanRepository } from '../data/plans';
 import { createSupabaseProfileRepository, type ProfileRepository } from '../data/profiles';
 import { createSupabaseWorkspaceDetailRepository, type WorkspaceDetailRepository } from '../data/workspace-detail';
 import { createSupabaseWorkspaceRepository, type WorkspaceRepository } from '../data/workspaces';
@@ -15,6 +16,7 @@ export type AppServices = {
   readonly workspaces: WorkspaceRepository;
   readonly workspaceDetail: WorkspaceDetailRepository;
   readonly audits: AuditRepository;
+  readonly plans: PlanRepository;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -33,6 +35,7 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     workspaces: createSupabaseWorkspaceRepository(client),
     workspaceDetail: createSupabaseWorkspaceDetailRepository(client),
     audits: createSupabaseAuditRepository(client),
+    plans: createSupabasePlanRepository(client),
   };
 }
 

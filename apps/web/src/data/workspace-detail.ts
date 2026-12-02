@@ -48,6 +48,10 @@ export type WorkspaceDetail = {
 };
 
 /** Gestion de l'espace (propriétaire ou manager) sur un espace actif, comme private.can_manage. */
+/** Saisie du travail (audits, plans, tâches) : propriétaire, manager ou collaborateur, espace actif (private.can_write). */
+export const canWrite = (w: Pick<WorkspaceDetail, 'role' | 'archived'>): boolean =>
+  !w.archived && (w.role === 'owner' || w.role === 'manager' || w.role === 'collaborator');
+
 export const canManage = (w: Pick<WorkspaceDetail, 'role' | 'archived'>): boolean =>
   !w.archived && (w.role === 'owner' || w.role === 'manager');
 
