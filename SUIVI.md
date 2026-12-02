@@ -104,6 +104,7 @@ Pré-versions Android publiées par `android-release` (ADR-0046). Liens publics,
 
 | Version | Date | Contenu | Liens |
 |---|---|---|---|
+| `0.1.0-alpha.7` | 2026-12-02 | Phase 12 : classeurs XLSX et images piégés refusés avant décompression ou décodage (failles corrigées), démarrage signalé au système, performances mesurées sous les objectifs ; grille de recette V1 (ADR-0052) | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.7) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.7/strateo-0.1.0-alpha.7.apk) |
 | `0.1.0-alpha.6` | 2026-12-02 | Phase 11 : transitions de page, confirmations, fin d'audit et avancement du plan aux durées prévues ; « réduire les animations » respecté partout ; sons de notification, de perte du réseau, d'ouverture et des appuis (option), tous désactivés par défaut (ADR-0051) | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.6) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.6/strateo-0.1.0-alpha.6.apk) |
 | `0.1.0-alpha.5` | 2026-12-02 | Fin de la phase 10 : texte agrandi à 200 % vérifié sur tous les écrans Android (échéance et état des objectifs corrigés) ; zoom 200 % et largeur 320 px vérifiés sur le Web (ADR-0050) | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.5) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.5/strateo-0.1.0-alpha.5.apk) |
 | `0.1.0-alpha.4` | 2026-12-02 | Bouton Retour réglé (ADR-0049) : écran ou étape d'avant, sinon écran parent, l'application ne se ferme qu'à l'accueil ; après un audit automatique, « Retour » ramène aux résultats de la recherche. Audit automatique YouTube actif (clé ajoutée) | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.4) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.4/strateo-0.1.0-alpha.4.apk) |
@@ -111,7 +112,7 @@ Pré-versions Android publiées par `android-release` (ADR-0046). Liens publics,
 | `0.1.0-alpha.2` | 2026-12-02 | Lecture des PDF scannés (Web et Android, ADR-0047) ; e-mails d'authentification en français | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.2) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.2/strateo-0.1.0-alpha.2.apk) |
 | `0.1.0-alpha.1` | 2026-12-02 | Première APK de test : phases 1 à 9 et navigation de la phase 10 ; 43,7 Mo ; somme de contrôle et certificat vérifiés après publication | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.1) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.1/strateo-0.1.0-alpha.1.apk) |
 
-Lot suivant : phase 12, recette et corrections : tests de sécurité (adresses et fichiers malveillants, injection de consignes dans les données importées), performances mesurées (APK < 50 Mo, démarrage < 3 s, score < 1 s, rapport PDF < 5 s), corrections ; publiée en `0.1.0-alpha.7`. Facebook et Instagram dans l'audit automatique dès que l'application Meta du propriétaire existe.
+Lot suivant : phase 13, compilation : AAB signé (format du Play Store) publié avec l'APK et leurs sommes de contrôle, liste d'essai sur téléphone réel pour le propriétaire ; publiée en `0.1.0-alpha.8`. La phase 14 (Web public sur Cloudflare Pages) attend le compte Cloudflare du propriétaire. Facebook et Instagram dans l'audit automatique dès que l'application Meta du propriétaire existe.
 
 ## En attente du propriétaire
 
@@ -130,6 +131,7 @@ Lot suivant : phase 12, recette et corrections : tests de sécurité (adresses e
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
 | 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0015) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-02 | **Pré-version `0.1.0-alpha.7` publiée** (phase 12 ; 43,4 Mo ; somme de contrôle et certificat vérifiés après téléchargement). |
 | 2026-12-02 | **Phase 12 terminée** : démarrage Android mesuré sur émulateur (1,16 s, médiane de 5 démarrages à froid) ; grille de recette V1 (`docs/recette-v1.md`). |
 | 2026-12-02 | **Phase 12, recette de sécurité et performances** : bombes zip à taille mensongère et bombes d'images refusées avant décompression ou décodage (Web et Android, failles réelles corrigées) ; SSRF et textes hostiles testés ; ESLint contre `eval` et le HTML brut ; APK limité à 50 Mo en CI ; audit, PDF et démarrage Web mesurés sous leurs objectifs ; démarrage Android signalé au système et mesurable sur émulateur (ADR-0052). |
 | 2026-12-02 | **Pré-version `0.1.0-alpha.6` publiée** (phase 11 ; somme de contrôle et certificat vérifiés après téléchargement). |
