@@ -1,6 +1,6 @@
 # ADR-0038 — Administration : vue d'ensemble agrégée, quotas, erreurs, versions et fonctions, réservée aux personnes désignées
 
-- Statut : Acceptée (données ; page Web à suivre)
+- Statut : Acceptée (données en production ; page Web)
 - Date : 2026-12-02
 - Contexte : 01-produit (« Admin : quotas, erreurs, versions, feature flags ») ; 05-ux-design (« Web : … outils et admin ») ; 03-donnees-securite (`app_settings`, `feature_flags`, `ai_models` : configuration admin ; « pas d'auto-attribution de rôle » ; clés privilégiées jamais exposées) ; offres gratuites uniquement, aucune activation payante sans accord du propriétaire ; minimisation des données.
 
@@ -15,4 +15,5 @@
 
 - Migration additive `20261202170000_administration.sql` ; tests pgTAP `016-administration.test.sql` (24 assertions) : refus pour une personne non désignée et sans connexion, aucune auto-désignation, liste des administrateurs invisible, contenu de la vue d'ensemble et absence de donnée personnelle, réglages validés (drapeau inconnu, quota négatif, version mal formée, clé inconnue), versions lisibles par les applications, journalisation.
 - **Action du propriétaire** : désigner son compte (`insert into public.platform_admins (user_id) select id from auth.users where email = '…';`), ou indiquer l'adresse à utiliser.
-- À suivre : page « Administration » sur le Web (masquée pour les personnes non désignées) ; utilisation des drapeaux et des versions par les applications.
+- **Page Web « Administration »** (`/admin`, chargée à la demande ; entrée de navigation affichée seulement pour une personne désignée, « Accès réservé » sinon ; pas d'équivalent Android, 05-ux-design le place sur le Web) : vue d'ensemble, quotas de l'IA (activation et quota quotidien par modèle, entier de 0 à 100 000, mention des modèles dont le fournisseur réutilise les données), erreurs, versions (moteurs des audits récents ; versions publiées, X.Y.Z, vide = non publiée), fonctions (bascule immédiate). Tests : accès réservé, entrée de navigation, contenu, accessibilité, réglages validés, erreur puis reprise, refus du serveur.
+- À suivre : utilisation des drapeaux et des versions par les applications (invitation à mettre à jour).

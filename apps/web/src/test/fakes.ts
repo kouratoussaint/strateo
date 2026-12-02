@@ -1,3 +1,4 @@
+import type { AdminOverview, AdminRepository, AiModelSetting, AppVersions, FeatureFlag } from '../data/admin';
 import type { AppNotification, NotificationRepository } from '../data/notifications';
 import type { AppServices } from '../app/services';
 import type { AuthErrorKind, AuthGateway, AuthOutcome, AuthUser, SignUpInput } from '../auth/types';
@@ -648,6 +649,70 @@ export class FakeAccount implements AccountRepository {
 }
 
 /** Kit de marque et logos en mémoire, avec les règles de la base (gestionnaires de l'espace, titulaire du logo). */
+/** Administration en mémoire : désignation, réglages et vue d'ensemble (les règles serveur sont testées en pgTAP). */
+export class FakeAdmin implements AdminRepository {
+  readonly admins = new Set<string>();
+  readonly calls: string[] = [];
+  failNext: DataError['kind'] | null = null;
+  flags: FeatureFlag[] = [
+    { key: 'ai.generative', enabled: false, description: 'IA générative (passerelle serveur, consentement requis) — ADR-0006', updatedAt: '2026-12-01T18:05:00Z' },
+    { key: 'client.portal', enabled: false, description: 'Portail client invité (V2)', updatedAt: '2026-12-01T18:05:00Z' },
+  ];
+  models: AiModelSetting[] = [
+    { id: 'gemini-flash', provider: 'gemini', model: 'gemini-flash', enabled: false, dailyLimit: 0, reusesCustomerData: true, notes: null },
+  ];
+  versions: AppVersions = {};
+
+  constructor(private readonly auth: FakeAuth) {}
+
+  private check() {
+    const kind = this.failNext;
+    if (kind) {
+      this.failNext = null;
+      throw new DataError(kind);
+    }
+    if (!this.auth.user || !this.admins.has(this.auth.user.id)) throw new DataError('forbidden');
+  }
+
+  async isAdmin() {
+    return !!this.auth.user && this.admins.has(this.auth.user.id);
+  }
+
+  async overview(): Promise<AdminOverview> {
+    this.check();
+    return {
+      generatedAt: '2026-12-02T08:00:00Z',
+      users: { total: 12, new30d: 3 },
+      workspaces: { active: 9, archived: 1, byType: { business: 4, client: 5 } },
+      audits: { total: 20, last30d: 7, unfinished: 1 },
+      plans: { active: 5, tasksOpen: 14, tasksDone: 6 },
+      ai: { models: this.models, usageToday: [], outcomes30d: {} },
+      errors: { ai30d: 0, deletionsFailed: 1, deletionsPending: 0, security30d: { 'admin.feature_flag': 2 } },
+      versions: { settings: this.versions, engines30d: [{ engineVersion: '1.0.0', frameworkVersion: '1.0.0-draft', audits: 7 }] },
+      flags: this.flags,
+    };
+  }
+
+  async setFeatureFlag(key: string, enabled: boolean) {
+    this.check();
+    this.calls.push(`flag:${key}:${enabled}`);
+    this.flags = this.flags.map((f) => (f.key === key ? { ...f, enabled } : f));
+  }
+
+  async setAiModel(id: string, enabled: boolean, dailyLimit: number) {
+    this.check();
+    if (!Number.isInteger(dailyLimit) || dailyLimit < 0 || dailyLimit > 100_000) throw new DataError('invalid');
+    this.calls.push(`model:${id}:${enabled}:${dailyLimit}`);
+    this.models = this.models.map((m) => (m.id === id ? { ...m, enabled, dailyLimit } : m));
+  }
+
+  async setVersions(versions: AppVersions) {
+    this.check();
+    this.calls.push(`versions:${JSON.stringify(versions)}`);
+    this.versions = Object.fromEntries(Object.entries(versions).filter(([, v]) => v !== undefined));
+  }
+}
+
 /** Notifications en mémoire de la personne connectée ; les rappels eux-mêmes sont testés en pgTAP (ADR-0037). */
 export class FakeNotifications implements NotificationRepository {
   readonly rows: ({ -readonly [K in keyof AppNotification]: AppNotification[K] } & { userId: string; dismissedAt: string | null })[] = [];
@@ -821,6 +886,7 @@ export function fakeServices(): {
   logoCodec: FakeLogoCodec;
   imageDecoder: FakeImageDecoder;
   notifications: FakeNotifications;
+  admin: FakeAdmin;
 } {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
@@ -837,6 +903,7 @@ export function fakeServices(): {
   const logoCodec = new FakeLogoCodec();
   const imageDecoder = new FakeImageDecoder();
   const notifications = new FakeNotifications(auth);
+  const admin = new FakeAdmin(auth);
   return {
     services: {
       auth,
@@ -851,9 +918,11 @@ export function fakeServices(): {
       logoCodec,
       imageDecoder: () => imageDecoder.decode(),
       notifications,
+      admin,
     },
     imageDecoder,
     notifications,
+    admin,
     outbox,
     brand,
     logoCodec,

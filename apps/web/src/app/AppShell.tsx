@@ -5,6 +5,7 @@ import { useOnline } from '../offline/useOutbox';
 import { cn } from '../lib/cn';
 import { useProfile } from '../data/useProfile';
 import { useUnreadNotifications } from '../data/useNotifications';
+import { useIsAdmin } from '../data/useAdmin';
 import { navItems } from './navigation';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -16,7 +17,8 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 /** Coque de l'application connectée : en-tête, barre latérale (grand écran) ou barre inférieure (mobile). */
 export function AppShell() {
   const profile = useProfile();
-  const items = navItems(profile.data?.accountMode);
+  const admin = useIsAdmin().data === true;
+  const items = navItems(profile.data?.accountMode, admin);
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-surface px-(--st-screen-margin)">
