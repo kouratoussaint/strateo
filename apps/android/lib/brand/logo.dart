@@ -1,3 +1,5 @@
+import '../tools/image_header.dart';
+
 import 'dart:convert';
 import 'dart:typed_data';
 
@@ -40,7 +42,7 @@ class LogoError implements Exception {
 
 const logoErrorMessages = {
   LogoErrorKind.type: 'Format non pris en charge : choisissez une image PNG, JPEG ou WebP.',
-  LogoErrorKind.inputTooBig: 'Image trop lourde (10 Mo au plus).',
+  LogoErrorKind.inputTooBig: 'Image trop lourde ou trop grande (10 Mo et 8 192 px de côté au plus).',
   LogoErrorKind.unreadable: 'Image illisible : le fichier est peut-être endommagé.',
   LogoErrorKind.tooBig:
       'Logo trop détaillé, même réduit à 400 px (200 Ko au plus) : essayez une version plus simple du logo.',
@@ -97,6 +99,10 @@ Logo prepareLogo(Uint8List bytes, {Uint8List Function(Uint8List, ImageFormat)? r
   if (bytes.length > logoInputMaxBytes) throw const LogoError(LogoErrorKind.inputTooBig);
   final format = sniffImage(bytes);
   if (format == null) throw const LogoError(LogoErrorKind.type);
+  // Dimensions lues dans l'en-tête avant tout décodage (ADR-0052).
+  final header = readImageHeader(bytes);
+  if (header == null) throw const LogoError(LogoErrorKind.unreadable);
+  if (exceedsImageLimits(header.width, header.height)) throw const LogoError(LogoErrorKind.inputTooBig);
   Uint8List png;
   try {
     png = (reduce ?? reduceToPng)(bytes, format);

@@ -250,6 +250,8 @@ void main() {
       final watch = Stopwatch()..start();
       final pdf = await renderReportPdf(m, assets, DateTime.utc(2026, 12, 2, 15, 30));
       watch.stop();
+      // ignore: avoid_print
+      print('Rapport PDF (Android) : ${watch.elapsedMilliseconds} ms');
       expect(watch.elapsedMilliseconds, lessThan(5000));
       expect(ascii.decode(pdf.sublist(0, 5)), '%PDF-');
       expect(latin1.decode(pdf.sublist(pdf.length - 7)).trim(), endsWith('%%EOF'));

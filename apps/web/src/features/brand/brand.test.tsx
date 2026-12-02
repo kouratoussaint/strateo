@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { axeViolations } from '../../test/axe';
-import { fakeServices, onboard, TINY_PNG } from '../../test/fakes';
+import { fakeServices, onboard, TINY_JPEG_HEADER, TINY_PNG } from '../../test/fakes';
 import { renderApp } from '../../test/render-app';
 
 function setup() {
@@ -31,7 +31,7 @@ describe('kit de marque d’un espace', () => {
     const card = await brandCard();
     expect(await within(card).findByText('Aucun logo.')).toBeInTheDocument();
 
-    pick(within(card).getByLabelText('Choisir le logo du client'), Uint8Array.of(0xff, 0xd8, 0xff, 0xe0), 'logo.jpg');
+    pick(within(card).getByLabelText('Choisir le logo du client'), TINY_JPEG_HEADER, 'logo.jpg');
     expect(await within(card).findByRole('img', { name: 'Logo de Maison Lysa' })).toHaveAttribute('src', expect.stringMatching(/^data:image\/png;base64,iVBORw0KGgo/));
     expect(logoCodec.calls).toEqual([{ format: 'jpeg', max: 400 }]);
     await waitFor(() => expect(brand.kits.get(ws.id)?.logo?.sha256).toMatch(/^[0-9a-f]{64}$/));

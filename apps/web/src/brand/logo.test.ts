@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
-import { FakeLogoCodec, TINY_PNG } from '../test/fakes';
+import { FakeLogoCodec, TINY_JPEG_HEADER, TINY_PNG } from '../test/fakes';
 import { fitWithin, fromBase64, LOGO_MAX_BYTES, LogoError, prepareLogo, sha256Hex, sniffImage, toBase64 } from './logo';
 
-const JPEG = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0, 0, 0x10);
+const JPEG = TINY_JPEG_HEADER;
 const WEBP = new TextEncoder().encode('RIFF\0\0\0\0WEBPVP8 ');
 
 describe('logos : préparation sur l’appareil (ADR-0033)', () => {

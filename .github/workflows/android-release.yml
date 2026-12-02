@@ -146,6 +146,14 @@ jobs:
             echo "::error::L'APK n'est pas signé par la clé de release attendue."
             exit 1
           fi
+      - name: Taille de l'APK (50 Mo au plus, ADR-0052)
+        run: |
+          size=$(stat -c %s build/app/outputs/flutter-apk/app-release.apk)
+          echo "- APK : $((size / 1024 / 1024)) Mo ($size octets)" >> "$GITHUB_STEP_SUMMARY"
+          if [ "$size" -gt $((50 * 1024 * 1024)) ]; then
+            echo "::error::APK de $((size / 1024 / 1024)) Mo : l'objectif est de 50 Mo au plus."
+            exit 1
+          fi
       - name: Renommer et calculer les sommes de contrôle
         env:
           version: ${{ steps.version.outputs.name }}

@@ -10,6 +10,7 @@ import '../offline/offline_providers.dart';
 import 'feedback.dart';
 import 'router.dart';
 import 'services.dart';
+import 'startup.dart';
 import 'theme_controller.dart';
 
 /// Racine de l'application : services fournis (Supabase en production, doubles dans les tests).
@@ -40,8 +41,9 @@ class _RouterAppState extends ConsumerState<_RouterApp> {
   @override
   void initState() {
     super.initState();
-    // Son d'ouverture, une fois, si les sons sont activés (ADR-0051).
+    // Première image affichée : démarrage signalé au système (ADR-0052), son d'ouverture si activé (ADR-0051).
     WidgetsBinding.instance.addPostFrameCallback((_) {
+      StartupReport.fullyDrawn();
       if (mounted) ref.read(feedbackProvider).startup();
     });
   }

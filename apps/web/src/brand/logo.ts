@@ -1,3 +1,5 @@
+import { exceedsImageLimits, readImageHeader } from '../lib/image-header';
+
 /**
  * Logos (ADR-0033) : l'image choisie est réduite sur l'appareil à 400 px au plus de côté, réencodée en PNG (ce qui
  * supprime ses métadonnées, dont une éventuelle position GPS) et refusée au-delà de 200 Ko. Rien n'est envoyé avant.
@@ -27,7 +29,7 @@ export class LogoError extends Error {
 
 export const LOGO_ERROR_MESSAGES: Readonly<Record<LogoErrorKind, string>> = {
   type: 'Format non pris en charge : choisissez une image PNG, JPEG ou WebP.',
-  input_too_big: 'Image trop lourde (10 Mo au plus).',
+  input_too_big: 'Image trop lourde ou trop grande (10 Mo et 8 192 px de côté au plus).',
   unreadable: 'Image illisible : le fichier est peut-être endommagé.',
   too_big: 'Logo trop détaillé, même réduit à 400 px (200 Ko au plus) : essayez une version plus simple du logo.',
 };
@@ -104,6 +106,10 @@ export async function prepareLogo(bytes: Uint8Array, codec: LogoCodec): Promise<
   if (bytes.length > LOGO_INPUT_MAX_BYTES) throw new LogoError('input_too_big');
   const format = sniffImage(bytes);
   if (!format) throw new LogoError('type');
+  // Dimensions lues dans l'en-tête avant tout décodage (ADR-0052).
+  const header = readImageHeader(bytes);
+  if (header === null) throw new LogoError('unreadable');
+  if (exceedsImageLimits(header)) throw new LogoError('input_too_big');
   let png: Uint8Array;
   try {
     png = await codec.toPng(bytes, format, LOGO_MAX_SIDE);

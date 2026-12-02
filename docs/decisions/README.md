@@ -56,3 +56,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0049](ADR-0049-bouton-retour.md) | Bouton Retour : écran ou étape d'avant, sinon écran parent ; historique des étapes de l'assistant (navigateur compris) ; fermeture à l'accueil seulement | Acceptée (Web et Android) |
 | [0050](ADR-0050-agrandissement-et-redistribution.md) | Texte agrandi à 200 % (Android) et zoom 200 % / largeur 320 px dans Chromium (Web) vérifiés sur tous les écrans | Acceptée (Web et Android) |
 | [0051](ADR-0051-mouvement-et-sons.md) | Mouvement aux durées des tokens (transitions, confirmations, fin d'audit, plan), réduction du mouvement partout, sons notification, réseau, ouverture et appuis | Acceptée (Web et Android) |
+| [0052](ADR-0052-recette-securite-performances.md) | Recette de sécurité (bombes zip et images corrigées, SSRF, données externes, règles de code) et performances mesurées (APK, score, PDF, démarrage) | Acceptée (Web, Android, serveur) |
