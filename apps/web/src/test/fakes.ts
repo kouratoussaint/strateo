@@ -15,6 +15,7 @@ import type {
 import { checkProfileUrl } from '../data/social';
 import type { AuditDetail, AuditRepository, AuditSummary, StoredRecommendation } from '../data/audits';
 import type { SaveAuditPayload } from '../audit/payload';
+import type { AccountRepository } from '../data/account';
 import { sortTasks, type ActionPlan, type NewPlan, type PlanRepository, type TaskStatus } from '../data/plans';
 
 type Account = { id: string; email: string; password: string; confirmed: boolean; displayName: string };
@@ -578,6 +579,53 @@ export class FakePlans implements PlanRepository {
   }
 }
 
+/** Suppressions (compte, espace) avec les mêmes règles que delete_my_account et delete_workspace. */
+export class FakeAccount implements AccountRepository {
+  readonly deleteCalls: string[] = [];
+  failNext: DataError['kind'] | null = null;
+
+  constructor(
+    private readonly auth: FakeAuth,
+    private readonly profiles: FakeProfiles,
+    private readonly store: FakeWorkspaces,
+    private readonly audits: FakeAudits,
+  ) {}
+
+  private fail() {
+    const kind = this.failNext;
+    if (kind) {
+      this.failNext = null;
+      throw new DataError(kind);
+    }
+  }
+
+  async deleteAccount(confirmation: string) {
+    this.deleteCalls.push(`account:${confirmation}`);
+    this.fail();
+    const user = this.auth.user;
+    if (!user) throw new DataError('forbidden');
+    if (confirmation !== 'SUPPRIMER') throw new DataError('invalid');
+    for (const w of this.store.rows.filter((r) => r.ownerId === user.id)) this.dropWorkspace(w.id);
+    for (const [email, a] of this.auth.accounts) if (a.id === user.id) this.auth.accounts.delete(email);
+    this.profiles.rows.delete(user.id);
+  }
+
+  async deleteWorkspace(workspaceId: string, confirmName: string) {
+    this.deleteCalls.push(`workspace:${workspaceId}`);
+    this.fail();
+    const w = this.store.rows.find((r) => r.id === workspaceId);
+    if (!w || w.ownerId !== this.auth.user?.id) throw new DataError('forbidden');
+    if (confirmName !== w.name) throw new DataError('invalid');
+    this.dropWorkspace(workspaceId);
+  }
+
+  private dropWorkspace(id: string) {
+    const i = this.store.rows.findIndex((r) => r.id === id);
+    if (i >= 0) this.store.rows.splice(i, 1);
+    for (const [auditId, p] of this.audits.saved) if (p.workspace_id === id) this.audits.saved.delete(auditId);
+  }
+}
+
 export function fakeServices(): {
   services: AppServices;
   auth: FakeAuth;
@@ -586,6 +634,7 @@ export function fakeServices(): {
   workspaceDetail: FakeWorkspaceDetail;
   audits: FakeAudits;
   plans: FakePlans;
+  account: FakeAccount;
 } {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
@@ -596,7 +645,17 @@ export function fakeServices(): {
   audits.onRemove = (auditId) => {
     for (const [id, plan] of plans.plans) if (plan.auditId === auditId) plans.plans.delete(id);
   };
-  return { services: { auth, profiles, workspaces, workspaceDetail, audits, plans }, auth, profiles, workspaces, workspaceDetail, audits, plans };
+  const account = new FakeAccount(auth, profiles, workspaces, audits);
+  return {
+    services: { auth, profiles, workspaces, workspaceDetail, audits, plans, account },
+    auth,
+    profiles,
+    workspaces,
+    workspaceDetail,
+    audits,
+    plans,
+    account,
+  };
 }
 
 /** Compte dont l'accueil est terminé : mode choisi et premier espace créé. */
