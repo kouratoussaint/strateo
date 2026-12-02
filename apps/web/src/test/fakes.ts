@@ -16,6 +16,7 @@ import { checkProfileUrl } from '../data/social';
 import type { AuditDetail, AuditRepository, AuditSummary, StoredRecommendation } from '../data/audits';
 import type { SaveAuditPayload } from '../audit/payload';
 import type { AccountRepository } from '../data/account';
+import { MemoryOutboxStore } from '../offline/outbox';
 import { sortTasks, type ActionPlan, type NewPlan, type PlanRepository, type TaskStatus } from '../data/plans';
 
 type Account = { id: string; email: string; password: string; confirmed: boolean; displayName: string };
@@ -635,6 +636,7 @@ export function fakeServices(): {
   audits: FakeAudits;
   plans: FakePlans;
   account: FakeAccount;
+  outbox: MemoryOutboxStore;
 } {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
@@ -646,8 +648,10 @@ export function fakeServices(): {
     for (const [id, plan] of plans.plans) if (plan.auditId === auditId) plans.plans.delete(id);
   };
   const account = new FakeAccount(auth, profiles, workspaces, audits);
+  const outbox = new MemoryOutboxStore();
   return {
-    services: { auth, profiles, workspaces, workspaceDetail, audits, plans, account },
+    services: { auth, profiles, workspaces, workspaceDetail, audits, plans, account, outbox },
+    outbox,
     auth,
     profiles,
     workspaces,

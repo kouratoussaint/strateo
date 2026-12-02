@@ -1,5 +1,7 @@
 import { CircleUserRound } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router';
+import { OfflineBanner } from '../components/ui';
+import { useOnline } from '../offline/useOutbox';
 import { cn } from '../lib/cn';
 import { useProfile } from '../data/useProfile';
 import { navItems } from './navigation';
@@ -43,6 +45,7 @@ export function AppShell() {
           </ul>
         </nav>
         <main id="contenu" tabIndex={-1} className="min-w-0 flex-1 px-(--st-screen-margin) pt-6 pb-28 lg:pb-10">
+          <ConnectionBanner />
           <Outlet />
         </main>
       </div>
@@ -68,5 +71,17 @@ export function AppShell() {
         </ul>
       </nav>
     </div>
+  );
+}
+
+/** Hors connexion : seuls les enregistrements d'audit sont gardés sur l'appareil, le reste demande le réseau. */
+function ConnectionBanner() {
+  const online = useOnline();
+  if (online) return null;
+  return (
+    <OfflineBanner className="mx-auto mb-6 max-w-3xl">
+      Les audits que vous enregistrez restent sur cet appareil et seront envoyés dès le retour du réseau. Les autres modifications
+      demandent une connexion.
+    </OfflineBanner>
   );
 }

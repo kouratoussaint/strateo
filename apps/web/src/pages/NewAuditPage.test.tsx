@@ -58,7 +58,8 @@ describe('nouvel audit', () => {
     expect(screen.getByText(/critère\(s\) noté\(s\)/)).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
 
-    audits.failNext = 'network';
+    // Erreur du serveur (le réseau perdu est traité par la file d'attente, voir offline.test.tsx).
+    audits.failNext = 'unknown';
     click('Enregistrer l’audit');
     expect(await screen.findByText(/réessayer sans risque de doublon/)).toBeInTheDocument();
     click('Enregistrer l’audit');

@@ -17,6 +17,7 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
+import { OutboxSync } from './offline/OutboxSync';
 import { PreferencesProvider } from './settings/PreferencesContext';
 import type { SoundPlayer } from './settings/sounds';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
@@ -133,7 +134,12 @@ export type AppProps = (
  */
 export function App(props: AppProps) {
   const [queryClient] = useState(
-    () => new QueryClient({ defaultOptions: { queries: { retry: 1, staleTime: 30_000 }, mutations: { retry: 0 } } }),
+    () =>
+      new QueryClient({
+        // Hors connexion, les requêtes sont tentées (données en cache ou erreur avec « Réessayer ») plutôt que suspendues
+        // indéfiniment, et les enregistrements décident eux-mêmes de la mise en attente (file d'attente, ADR-0029).
+        defaultOptions: { queries: { retry: 1, staleTime: 30_000, networkMode: 'offlineFirst' }, mutations: { retry: 0, networkMode: 'always' } },
+      }),
   );
   return (
     <ThemeProvider>
@@ -150,6 +156,7 @@ export function App(props: AppProps) {
               <QueryClientProvider client={queryClient}>
                 <AuthProvider gateway={props.services.auth}>
                   <ClearCacheOnSignOut />
+                  <OutboxSync />
                   <AppRoutes />
                 </AuthProvider>
               </QueryClientProvider>

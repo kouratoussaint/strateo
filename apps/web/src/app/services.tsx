@@ -6,6 +6,7 @@ import type { AuthGateway } from '../auth/types';
 import type { SupabasePublicConfig } from '../config/supabase-config';
 import { createSupabaseAccountRepository, type AccountRepository } from '../data/account';
 import { createSupabasePlanRepository, type PlanRepository } from '../data/plans';
+import { createOutboxStore, type OutboxStore } from '../offline/outbox';
 import { createSupabaseProfileRepository, type ProfileRepository } from '../data/profiles';
 import { createSupabaseWorkspaceDetailRepository, type WorkspaceDetailRepository } from '../data/workspace-detail';
 import { createSupabaseWorkspaceRepository, type WorkspaceRepository } from '../data/workspaces';
@@ -19,6 +20,8 @@ export type AppServices = {
   readonly audits: AuditRepository;
   readonly plans: PlanRepository;
   readonly account: AccountRepository;
+  /** File d'attente des enregistrements faits hors connexion (sur l'appareil). */
+  readonly outbox: OutboxStore;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -39,6 +42,7 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     audits: createSupabaseAuditRepository(client),
     plans: createSupabasePlanRepository(client),
     account: createSupabaseAccountRepository(client),
+    outbox: createOutboxStore(),
   };
 }
 

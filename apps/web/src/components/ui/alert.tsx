@@ -40,10 +40,10 @@ export function Alert({ tone = 'info', title, children, action, icon, className 
 }
 
 /** Bandeau hors connexion (docs/specifications/05-ux-design.md : fonctionnement partiel hors ligne). */
-export function OfflineBanner({ className }: { className?: string }) {
+export function OfflineBanner({ className, children }: { className?: string; children?: ReactNode }) {
   return (
     <Alert tone="warning" icon={WifiOff} title="Vous êtes hors connexion" className={className}>
-      Vos modifications sont enregistrées sur cet appareil et seront synchronisées dès le retour du réseau.
+      {children ?? 'Vos modifications sont enregistrées sur cet appareil et seront synchronisées dès le retour du réseau.'}
     </Alert>
   );
 }

@@ -28,10 +28,11 @@ import { addDays, todayIn } from '../audit/time';
 import { Alert, Badge, Button, Card, ErrorState, LoadingState, ScoreGauge, SelectField, TextArea, TextField } from '../components/ui';
 import { dataErrorMessage } from '../data/messages';
 import { PLATFORMS, type Platform } from '../data/social';
-import { useSaveAudit } from '../data/useAudits';
+
 import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
 import { canManage, type WorkspaceDetail } from '../data/workspace-detail';
 import { ImportPosts } from '../features/imports/ImportPosts';
+import { useSaveAuditOrQueue } from '../offline/useOutbox';
 import { useSound } from '../settings/PreferencesContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 
@@ -458,6 +459,14 @@ function Editor({
   );
 }
 
+const periodFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
+
+/** Description d'un audit en attente d'envoi (affichée dans la fiche de l'espace). */
+export const auditLabel = (d: AuditDraft) =>
+  `${AUDIT_TYPE_LABELS[d.type]} · ${d.platform || 'réseau non précisé'} · ${periodFmt.format(new Date(`${d.periodStart}T00:00:00Z`))} – ${periodFmt.format(
+    new Date(`${d.periodEnd}T00:00:00Z`),
+  )}`;
+
 function Preview({
   w,
   draft,
@@ -472,7 +481,7 @@ function Preview({
   onBack: () => void;
 }) {
   const navigate = useNavigate();
-  const save = useSaveAudit(w.id);
+  const save = useSaveAuditOrQueue(w.id);
   const sound = useSound();
   // Identifiant et date fixés une fois : un nouvel essai d'enregistrement ne crée pas de doublon.
   const [auditId] = useState(() => crypto.randomUUID());
@@ -524,25 +533,38 @@ function Preview({
         </Alert>
       ) : null}
       {!canManage(w) && w.archived ? <Alert tone="warning" title="Espace archivé : l’audit ne peut pas être enregistré." /> : null}
-      <div className="flex justify-between">
-        <Button variant="ghost" onClick={onBack} disabled={save.isPending}>
-          Modifier les données
-        </Button>
-        <Button
-          loading={save.isPending}
-          disabled={w.archived}
-          onClick={() =>
-            save.mutate(payload, {
-              onSuccess: (id) => {
-                sound('audit_complete');
-                void navigate(`/audits/${id}`, { replace: true });
-              },
-            })
-          }
-        >
-          Enregistrer l’audit
-        </Button>
-      </div>
+      {save.data?.queued ? (
+        <Alert tone="success" title="Audit enregistré sur cet appareil">
+          Il sera envoyé automatiquement dès le retour de la connexion, sans doublon. Vous le retrouvez en attente dans la fiche de
+          l’espace.{' '}
+          <Link to={`/espaces/${w.id}`} className="font-medium text-primary-fg underline underline-offset-4">
+            Retour à l’espace
+          </Link>
+        </Alert>
+      ) : (
+        <div className="flex justify-between">
+          <Button variant="ghost" onClick={onBack} disabled={save.isPending}>
+            Modifier les données
+          </Button>
+          <Button
+            loading={save.isPending}
+            disabled={w.archived}
+            onClick={() =>
+              save.mutate(
+                { payload, label: auditLabel(draft) },
+                {
+                  onSuccess: ({ id, queued }) => {
+                    sound('audit_complete');
+                    if (!queued) void navigate(`/audits/${id}`, { replace: true });
+                  },
+                },
+              )
+            }
+          >
+            Enregistrer l’audit
+          </Button>
+        </div>
+      )}
     </div>
   );
 }
