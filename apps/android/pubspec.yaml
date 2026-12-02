@@ -30,6 +30,7 @@ dependencies:
   xml: ^7.1.0
   crypto: ^3.0.8
   file_picker: 13.4.1
+  audioplayers: 6.8.1
 
 dev_dependencies:
   flutter_test:
@@ -44,6 +45,7 @@ flutter:
     - assets/frameworks/reference.json
     - assets/pdf/Inter-Regular.ttf
     - assets/pdf/Inter-SemiBold.ttf
+    - assets/sounds/
   fonts:
     - family: Inter
       fonts:

@@ -12,11 +12,12 @@ import '../data/workspace_detail.dart';
 import '../data/workspaces.dart';
 import '../imports/file_source.dart';
 import '../report/share.dart';
+import 'feedback.dart';
 import 'theme_store.dart';
 
 /// Services de l'application, injectés pour être remplacés par des doubles dans les tests.
 class AppServices {
-  const AppServices({
+  AppServices({
     required this.auth,
     required this.profiles,
     required this.workspaces,
@@ -27,7 +28,8 @@ class AppServices {
     required this.themeStore,
     this.reportSharer = const PrintingReportSharer(),
     this.fileSource = const SystemFileSource(),
-  });
+    FeedbackDevice? feedbackDevice,
+  }) : feedbackDevice = feedbackDevice ?? SystemFeedbackDevice();
 
   final AuthGateway auth;
   final ProfileRepository profiles;
@@ -39,6 +41,7 @@ class AppServices {
   final ThemeStore themeStore;
   final ReportSharer reportSharer;
   final FileSource fileSource;
+  final FeedbackDevice feedbackDevice;
 
   /// Initialise Supabase (flux PKCE, session chiffrée, liens de retour détectés).
   static Future<AppServices> supabase(SupabasePublicConfig config, ThemeStore themeStore) async {

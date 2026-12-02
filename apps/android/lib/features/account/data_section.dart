@@ -3,6 +3,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/auth_controller.dart';
+import '../../app/feedback.dart';
 import '../../app/services.dart';
 import '../../data/account.dart';
 import '../../data/export.dart';
@@ -36,6 +37,7 @@ class _ExportDataState extends ConsumerState<ExportData> {
       final data = await collectExport(services, user, now);
       final name = exportFileName(now);
       final saved = await services.fileSource.save(name, exportBytes(data), 'application/json');
+      if (saved) ref.read(feedbackProvider).success();
       if (mounted && saved) setState(() => _saved = name);
     } on Object catch (e) {
       if (mounted) setState(() => _error = e);

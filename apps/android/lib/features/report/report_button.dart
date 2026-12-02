@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/auth_controller.dart';
+import '../../app/feedback.dart';
 import '../../app/services.dart';
 import '../../data/audits.dart';
 import '../../design/components.dart';
@@ -55,8 +56,10 @@ class _ReportButtonState extends ConsumerState<ReportButton> {
       );
       final bytes = await renderReportPdf(model, await loadReportAssets(rootBundle), now);
       await ref.read(servicesProvider).reportSharer.share(bytes, model.fileName);
+      ref.read(feedbackProvider).reportReady();
       if (mounted) setState(() => _done = model.fileName);
     } on Object {
+      ref.read(feedbackProvider).warning();
       if (mounted) setState(() => _failed = true);
     } finally {
       if (mounted) setState(() => _busy = false);

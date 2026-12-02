@@ -9,6 +9,7 @@ import '../../app/theme_controller.dart';
 import '../../data/profiles.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
+import '../account/comfort_settings.dart';
 import '../account/data_section.dart';
 
 /// Profil et paramètres du compte.
@@ -60,7 +61,7 @@ class ProfileScreen extends ConsumerWidget {
           if (profile.value case final Profile p) _DisplayNameForm(key: ValueKey(p.id), initial: p.displayName ?? ''),
         ]),
         const SizedBox(height: 16),
-        section('Affichage', [
+        section('Affichage et sons', [
           Text("Thème d'affichage", style: theme.textTheme.bodyMedium),
           const SizedBox(height: 8),
           SegmentedButton<ThemeMode>(
@@ -73,6 +74,8 @@ class ProfileScreen extends ConsumerWidget {
             selected: {mode},
             onSelectionChanged: (s) => ref.read(themeModeProvider.notifier).set(s.first),
           ),
+          const SizedBox(height: 16),
+          const ComfortSettings(),
         ]),
         const SizedBox(height: 16),
         section('Confidentialité', [
