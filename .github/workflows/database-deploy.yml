@@ -81,3 +81,10 @@ jobs:
       - name: Appliquer
         if: inputs.apply
         run: supabase db push --remote --yes --password "$SUPABASE_DB_PASSWORD"
+      - name: Lectures des applications acceptées par la base de production (ADR-0053)
+        if: inputs.apply
+        run: |
+          # Lecture anonyme (clé publique, RLS) : seul un refus de structure de la requête fait échouer l'étape.
+          url=$(node -e "console.log(require('./config/supabase.public.json').url)")
+          key=$(node -e "console.log(require('./config/supabase.public.json').publishableKey)")
+          REST_URL="$url" REST_KEY="$key" node scripts/check-rest-selects.mjs

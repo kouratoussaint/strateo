@@ -31,6 +31,11 @@ jobs:
         run: supabase start -x studio,imgproxy,edge-runtime,logflare,vector,realtime,mailpit,supavisor,postgres-meta
       - name: Tests pgTAP (isolation, escalade, références croisées, stockage, quotas)
         run: supabase test db supabase/tests/database
+      - name: Lectures des applications acceptées par la base (ADR-0053)
+        run: |
+          eval "$(supabase status -o env)"
+          REST_URL="$API_URL" REST_KEY="${ANON_KEY:-$PUBLISHABLE_KEY}" REST_SERVICE_KEY="${SERVICE_ROLE_KEY:-$SECRET_KEY}" \
+            node scripts/check-rest-selects.mjs
       - name: Analyse statique des fonctions (plpgsql_check)
         run: supabase db lint --schema public,private --level warning --fail-on error
       - name: Arrêt

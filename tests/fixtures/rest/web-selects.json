@@ -1,0 +1,16 @@
+[
+  "action_plans?select=id,workspace_id,audit_id,title,horizon_days,action_tasks(id,recommendation_id,title,description,status,priority_level,due_at,completed_at,version)",
+  "action_tasks?select=id,title,status,priority_level,due_at,workspace_id,action_plans(audit_id),workspaces(name,status)",
+  "app_settings?select=value",
+  "audits?select=id,workspace_id,type,platform,period_start,period_end,status,completed_at,audit_scores(status,global_score,coverage)",
+  "audits?select=id,workspace_id,type,platform,period_start,period_end,status,completed_at,audit_scores(status,global_score,coverage),workspaces(name,status)",
+  "audits?select=id,workspace_id,type,platform,period_start,period_end,status,completed_at,framework_version,audit_scores(status,global_score,score_level,coverage,coverage_level,reliability,weights_source,engine_version),dimension_results(dimension_id,weight,excluded,score,coverage,evaluated_count,unavailable_count,not_applicable_count),criterion_results(criterion_id,status,score,method,justification,evidence_ids),recommendations(id,criterion_id,rule_id,observation,action,priority,priority_level,cost_fcfa,effort,kpi,basis,status),audit_evidence(id,evidence_source,confidence,excerpt,audit_sources(provenance))",
+  "brand_kits?select=palette,fonts,notes,logo_png,logo_sha256",
+  "notifications?select=id,type,title,body,workspace_id,read_at,created_at",
+  "profile_logos?select=logo_png,logo_sha256",
+  "profiles?select=id,display_name,account_mode",
+  "recommendations?select=id,criterion_id,rule_id,observation,action,priority,priority_level,cost_fcfa,effort,kpi,basis,status,audit_id,workspace_id",
+  "sectors?select=id,label",
+  "workspaces?select=id,name,type,status,business_profiles(*),business_objectives(id,objective,metric,target,deadline,status,created_at),social_accounts(id,platform,profile_url,handle,status)",
+  "workspaces?select=id,name,type,status,business_profiles(sector_id,country,city)"
+]
