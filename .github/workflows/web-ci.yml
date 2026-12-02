@@ -30,7 +30,7 @@ jobs:
       - run: pnpm --filter @strateo/web typecheck
       - run: pnpm --filter @strateo/web test
       - run: pnpm --filter @strateo/web build
-      - name: Zoom 200 % et largeur 320 px dans Chromium (WCAG 1.4.10)
+      - name: Mise en page (zoom 200 %, 320 px) et mouvement dans Chromium (ADR-0050, ADR-0051)
         run: |
           pnpm --filter @strateo/web exec playwright install --with-deps chromium
           pnpm --filter @strateo/web test:reflow
