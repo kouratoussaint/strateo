@@ -120,6 +120,13 @@ final adviceProvider = FutureProvider<Advice>((ref) async {
   return (audits: latest, items: items);
 });
 
+/// Tâches ouvertes des espaces actifs, échéance la plus proche d'abord (accueil, ADR-0042).
+final openTasksProvider = FutureProvider<List<OpenTask>>((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) throw StateError('Aucun utilisateur connecté');
+  return ref.watch(servicesProvider).plans.openTasks();
+});
+
 /// Audit enregistré.
 final auditProvider = FutureProvider.family<AuditDetail, String>(
   (ref, auditId) => ref.watch(servicesProvider).audits.get(auditId),

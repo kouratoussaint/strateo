@@ -1,6 +1,6 @@
 # ADR-0042 — Accueil actif : tâches à échéance, conseils prioritaires, dernier audit de chaque espace
 
-- Statut : Acceptée (Web) ; Android à suivre
+- Statut : Acceptée (Web et Android)
 - Date : 2026-12-02
 - Contexte : phase 10, écran « accueil vide/actif » de `05-ux-design.md`. Les planches montrent des tableaux de bord chiffrés fictifs (score, progression, compteurs) qui ne doivent jamais être reproduits (`00-audit-kit.md`, N4). L'accueil ne listait que les espaces.
 
@@ -15,4 +15,5 @@
 ## Conséquences
 
 - Une lecture de plus à l'accueil (`action_tasks` avec l'espace et l'audit du plan, bornée à 20 lignes) ; les audits et conseils sont ceux des pages Audits et Conseils (cache partagé).
+- Mêmes règles en TypeScript et en Dart (lecture des tâches, échéances) ; sur Android, l'accueil est vérifié avec un texte agrandi à 200 % ; les dates y sont écrites en toutes lettres, comme ailleurs dans l'application.
 - Limite assumée : seules les 20 tâches ouvertes les plus proches de leur échéance sont considérées.

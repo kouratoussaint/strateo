@@ -155,8 +155,9 @@ class _CreatePlanState extends ConsumerState<_CreatePlan> {
       ref
         ..invalidate(planForAuditProvider(a.summary.id))
         ..invalidate(auditProvider(a.summary.id))
-        // Les recommandations retenues passent à « acceptée » (écran Conseils).
-        ..invalidate(adviceProvider);
+        // Les recommandations retenues passent à « acceptée » (écran Conseils) ; nouvelles tâches à l'accueil.
+        ..invalidate(adviceProvider)
+        ..invalidate(openTasksProvider);
     } on Object catch (e) {
       if (mounted) setState(() => _error = e);
     } finally {
@@ -259,7 +260,9 @@ class _TasksState extends ConsumerState<_Tasks> {
         ref.invalidate(outboxEntriesProvider);
         await ref.read(outboxEntriesProvider.future);
       } else {
-        ref.invalidate(planForAuditProvider(widget.auditId));
+        ref
+          ..invalidate(planForAuditProvider(widget.auditId))
+          ..invalidate(openTasksProvider);
         await ref.read(planForAuditProvider(widget.auditId).future);
       }
     } on Object catch (e) {
@@ -278,7 +281,8 @@ class _TasksState extends ConsumerState<_Tasks> {
       ..invalidate(outboxEntriesProvider)
       ..invalidate(planForAuditProvider(widget.auditId))
       ..invalidate(auditProvider(widget.auditId))
-      ..invalidate(adviceProvider);
+      ..invalidate(adviceProvider)
+      ..invalidate(openTasksProvider);
   }
 
   /// État affiché : changement en cours d'envoi, sinon changement en attente sur l'appareil, sinon état du serveur.

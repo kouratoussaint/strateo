@@ -82,6 +82,7 @@ class _OutboxSyncState extends ConsumerState<OutboxSync> with WidgetsBindingObse
           ..invalidate(workspaceAuditsProvider)
           ..invalidate(allAuditsProvider)
           ..invalidate(adviceProvider)
+          ..invalidate(openTasksProvider)
           ..invalidate(auditProvider)
           ..invalidate(planForAuditProvider);
         if (result.sent > 0) ref.read(feedbackProvider).success();
