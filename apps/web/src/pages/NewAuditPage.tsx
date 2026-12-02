@@ -25,10 +25,12 @@ import {
   type DraftAuditType,
   type DraftIssue,
   type DraftSource,
+  type ImageDraft,
   type ProfileFlag,
   type ProfileTextField,
   type TriState,
 } from '../audit/draft';
+import { regionsSummary } from '../audit/text-regions';
 import { describeReasons } from '../audit/describe';
 import { DIMENSION_LABELS, FRAMEWORK } from '../audit/framework';
 import { PRIORITY_LABELS, PRIORITY_TONES } from '../audit/labels';
@@ -511,6 +513,7 @@ function Editor({
             {VISUAL_TYPES.has(draft.type) ? (
               <li>
                 Visuels : {draft.images.items.length > 0 ? `${draft.images.items.length} analysé${draft.images.items.length > 1 ? 's' : ''} sur cet appareil` : 'aucun'}
+                {zonesLine(draft.images.items)}
                 {kit && (kit.palette.length > 0 || kit.fonts.length > 0) ? ' · kit de marque pris en compte' : ''}
               </li>
             ) : null}
@@ -664,6 +667,13 @@ function Preview({
 }
 
 /** Nouvel audit en mode Core : paramètres, données, vérification, analyse sur l'appareil, enregistrement. */
+/** Zones de texte mesurées (ADR-0043) pour la vérification : rien si aucune n'est indiquée. */
+function zonesLine(images: readonly ImageDraft[]): string {
+  const { measured, low } = regionsSummary(images);
+  if (measured === 0) return '';
+  return ` · ${measured} zone${measured > 1 ? 's' : ''} de texte mesurée${measured > 1 ? 's' : ''}, dont ${low} sous 4,5:1`;
+}
+
 export function NewAuditPage() {
   usePageTitle('Nouvel audit');
   const { id = '' } = useParams();

@@ -47,3 +47,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0040](ADR-0040-statistiques-compte-importees.md) | Statistiques du compte importées d'un export quotidien : abonnés aux bornes, interactions sommées seulement si complètes, portée jamais additionnée | Acceptée (Web et Android) |
 | [0041](ADR-0041-audits-et-conseils.md) | Pages Audits et Conseils : tous les espaces ; conseils du dernier audit terminé de chaque espace actif, filtrables | Acceptée (Web et Android) |
 | [0042](ADR-0042-accueil-actif.md) | Accueil actif : tâches à échéance, conseils prioritaires non retenus, dernier audit de chaque espace ; aucun compteur inventé | Acceptée (Web et Android) |
+| [0043](ADR-0043-zones-de-texte.md) | Contraste du texte des visuels (VISUAL_007) : zones indiquées par l'utilisateur, mesurées sur l'appareil, sans OCR | Acceptée (Web) |
