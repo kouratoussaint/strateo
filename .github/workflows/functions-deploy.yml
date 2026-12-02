@@ -1,0 +1,58 @@
+name: functions-deploy
+
+# Déploiement manuel d'une Edge Function (ADR-0048). Les secrets des fonctions (YOUTUBE_API_KEY…) sont saisis dans le
+# tableau de bord Supabase, jamais dans le dépôt ni dans ce workflow.
+on:
+  workflow_dispatch:
+    inputs:
+      function:
+        description: "Edge Function à déployer"
+        type: choice
+        options:
+          - social-search
+
+permissions:
+  contents: read
+
+concurrency:
+  group: functions-deploy
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    name: Edge Function vers Supabase
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    environment: production
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      DENO_NO_PACKAGE_JSON: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Vérifier la configuration
+        run: |
+          ref=$(jq -r .projectRef config/supabase.public.json)
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ] || [ -z "$ref" ] || [ "$ref" = "null" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN ou projectRef absent : déploiement refusé."
+            exit 1
+          fi
+          echo "SUPABASE_PROJECT_REF=$ref" >> "$GITHUB_ENV"
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Types et tests avant déploiement
+        env:
+          FUNCTION: ${{ inputs.function }}
+        run: |
+          (cd supabase/functions && npx --yes deno@2.9.6 check --frozen --config deno.json "$FUNCTION/index.ts")
+          pnpm --filter @strateo/social-search test
+      - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
+        with:
+          version: 3.5.0
+      - name: Déployer
+        env:
+          FUNCTION: ${{ inputs.function }}
+        run: supabase functions deploy "$FUNCTION" --project-ref "$SUPABASE_PROJECT_REF" --use-api

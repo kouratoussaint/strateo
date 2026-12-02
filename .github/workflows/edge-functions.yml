@@ -31,9 +31,11 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - name: Vérification des types (Deno, verrou figé)
         working-directory: supabase/functions
-        run: npx --yes deno@2.9.6 check --frozen --config deno.json ai-gateway/index.ts
+        run: npx --yes deno@2.9.6 check --frozen --config deno.json ai-gateway/index.ts social-search/index.ts
       - name: Analyse statique (deno lint)
         working-directory: supabase/functions
         run: npx --yes deno@2.9.6 lint --config deno.json
       - name: Tests de la passerelle IA (contrat, minimisation, consentement, quotas, cache)
         run: pnpm --filter @strateo/ai-gateway test
+      - name: Tests du connecteur YouTube (saisie, nettoyage, quotas, erreurs, pagination)
+        run: pnpm --filter @strateo/social-search test
