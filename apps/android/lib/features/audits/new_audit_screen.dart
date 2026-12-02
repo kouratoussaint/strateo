@@ -21,6 +21,7 @@ import '../../data/workspaces.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
 import '../auth/auth_scaffold.dart';
+import '../imports/import_posts.dart';
 import 'audit_labels.dart';
 
 const _textLabels = {
@@ -195,6 +196,12 @@ class _WizardState extends ConsumerState<_Wizard> {
     }
   }
 
+  /// Modification d'une publication : si elle venait d'un import, la source devient la saisie (ADR-0026).
+  void _post(void Function() change) {
+    change();
+    _d.markPostsEdited();
+  }
+
   Widget _card(String title, List<Widget> children) => Card(
     child: Padding(
       padding: const EdgeInsets.all(StSpace.cardPadding),
@@ -366,6 +373,21 @@ class _WizardState extends ConsumerState<_Wizard> {
     ]),
     const SizedBox(height: 16),
     _card('Publications de la période', [
+      ImportPosts(
+        periodStart: _d.periodStart,
+        periodEnd: _d.periodEnd,
+        existing: _d.posts.length,
+        onImport: (posts, label, complete) => setState(() {
+          _d
+            ..postsEnabled = true
+            ..postsSource = sc.EvidenceSource.export
+            ..postsComplete = complete
+            ..postsImportLabel = label;
+          _d.posts
+            ..clear()
+            ..addAll(posts);
+        }),
+      ),
       _check('Je saisis des publications', _d.postsEnabled, (v) => _d.postsEnabled = v),
       if (_d.postsEnabled) ...[
         _check(
@@ -393,32 +415,41 @@ class _WizardState extends ConsumerState<_Wizard> {
                       tooltip: 'Retirer la publication ${i + 1}',
                       constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
                       icon: Icon(LucideIcons.trash2, semanticLabel: 'Retirer la publication ${i + 1}'),
-                      onPressed: () => setState(() => _d.posts.removeAt(i)),
+                      onPressed: () => setState(
+                        () => _d
+                          ..markPostsEdited()
+                          ..posts.removeAt(i),
+                      ),
                     ),
                   ],
                 ),
                 _field(
                   'Date (publication ${i + 1}, AAAA-MM-JJ)',
                   p.date,
-                  (v) => p.date = v.trim(),
+                  (v) => _post(() => p.date = v.trim()),
                   id: '${p.key}-date',
                   error: _issue('posts.$i.date'),
                 ),
-                _field('Heure (publication ${i + 1}, HH:MM)', p.time, (v) => p.time = v.trim(), id: '${p.key}-time'),
+                _field(
+                  'Heure (publication ${i + 1}, HH:MM)',
+                  p.time,
+                  (v) => _post(() => p.time = v.trim()),
+                  id: '${p.key}-time',
+                ),
                 _dropdown('Format (publication ${i + 1})', p.format, [
                   for (final f in an.PostFormat.values) (f, _formatLabels[f]!),
-                ], (v) => p.format = v),
+                ], (v) => _post(() => p.format = v)),
                 _field(
                   'Légende (publication ${i + 1})',
                   p.caption,
-                  (v) => p.caption = v,
+                  (v) => _post(() => p.caption = v),
                   id: '${p.key}-caption',
                   lines: 3,
                 ),
                 _field(
                   'Réactions (publication ${i + 1})',
                   p.reactions,
-                  (v) => p.reactions = v,
+                  (v) => _post(() => p.reactions = v),
                   id: '${p.key}-reactions',
                   number: true,
                   error: _issue('posts.$i.reactions'),
@@ -426,7 +457,7 @@ class _WizardState extends ConsumerState<_Wizard> {
                 _field(
                   'Commentaires (publication ${i + 1})',
                   p.comments,
-                  (v) => p.comments = v,
+                  (v) => _post(() => p.comments = v),
                   id: '${p.key}-comments',
                   number: true,
                   error: _issue('posts.$i.comments'),
@@ -434,7 +465,7 @@ class _WizardState extends ConsumerState<_Wizard> {
                 _field(
                   'Partages (publication ${i + 1})',
                   p.shares,
-                  (v) => p.shares = v,
+                  (v) => _post(() => p.shares = v),
                   id: '${p.key}-shares',
                   number: true,
                   error: _issue('posts.$i.shares'),
@@ -442,7 +473,7 @@ class _WizardState extends ConsumerState<_Wizard> {
                 _field(
                   'Enregistrements (publication ${i + 1})',
                   p.saves,
-                  (v) => p.saves = v,
+                  (v) => _post(() => p.saves = v),
                   id: '${p.key}-saves',
                   number: true,
                   error: _issue('posts.$i.saves'),
@@ -450,7 +481,7 @@ class _WizardState extends ConsumerState<_Wizard> {
                 _field(
                   'Portée (publication ${i + 1})',
                   p.reach,
-                  (v) => p.reach = v,
+                  (v) => _post(() => p.reach = v),
                   id: '${p.key}-reach',
                   number: true,
                   error: _issue('posts.$i.reach'),
@@ -464,7 +495,11 @@ class _WizardState extends ConsumerState<_Wizard> {
             label: 'Ajouter une publication',
             icon: LucideIcons.plus,
             variant: StButtonVariant.secondary,
-            onPressed: () => setState(() => _d.posts.add(PostDraft('pub-${++_postSeq}'))),
+            onPressed: () => setState(
+              () => _d
+                ..markPostsEdited()
+                ..posts.add(PostDraft('pub-${++_postSeq}')),
+            ),
           ),
         ),
       ],

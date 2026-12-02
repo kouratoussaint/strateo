@@ -9,6 +9,7 @@ import '../data/plans.dart';
 import '../data/profiles.dart';
 import '../data/workspace_detail.dart';
 import '../data/workspaces.dart';
+import '../imports/file_source.dart';
 import '../report/share.dart';
 import 'theme_store.dart';
 
@@ -23,6 +24,7 @@ class AppServices {
     required this.plans,
     required this.themeStore,
     this.reportSharer = const PrintingReportSharer(),
+    this.fileSource = const SystemFileSource(),
   });
 
   final AuthGateway auth;
@@ -33,6 +35,7 @@ class AppServices {
   final PlanRepository plans;
   final ThemeStore themeStore;
   final ReportSharer reportSharer;
+  final FileSource fileSource;
 
   /// Initialise Supabase (flux PKCE, session chiffrée, liens de retour détectés).
   static Future<AppServices> supabase(SupabasePublicConfig config, ThemeStore themeStore) async {

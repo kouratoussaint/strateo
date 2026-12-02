@@ -10,6 +10,7 @@ import 'package:strateo_app/data/profiles.dart';
 import 'package:strateo_app/data/social.dart';
 import 'package:strateo_app/data/workspace_detail.dart';
 import 'package:strateo_app/data/workspaces.dart';
+import 'package:strateo_app/imports/file_source.dart';
 import 'package:strateo_app/report/share.dart';
 
 class FakeAccount {
@@ -596,6 +597,18 @@ class FakeReportSharer implements ReportSharer {
   }
 }
 
+/// Sélecteur de fichiers : renvoie le fichier préparé par le test (null = annulation).
+class FakeFileSource implements FileSource {
+  PickedFile? next;
+  final requested = <List<String>>[];
+
+  @override
+  Future<PickedFile?> pick(List<String> extensions) async {
+    requested.add(extensions);
+    return next;
+  }
+}
+
 class Fakes {
   Fakes() : auth = FakeAuth(), themeStore = MemoryThemeStore() {
     profiles = FakeProfiles(auth);
@@ -613,6 +626,7 @@ class Fakes {
   late final FakeAudits audits;
   late final FakePlans plans;
   final reportSharer = FakeReportSharer();
+  final fileSource = FakeFileSource();
   final MemoryThemeStore themeStore;
 
   AppServices get services => AppServices(
@@ -624,6 +638,7 @@ class Fakes {
     plans: plans,
     themeStore: themeStore,
     reportSharer: reportSharer,
+    fileSource: fileSource,
   );
 
   /// Compte dont l'accueil est terminé : mode choisi et premier espace créé.
