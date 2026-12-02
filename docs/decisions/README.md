@@ -50,3 +50,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0043](ADR-0043-zones-de-texte.md) | Contraste du texte des visuels (VISUAL_007) : zones indiquées par l'utilisateur, mesurées sur l'appareil, sans OCR | Acceptée (Web et Android) |
 | [0044](ADR-0044-ocr-tesseract.md) | Lecture du texte des captures (OCR) : Tesseract sur l'appareil, servi par l'application, textes vérifiés avant usage | Acceptée (Web et Android) |
 | [0045](ADR-0045-emails-authentification.md) | E-mails d'authentification : SMTP Brevo réglé hors dépôt, modèles français versionnés et vérifiés | Acceptée |
+| [0046](ADR-0046-publication-pre-versions-android.md) | Pré-versions Android publiées par lancement manuel du workflow (depuis main, pré-version conforme à pubspec, jamais remplacée) | Acceptée |
