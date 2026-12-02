@@ -213,11 +213,11 @@ describe('application connectée', () => {
     renderApp('/', services);
     await heading('Bonjour Awa Ouédraogo');
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Outils', 'Profil']);
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Audits', 'Conseils', 'Outils', 'Profil']);
     expect(within(nav).getByRole('link', { name: 'Accueil' })).toHaveAttribute('aria-current', 'page');
     const mobile = screen.getByRole('navigation', { name: 'Navigation principale mobile' });
-    expect(within(mobile).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Outils', 'Profil']);
-    for (const future of ['Audits', 'Clients', 'Conseils']) {
+    expect(within(mobile).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Audits', 'Conseils', 'Outils', 'Profil']);
+    for (const future of ['Clients', 'Coach IA', 'Calendrier éditorial', 'Studio']) {
       expect(screen.queryByRole('link', { name: future })).not.toBeInTheDocument();
     }
     // Centre de notifications dans l'en-tête (ADR-0037), hors de la navigation principale.

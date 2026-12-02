@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useServices } from '../app/services';
 import { useCurrentUser } from '../auth/AuthProvider';
 import type { SaveAuditPayload } from '../audit/payload';
-import { auditsKey } from '../data/useAudits';
+import { auditsKey, invalidateAuditLists } from '../data/useAudits';
 import type { OutboxEntry } from './outbox';
 import { isNetworkError } from './sync';
 
@@ -72,7 +72,8 @@ export function useSaveAuditOrQueue(workspaceId: string) {
       }
     },
     onSuccess: async (outcome) => {
-      await queryClient.invalidateQueries({ queryKey: outcome.queued ? outboxKey(user.id) : auditsKey(user.id, workspaceId) });
+      if (outcome.queued) await queryClient.invalidateQueries({ queryKey: outboxKey(user.id) });
+      else await Promise.all([queryClient.invalidateQueries({ queryKey: auditsKey(user.id, workspaceId) }), invalidateAuditLists(queryClient, user.id)]);
     },
   });
 }

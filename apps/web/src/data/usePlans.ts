@@ -67,6 +67,8 @@ export function useCreatePlan(auditId: string) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: planForAuditKey(user.id, auditId) }),
         queryClient.invalidateQueries({ queryKey: auditKey(user.id, auditId) }),
+        // Les recommandations retenues passent à « acceptée » (page Conseils).
+        queryClient.invalidateQueries({ queryKey: ['advice', user.id] }),
       ]);
     },
   });

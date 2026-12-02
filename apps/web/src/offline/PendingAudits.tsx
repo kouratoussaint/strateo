@@ -8,13 +8,13 @@ import { DataError } from '../data/profiles';
 import { flushOutbox } from './sync';
 import { useOutbox } from './useOutbox';
 
-/** Audits enregistrés sur l'appareil en attente d'envoi (ou refusés par le serveur) pour un espace. */
-export function PendingAudits({ workspaceId }: { workspaceId: string }) {
+/** Audits enregistrés sur l'appareil en attente d'envoi (ou refusés par le serveur) pour un espace, ou pour tous. */
+export function PendingAudits({ workspaceId }: { workspaceId?: string }) {
   const services = useServices();
   const user = useCurrentUser();
   const outbox = useOutbox();
   const [busy, setBusy] = useState<string | null>(null);
-  const entries = (outbox.data ?? []).filter((e) => e.workspaceId === workspaceId && e.kind === 'audit.save');
+  const entries = (outbox.data ?? []).filter((e) => (workspaceId === undefined || e.workspaceId === workspaceId) && e.kind === 'audit.save');
   if (entries.length === 0) return null;
 
   const retry = async (id: string) => {

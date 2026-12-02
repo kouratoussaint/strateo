@@ -23,14 +23,14 @@ describe('administration (ADR-0038)', () => {
     const { services, admin } = setup({ admin: false });
     renderApp('/admin', services);
     expect(await screen.findByRole('heading', { level: 1, name: 'Accès réservé' })).toBeInTheDocument();
-    expect(navLinks()).toEqual(['Accueil', 'Outils', 'Profil']);
+    expect(navLinks()).toEqual(['Accueil', 'Audits', 'Conseils', 'Outils', 'Profil']);
     expect(admin.calls).toEqual([]);
   });
 
   it('compte désigné : comptages, quotas, erreurs, versions et fonctions ; réglages validés', async () => {
     const { services, admin } = setup({ admin: true });
     const { container } = renderApp('/', services);
-    await waitFor(() => expect(navLinks()).toEqual(['Accueil', 'Outils', 'Administration', 'Profil']));
+    await waitFor(() => expect(navLinks()).toEqual(['Accueil', 'Audits', 'Conseils', 'Outils', 'Administration', 'Profil']));
     fireEvent.click(within(screen.getByRole('navigation', { name: 'Navigation principale' })).getByRole('link', { name: 'Administration' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Administration' })).toBeInTheDocument();
     await screen.findByRole('heading', { level: 2, name: 'Vue d’ensemble' });

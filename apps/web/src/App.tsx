@@ -26,6 +26,8 @@ import { ThemeProvider, useTheme } from './theme/ThemeContext';
 // Pages hors du chemin critique, chargées à la demande (paquet initial plus léger).
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const ToolsPage = lazy(() => import('./pages/ToolsPage').then((m) => ({ default: m.ToolsPage })));
+const AuditsPage = lazy(() => import('./pages/AuditsPage').then((m) => ({ default: m.AuditsPage })));
+const AdvicePage = lazy(() => import('./pages/AdvicePage').then((m) => ({ default: m.AdvicePage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const ClientsPage = lazy(() => import('./pages/ClientsPage').then((m) => ({ default: m.ClientsPage })));
@@ -124,6 +126,8 @@ function AppRoutes() {
         <Route path="profil" element={page(<ProfilePage />)} />
         <Route path="clients" element={page(<ClientsPage />)} />
         <Route path="outils" element={page(<ToolsPage />)} />
+        <Route path="audits" element={page(<AuditsPage />)} />
+        <Route path="conseils" element={page(<AdvicePage />)} />
         <Route path="notifications" element={page(<NotificationsPage />)} />
         <Route path="admin" element={page(<AdminPage />)} />
         <Route path="espaces/:id" element={page(<WorkspacePage />)} />

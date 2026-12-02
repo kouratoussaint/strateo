@@ -32,9 +32,8 @@ import { BrandKitSection } from '../features/brand/BrandKitSection';
 import { DeleteWorkspace } from '../features/account/DeleteWorkspace';
 import { PendingAudits } from '../offline/PendingAudits';
 import { usePageTitle } from '../hooks/usePageTitle';
-import { AUDIT_TYPE_LABELS } from '../audit/draft';
 import { useWorkspaceAudits } from '../data/useAudits';
-import type { AuditType } from '@strateo/audit-engine';
+import { AuditLink } from '../features/audits/AuditLink';
 
 function Section({ title, children, description }: { title: string; description?: string; children: ReactNode }) {
   return (
@@ -544,9 +543,6 @@ function ActionsBar({ w }: { w: WorkspaceDetail }) {
   );
 }
 
-const scoreFmt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
-const auditDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
-
 function AuditsSection({ w }: { w: WorkspaceDetail }) {
   const audits = useWorkspaceAudits(w.id);
   return (
@@ -570,22 +566,7 @@ function AuditsSection({ w }: { w: WorkspaceDetail }) {
         <ul className="flex flex-col gap-2">
           {audits.data.map((a) => (
             <li key={a.id}>
-              <Link
-                to={`/audits/${a.id}`}
-                className="flex flex-wrap items-center justify-between gap-2 rounded-button border border-border px-4 py-3 hover:bg-background"
-              >
-                <span className="flex flex-col">
-                  <span className="font-medium text-fg">
-                    {AUDIT_TYPE_LABELS[a.type as AuditType] ?? a.type} · {a.platform ?? 'réseau non précisé'}
-                  </span>
-                  <span className="text-secondary text-fg-muted">
-                    Période du {auditDate.format(new Date(`${a.periodStart}T00:00:00Z`))} au {auditDate.format(new Date(`${a.periodEnd}T00:00:00Z`))}
-                  </span>
-                </span>
-                <span className="font-semibold text-fg">
-                  {a.globalScore === null ? 'Score non publié' : `${scoreFmt.format(a.globalScore)} / 100`}
-                </span>
-              </Link>
+              <AuditLink audit={a} />
             </li>
           ))}
         </ul>
