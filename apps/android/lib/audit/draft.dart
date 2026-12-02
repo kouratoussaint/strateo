@@ -7,7 +7,45 @@ import 'numbers.dart';
 import 'time.dart';
 
 /// Types d'audit proposés à la saisie (V1), parité avec apps/web/src/audit/draft.ts.
-const draftAuditTypes = ['full', 'profile', 'text', 'performance', 'prospect'];
+const draftAuditTypes = ['full', 'profile', 'visual', 'text', 'performance', 'prospect'];
+
+/// Types dont le périmètre comprend la dimension visuelle (visuels publiés, kit de marque, ADR-0035).
+const visualAuditTypes = {'full', 'visual', 'prospect'};
+
+/// Visuel publié analysé sur l'appareil (ADR-0035) : seules les mesures utiles à l'audit sont gardées.
+class ImageDraft {
+  const ImageDraft({
+    required this.key,
+    required this.name,
+    required this.sha256,
+    required this.width,
+    required this.height,
+    required this.brandCoverage,
+    required this.darkClipping,
+    required this.lightClipping,
+    required this.formats,
+  });
+
+  final String key;
+  final String name;
+  final String sha256;
+  final int width;
+  final int height;
+
+  /// Part de la palette proche des couleurs de marque (%), null sans couleurs de marque.
+  final double? brandCoverage;
+  final double darkClipping;
+  final double lightClipping;
+  final List<({String platform, bool meetsRecommendedSize})> formats;
+}
+
+/// Kit de marque de l'espace (ADR-0033) : seules les listes non vides sont transmises (vide = non renseigné, N/D).
+class BrandContext {
+  const BrandContext({required this.name, required this.colors, required this.fonts});
+  final String name;
+  final List<String> colors;
+  final List<String> fonts;
+}
 
 const auditTypeLabels = {
   'full': 'Audit complet',
@@ -100,6 +138,12 @@ class AuditDraft {
     if (postsImportLabel != null) postsImportLabel = '$postsImportLabel, puis modifié à la saisie';
   }
 
+  /// Visuels publiés analysés sur l'appareil (ADR-0035).
+  final List<ImageDraft> images = [];
+
+  /// Visuels retenus : au moins un visuel et type d'audit comprenant la dimension visuelle.
+  bool get imagesUsed => images.isNotEmpty && visualAuditTypes.contains(type);
+
   bool attested = false;
 }
 
@@ -147,8 +191,10 @@ List<DraftIssue> validateDraft(AuditDraft d) {
       }
     }
   }
-  final anyData = d.profileEnabled || d.accountEnabled || (d.postsEnabled && d.posts.isNotEmpty);
-  if (!anyData) issues.add(const DraftIssue('data', 'Renseignez au moins le profil, le compte ou une publication.'));
+  final anyData = d.profileEnabled || d.accountEnabled || (d.postsEnabled && d.posts.isNotEmpty) || d.imagesUsed;
+  if (!anyData) {
+    issues.add(const DraftIssue('data', 'Renseignez au moins le profil, le compte, une publication ou un visuel.'));
+  }
   if (!d.attested) {
     issues.add(const DraftIssue('attested', 'Confirmez que les données proviennent de sources autorisées.'));
   }
@@ -175,9 +221,16 @@ class DraftSource {
 }
 
 class AuditContext {
-  const AuditContext({required this.sector, required this.timezone, required this.newId, required this.nowIso});
+  const AuditContext({
+    required this.sector,
+    required this.timezone,
+    required this.newId,
+    required this.nowIso,
+    this.brand,
+  });
 
   final String? sector;
+  final BrandContext? brand;
   final String timezone;
   final String Function() newId;
   final String nowIso;
@@ -301,6 +354,42 @@ bool? _tri(TriState t) => switch (t) {
       .where((k) => k.isNotEmpty)
       .take(30)
       .toList();
+  // Visuels publiés : mesures du moteur visuel faites sur l'appareil ; capture d'écran par prudence (parité Web).
+  final images = !d.imagesUsed
+      ? const <ImageData>[]
+      : [
+          for (final i in d.images)
+            ImageData(
+              ref(
+                sc.EvidenceSource.screenshot,
+                'import',
+                'Visuel « ${i.name.length > 200 ? i.name.substring(0, 200) : i.name} », ${i.width} × ${i.height} px '
+                    '(SHA-256 ${i.sha256.substring(0, 12)}…)',
+                null,
+              ),
+              brandCoverage: i.brandCoverage,
+              darkClipping: i.darkClipping,
+              lightClipping: i.lightClipping,
+              formats: [for (final f in i.formats) ImageFormat(f.platform, f.meetsRecommendedSize)],
+            ),
+        ];
+
+  // Kit de marque : couleurs et polices renseignées seulement (une liste vide n'est pas une absence constatée).
+  final kit = ctx.brand;
+  final brand = kit != null && (kit.colors.isNotEmpty || kit.fonts.isNotEmpty)
+      ? BrandData(
+          ref(
+            sc.EvidenceSource.manualEntry,
+            'manual_entry',
+            'Kit de marque de l’espace (couleurs et polices renseignées)',
+            null,
+          ),
+          name: kit.name,
+          colors: kit.colors.isEmpty ? null : [...kit.colors],
+          fonts: kit.fonts.isEmpty ? null : [...kit.fonts],
+        )
+      : null;
+
   final startMs = zonedToUtcMs(d.periodStart, '12:00', ctx.timezone) ?? 0;
   return (
     data: AuditData(
@@ -310,9 +399,11 @@ bool? _tri(TriState t) => switch (t) {
       period: an.Period(start: d.periodStart, end: d.periodEnd),
       utcOffsetMinutes: offsetMinutesAt(ctx.timezone, startMs),
       keywords: keywords,
+      brand: brand,
       profile: profile,
       account: account,
       posts: posts,
+      images: images,
     ),
     sources: sources,
   );
