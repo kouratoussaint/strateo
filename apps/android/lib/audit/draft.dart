@@ -12,6 +12,9 @@ const draftAuditTypes = ['full', 'profile', 'visual', 'text', 'performance', 'pr
 /// Types dont le périmètre comprend la dimension visuelle (visuels publiés, kit de marque, ADR-0035).
 const visualAuditTypes = {'full', 'visual', 'prospect'};
 
+/// Types dont le périmètre comprend la bio ou les légendes : textes d'un PDF proposés à la saisie (ADR-0036).
+const textAuditTypes = {'full', 'profile', 'text', 'prospect'};
+
 /// Visuel publié analysé sur l'appareil (ADR-0035) : seules les mesures utiles à l'audit sont gardées.
 class ImageDraft {
   const ImageDraft({
@@ -115,6 +118,9 @@ class AuditDraft {
   final Map<String, TextCapture> profileText = {for (final f in profileTextFields) f: TextCapture()};
   final Map<String, TriState> profileFlagValues = {for (final f in profileFlags) f: TriState.unknown};
 
+  /// Bio tirée d'un fichier (PDF textuel), reprise dans la provenance ; le fichier n'est pas conservé.
+  String? profileImportLabel;
+
   bool accountEnabled = false;
   sc.EvidenceSource accountSource = sc.EvidenceSource.manualEntry;
   String followersStart = '';
@@ -145,6 +151,61 @@ class AuditDraft {
   bool get imagesUsed => images.isNotEmpty && visualAuditTypes.contains(type);
 
   bool attested = false;
+}
+
+/// Publications saisies sans date : le moteur ne les analyse pas (elles ne peuvent être situées dans la période).
+int undatedPosts(AuditDraft d) => d.postsEnabled ? d.posts.where((p) => p.date.trim().isEmpty).length : 0;
+
+/// Textes retenus d'un PDF textuel, vérifiés par l'utilisateur (ADR-0036).
+class PdfTextsChoice {
+  const PdfTextsChoice({required this.bio, required this.captions, required this.fileName, required this.sha256});
+
+  /// Paragraphe(s) retenu(s) comme bio du profil, null si aucun.
+  final String? bio;
+
+  /// Une publication par paragraphe retenu : légende et date (AAAA-MM-JJ, vide = inconnue).
+  final List<({String text, String date})> captions;
+
+  /// Fichier d'origine pour la provenance : nom et empreinte SHA-256.
+  final String fileName;
+  final String sha256;
+}
+
+/// Textes d'un PDF versés dans la saisie : bio du profil et légendes (format « Autre », mesures N/D ; date indiquée par
+/// l'utilisateur, sans quoi la publication n'est pas analysée). Source « saisie » (texte corrigeable, publication non
+/// garantie) ; provenance : nom et empreinte du fichier (parité avec applyPdfTexts en TypeScript).
+void applyPdfTexts(AuditDraft d, PdfTextsChoice choice, String Function(int index) newKey) {
+  final file = 'PDF « ${choice.fileName} », empreinte SHA-256 ${choice.sha256.substring(0, 12)}';
+  final bio = choice.bio?.trim() ?? '';
+  if (bio.isNotEmpty) {
+    d
+      ..profileEnabled = true
+      ..profileSource = sc.EvidenceSource.manualEntry
+      ..profileImportLabel = 'bio tirée du $file';
+    d.profileText['bio']!
+      ..value = bio
+      ..absent = false;
+  }
+  final captions = [
+    for (final c in choice.captions)
+      if (c.text.trim().isNotEmpty) (text: c.text.trim(), date: c.date.trim()),
+  ];
+  if (captions.isNotEmpty) {
+    d.markPostsEdited();
+    final label = 'légendes tirées du $file';
+    d
+      ..postsEnabled = true
+      ..postsSource = sc.EvidenceSource.manualEntry
+      ..postsImportLabel = d.postsImportLabel == null ? label : '${d.postsImportLabel} ; $label';
+    for (var i = 0; i < captions.length; i++) {
+      d.posts.add(
+        PostDraft(newKey(i))
+          ..format = an.PostFormat.other
+          ..caption = captions[i].text
+          ..date = captions[i].date,
+      );
+    }
+  }
 }
 
 class DraftIssue {
@@ -276,7 +337,8 @@ bool? _tri(TriState t) => switch (t) {
       ref(
         d.profileSource,
         screenshot ? 'import' : 'manual_entry',
-        'Profil $platformLabel relevé le $date (${screenshot ? 'capture' : 'saisie'})',
+        'Profil $platformLabel relevé le $date (${screenshot ? 'capture' : 'saisie'}'
+        '${d.profileImportLabel == null ? ')' : ' ; ${d.profileImportLabel})'}',
         bio.value != null ? 'Bio : ${bio.value!.length > 900 ? bio.value!.substring(0, 900) : bio.value!}' : null,
       ),
       name: _capture(t['name']!),

@@ -41,7 +41,11 @@ class ImportPosts extends ConsumerStatefulWidget {
   ConsumerState<ImportPosts> createState() => _ImportPostsState();
 }
 
-class _ImportPostsState extends ConsumerState<ImportPosts> {
+class _ImportPostsState extends ConsumerState<ImportPosts> with AutomaticKeepAliveClientMixin {
+  /// Formulaire en liste paresseuse : la carte garde le fichier lu et la correspondance quand elle sort de l'écran.
+  @override
+  bool get wantKeepAlive => true;
+
   LoadedFile? _loaded;
   Mapping? _mapping;
   DateOrder _order = DateOrder.dmy;
@@ -86,6 +90,7 @@ class _ImportPostsState extends ConsumerState<ImportPosts> {
 
   @override
   Widget build(BuildContext context) {
+    super.build(context);
     final theme = Theme.of(context);
     final loaded = _loaded;
     final mapping = _mapping;
