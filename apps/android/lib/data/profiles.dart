@@ -33,7 +33,7 @@ const accountModeLabels = {
   AccountMode.agency: 'Agence',
 };
 
-enum DataErrorKind { network, forbidden, notFound, invalid, duplicate, unknown }
+enum DataErrorKind { network, forbidden, notFound, invalid, duplicate, conflict, unknown }
 
 class DataError implements Exception {
   const DataError(this.kind);
@@ -49,6 +49,8 @@ const dataErrorMessages = {
   DataErrorKind.notFound: 'Élément introuvable.',
   DataErrorKind.invalid: 'Valeur refusée : vérifiez la saisie.',
   DataErrorKind.duplicate: 'Cet élément existe déjà.',
+  DataErrorKind.conflict:
+      'Cet élément a été modifié entre-temps (autre appareil ou autre membre) : la version à jour est affichée.',
   DataErrorKind.unknown: 'Une erreur inattendue est survenue. Réessayez dans un instant.',
 };
 

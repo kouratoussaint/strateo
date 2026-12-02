@@ -11,13 +11,18 @@ import '../../data/ids.dart';
 import '../../data/plans.dart';
 import '../../data/profiles.dart';
 import '../../design/components.dart';
+import '../../offline/offline_providers.dart';
+import '../../offline/outbox.dart';
+import '../../offline/plan_outbox.dart';
 import '../audits/audit_labels.dart';
 
-const taskStatusLabels = {'todo': 'À faire', 'in_progress': 'En cours', 'done': 'Terminée', 'cancelled': 'Abandonnée'};
+DataError _refusal(OutboxEntry e) =>
+    DataError(DataErrorKind.values.where((k) => k.name == e.error).firstOrNull ?? DataErrorKind.unknown);
 
 String _plural(int n, String word) => n > 1 ? '${word}s' : word;
 
-/// Plan d'action d'un audit (parité Web, ADR-0023) : création depuis les recommandations, puis suivi des tâches.
+/// Plan d'action d'un audit (parité Web, ADR-0023, ADR-0032) : création depuis les recommandations, puis suivi des
+/// tâches, hors connexion compris.
 class PlanSection extends ConsumerWidget {
   const PlanSection({super.key, required this.audit, required this.editable});
 
@@ -26,18 +31,79 @@ class PlanSection extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final plan = ref.watch(planForAuditProvider(audit.summary.id));
+    final auditId = audit.summary.id;
+    final plan = ref.watch(planForAuditProvider(auditId));
+    final entries = ref.watch(outboxEntriesProvider).value ?? const <OutboxEntry>[];
+    final planEntry = entries.where((e) => e.kind == 'plan.create' && e.payload['audit_id'] == auditId).firstOrNull;
+    final taskEntries = {
+      for (final e in entries)
+        if (e.kind == 'task.status' && e.payload['auditId'] == auditId) e.payload['taskId']! as String: e,
+    };
+    if (plan case AsyncValue(:final value?)) {
+      return _Tasks(plan: value, auditId: auditId, editable: editable, planPending: false, taskEntries: taskEntries);
+    }
+    if (planEntry != null) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          _PendingPlanBanner(entry: planEntry),
+          const SizedBox(height: 12),
+          _Tasks(
+            plan: planFromPayload(planEntry.payload),
+            auditId: auditId,
+            editable: editable,
+            planPending: true,
+            taskEntries: taskEntries,
+          ),
+        ],
+      );
+    }
     return switch (plan) {
       AsyncValue(hasError: true) => StAlert(
         title: 'Plan indisponible',
         message: dataErrorMessage(plan.error),
         tone: StTone.danger,
       ),
-      AsyncValue(:final value?) => _Tasks(plan: value, auditId: audit.summary.id, editable: editable),
       AsyncValue(hasValue: true) =>
         editable ? _CreatePlan(audit: audit) : const Text('Aucun plan d’action pour cet audit.'),
       _ => const StLoadingState(label: 'Chargement du plan…'),
     };
+  }
+}
+
+/// Plan enregistré sur l'appareil : en attente d'envoi, ou refusé (décision de l'utilisateur).
+class _PendingPlanBanner extends ConsumerWidget {
+  const _PendingPlanBanner({required this.entry});
+
+  final OutboxEntry entry;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    if (entry.status == 'pending') {
+      return const StAlert(
+        title: 'Plan enregistré sur cet appareil',
+        message: 'Il sera envoyé dès le retour du réseau, avec les changements d’état de ses tâches.',
+      );
+    }
+    final userId = ref.watch(authProvider).user?.id ?? '';
+    final actions = PlanOutboxActions(ref.read(servicesProvider), userId);
+    return StAlert(
+      title: 'Envoi du plan refusé',
+      message: dataErrorMessage(_refusal(entry)),
+      tone: StTone.danger,
+      action: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          StButton(label: 'Réessayer', variant: StButtonVariant.secondary, onPressed: () => actions.retry(entry)),
+          StButton(
+            label: 'Abandonner ce plan',
+            variant: StButtonVariant.ghost,
+            onPressed: () => actions.abandonPlan(entry),
+          ),
+        ],
+      ),
+    );
   }
 }
 
@@ -66,21 +132,26 @@ class _CreatePlanState extends ConsumerState<_CreatePlan> {
     });
     final a = widget.audit;
     try {
-      await ref
-          .read(servicesProvider)
-          .plans
-          .create(
-            planFromRecommendations(
-              planId: _planId,
-              workspaceId: a.summary.workspaceId,
-              auditId: a.summary.id,
-              recommendations: a.recommendations,
-              selected: _selected,
-              now: _now,
-              taskId: (id) => _taskIds[id] ?? uuidV4(),
-            ),
-          );
+      final queued = await createPlanOrQueue(
+        ref.read(servicesProvider),
+        userId: ref.read(authProvider).user?.id ?? '',
+        online: ref.read(onlineProvider),
+        plan: planFromRecommendations(
+          planId: _planId,
+          workspaceId: a.summary.workspaceId,
+          auditId: a.summary.id,
+          recommendations: a.recommendations,
+          selected: _selected,
+          now: _now,
+          taskId: (id) => _taskIds[id] ?? uuidV4(),
+        ),
+      );
       ref.read(feedbackProvider).success();
+      if (queued) {
+        ref.invalidate(outboxEntriesProvider);
+        await ref.read(outboxEntriesProvider.future);
+        return;
+      }
       ref
         ..invalidate(planForAuditProvider(a.summary.id))
         ..invalidate(auditProvider(a.summary.id));
@@ -136,43 +207,138 @@ class _CreatePlanState extends ConsumerState<_CreatePlan> {
 }
 
 class _Tasks extends ConsumerStatefulWidget {
-  const _Tasks({required this.plan, required this.auditId, required this.editable});
+  const _Tasks({
+    required this.plan,
+    required this.auditId,
+    required this.editable,
+    required this.planPending,
+    required this.taskEntries,
+  });
 
   final ActionPlan plan;
   final String auditId;
   final bool editable;
+
+  /// Plan pas encore envoyé : les changements d'état suivent sa création dans la file d'attente.
+  final bool planPending;
+
+  /// Changements d'état en attente (ou refusés) sur l'appareil, par tâche.
+  final Map<String, OutboxEntry> taskEntries;
 
   @override
   ConsumerState<_Tasks> createState() => _TasksState();
 }
 
 class _TasksState extends ConsumerState<_Tasks> {
-  /// États affichés immédiatement, en attente de confirmation par le serveur.
-  final Map<String, String> _pending = {};
+  /// États en cours d'envoi, affichés immédiatement.
+  final Map<String, String> _sending = {};
   Object? _error;
+
+  PlanOutboxActions get _actions =>
+      PlanOutboxActions(ref.read(servicesProvider), ref.read(authProvider).user?.id ?? '');
 
   Future<void> _setStatus(ActionTask task, String status) async {
     setState(() {
-      _pending[task.id] = status;
+      _sending[task.id] = status;
       _error = null;
     });
     try {
-      await ref.read(servicesProvider).plans.setTaskStatus(widget.plan.workspaceId, task.id, status);
+      final result = await setTaskStatusOrQueue(
+        ref.read(servicesProvider),
+        userId: ref.read(authProvider).user?.id ?? '',
+        plan: widget.plan,
+        task: task,
+        status: status,
+        planPending: widget.planPending,
+        online: ref.read(onlineProvider),
+      );
       if (status == 'done') ref.read(feedbackProvider).success();
-      ref.invalidate(planForAuditProvider(widget.auditId));
-      await ref.read(planForAuditProvider(widget.auditId).future);
+      if (result.queued) {
+        ref.invalidate(outboxEntriesProvider);
+        await ref.read(outboxEntriesProvider.future);
+      } else {
+        ref.invalidate(planForAuditProvider(widget.auditId));
+        await ref.read(planForAuditProvider(widget.auditId).future);
+      }
     } on Object catch (e) {
       if (mounted) setState(() => _error = e);
+      // Conflit ou refus : la version à jour est relue.
+      ref.invalidate(planForAuditProvider(widget.auditId));
+      await ref.read(planForAuditProvider(widget.auditId).future).catchError((Object _) => null);
     } finally {
-      if (mounted) setState(() => _pending.remove(task.id));
+      if (mounted) setState(() => _sending.remove(task.id));
     }
+  }
+
+  Future<void> _decide(Future<void> Function() action) async {
+    await action();
+    ref
+      ..invalidate(outboxEntriesProvider)
+      ..invalidate(planForAuditProvider(widget.auditId))
+      ..invalidate(auditProvider(widget.auditId));
+  }
+
+  /// État affiché : changement en cours d'envoi, sinon changement en attente sur l'appareil, sinon état du serveur.
+  String _statusOf(ActionTask t) =>
+      _sending[t.id] ?? (widget.taskEntries[t.id]?.payload['status'] as String?) ?? t.status;
+
+  Widget _decision(ActionTask t, OutboxEntry change) {
+    if (change.error == DataErrorKind.conflict.name) {
+      final mine = change.payload['status']! as String;
+      return StAlert(
+        title: 'Modifiée ailleurs entre-temps',
+        message:
+            'État actuel : ${taskStatusLabels[t.status] ?? t.status}. '
+            'Votre choix fait sur cet appareil : ${taskStatusLabels[mine] ?? mine}.',
+        tone: StTone.warning,
+        action: Wrap(
+          spacing: 12,
+          runSpacing: 8,
+          children: [
+            StButton(
+              label: 'Appliquer mon choix',
+              variant: StButtonVariant.secondary,
+              onPressed: () => _decide(() => _actions.applyMine(change, widget.auditId)),
+            ),
+            StButton(
+              label: 'Garder l’état actuel',
+              variant: StButtonVariant.ghost,
+              onPressed: () => _decide(() => _actions.discard(change)),
+            ),
+          ],
+        ),
+      );
+    }
+    return StAlert(
+      title: 'Modification refusée',
+      message: dataErrorMessage(_refusal(change)),
+      tone: StTone.danger,
+      action: Wrap(
+        spacing: 12,
+        runSpacing: 8,
+        children: [
+          StButton(
+            label: 'Réessayer',
+            variant: StButtonVariant.secondary,
+            onPressed: () => _decide(() => _actions.retry(change)),
+          ),
+          StButton(
+            label: 'Abandonner ce changement',
+            variant: StButtonVariant.ghost,
+            onPressed: () => _decide(() => _actions.discard(change)),
+          ),
+        ],
+      ),
+    );
   }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final tasks = [for (final t in widget.plan.tasks) _pending.containsKey(t.id) ? t.withStatus(_pending[t.id]!) : t];
-    final (:done, :total) = planProgress(tasks);
+    final tasks = widget.plan.tasks;
+    final (:done, :total) = planProgress([for (final t in tasks) t.withStatus(_statusOf(t))]);
+    final error = _error;
+    final conflict = error is DataError && error.kind == DataErrorKind.conflict;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -187,9 +353,15 @@ class _TasksState extends ConsumerState<_Tasks> {
           excludeSemantics: true,
           child: LinearProgressIndicator(value: total == 0 ? 0 : done / total, minHeight: 8),
         ),
-        if (_error != null) ...[
+        if (error != null) ...[
           const SizedBox(height: 12),
-          StAlert(title: 'Modification impossible', message: dataErrorMessage(_error), tone: StTone.danger),
+          StAlert(
+            title: conflict ? 'Tâche modifiée entre-temps' : 'Modification impossible',
+            message: conflict
+                ? '${dataErrorMessage(error)} Choisissez à nouveau son état si nécessaire.'
+                : dataErrorMessage(error),
+            tone: conflict ? StTone.warning : StTone.danger,
+          ),
         ],
         const SizedBox(height: 12),
         for (final t in tasks)
@@ -198,36 +370,48 @@ class _TasksState extends ConsumerState<_Tasks> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                if (t.priorityLevel != null)
-                  StBadge(
-                    label: priorityLabels[t.priorityLevel] ?? t.priorityLevel!,
-                    tone: priorityTones[t.priorityLevel] ?? StTone.neutral,
-                  ),
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  children: [
+                    if (t.priorityLevel != null)
+                      StBadge(
+                        label: priorityLabels[t.priorityLevel] ?? t.priorityLevel!,
+                        tone: priorityTones[t.priorityLevel] ?? StTone.neutral,
+                      ),
+                    if (widget.taskEntries[t.id]?.status == 'pending')
+                      const StBadge(label: 'En attente d’envoi', tone: StTone.warning),
+                  ],
+                ),
                 const SizedBox(height: 4),
                 Text(
                   t.title,
                   style: theme.textTheme.bodyLarge?.copyWith(
-                    decoration: t.status == 'done' ? TextDecoration.lineThrough : null,
+                    decoration: _statusOf(t) == 'done' ? TextDecoration.lineThrough : null,
                   ),
                 ),
                 if (t.description != null) Text(t.description!),
                 if (t.dueAt != null) Text('Échéance : ${formatIsoDate(t.dueAt!)}', style: theme.textTheme.bodyMedium),
+                if (widget.taskEntries[t.id] case final change? when change.status == 'failed') ...[
+                  const SizedBox(height: 8),
+                  _decision(t, change),
+                ],
                 const SizedBox(height: 8),
                 if (widget.editable)
                   DropdownButtonFormField<String>(
-                    key: ValueKey('${t.id}-${t.status}'),
-                    initialValue: t.status,
+                    key: ValueKey('${t.id}-${_statusOf(t)}'),
+                    initialValue: _statusOf(t),
                     isExpanded: true,
                     decoration: InputDecoration(labelText: 'État de la tâche « ${_cut(t.title, 40)} »'),
                     items: [
                       for (final s in taskStatuses) DropdownMenuItem(value: s, child: Text(taskStatusLabels[s]!)),
                     ],
                     onChanged: (v) {
-                      if (v != null && v != t.status) _setStatus(t, v);
+                      if (v != null && v != _statusOf(t)) _setStatus(t, v);
                     },
                   )
                 else
-                  StBadge(label: taskStatusLabels[t.status] ?? t.status),
+                  StBadge(label: taskStatusLabels[_statusOf(t)] ?? _statusOf(t)),
               ],
             ),
           ),

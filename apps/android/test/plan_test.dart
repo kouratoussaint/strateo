@@ -163,7 +163,8 @@ void main() {
       expect(find.text('Créer le plan (1 tâche)'), findsOneWidget);
       await tap(tester, find.widgetWithText(CheckboxListTile, 'Photo de profil absente'));
 
-      f.plans.failNext = DataErrorKind.network;
+      // Erreur passagère du serveur (le réseau perdu met le plan en attente : voir plan_offline_test.dart).
+      f.plans.failNext = DataErrorKind.unknown;
       await tap(tester, find.text('Créer le plan (2 tâches)'));
       expect(find.textContaining('réessayer sans risque de doublon'), findsOneWidget);
       await tap(tester, find.text('Créer le plan (2 tâches)'));

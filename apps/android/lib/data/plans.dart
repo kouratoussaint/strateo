@@ -17,6 +17,7 @@ class ActionTask {
     this.priorityLevel,
     this.dueAt,
     this.completedAt,
+    this.version = 1,
   });
 
   final String id;
@@ -28,7 +29,10 @@ class ActionTask {
   final String? dueAt;
   final String? completedAt;
 
-  ActionTask withStatus(String value) => ActionTask(
+  /// Version de la ligne (incrémentée par le serveur à chaque modification) : détection des conflits (ADR-0032).
+  final int version;
+
+  ActionTask withStatus(String value, {int? version}) => ActionTask(
     id: id,
     recommendationId: recommendationId,
     title: title,
@@ -37,6 +41,7 @@ class ActionTask {
     priorityLevel: priorityLevel,
     dueAt: dueAt,
     completedAt: value == 'done' ? completedAt : null,
+    version: version ?? this.version,
   );
 }
 
@@ -64,7 +69,10 @@ abstract interface class PlanRepository {
 
   /// Plan le plus récent créé à partir d'un audit, ou null.
   Future<ActionPlan?> forAudit(String auditId);
-  Future<void> setTaskStatus(String workspaceId, String taskId, String status);
+
+  /// Nouvel état d'une tâche, seulement si elle est encore à la version lue ; sinon erreur « conflict » (modifiée
+  /// ailleurs entre-temps). Renvoie la nouvelle version.
+  Future<int> setTaskStatus(String workspaceId, String taskId, String status, int expectedVersion);
 }
 
 /// Progression réelle : tâches terminées parmi les tâches non abandonnées (jamais de valeur inventée).
@@ -102,6 +110,7 @@ ActionPlan actionPlanFromRow(Map<String, Object?> row) => ActionPlan(
         priorityLevel: t['priority_level'] as String?,
         dueAt: t['due_at'] as String?,
         completedAt: t['completed_at'] as String?,
+        version: (t['version'] as num?)?.toInt() ?? 1,
       ),
   ]),
 );
@@ -113,7 +122,7 @@ class SupabasePlanRepository implements PlanRepository {
   final ReadCache _cache;
   static const _columns =
       'id, workspace_id, audit_id, title, horizon_days, '
-      'action_tasks(id, recommendation_id, title, description, status, priority_level, due_at, completed_at)';
+      'action_tasks(id, recommendation_id, title, description, status, priority_level, due_at, completed_at, version)';
 
   Future<T> _run<T>(Future<T> Function() action) async {
     try {
@@ -149,7 +158,25 @@ class SupabasePlanRepository implements PlanRepository {
   );
 
   @override
-  Future<void> setTaskStatus(String workspaceId, String taskId, String status) => _run(() async {
-    await _client.from('action_tasks').update({'status': status}).eq('id', taskId).eq('workspace_id', workspaceId);
+  Future<int> setTaskStatus(String workspaceId, String taskId, String status, int expectedVersion) => _run(() async {
+    final rows = await _client
+        .from('action_tasks')
+        .update({'status': status})
+        .eq('id', taskId)
+        .eq('workspace_id', workspaceId)
+        .eq('version', expectedVersion)
+        .select('version');
+    // Aucune ligne modifiée : la tâche a changé depuis sa lecture (ou n'est plus accessible).
+    if (rows.isEmpty) throw const DataError(DataErrorKind.conflict);
+    return (rows.first['version']! as num).toInt();
   });
 }
+
+/// Plan pas encore envoyé (file d'attente, charge utile au format SQL) : affiché avec des tâches à faire, version 1.
+ActionPlan planFromPayload(Map<String, Object?> payload) => actionPlanFromRow({
+  ...payload,
+  'action_tasks': [
+    for (final t in (payload['tasks'] as List<Object?>? ?? const []).cast<Map<String, Object?>>())
+      {...t, 'status': 'todo', 'completed_at': null, 'version': 1},
+  ],
+});

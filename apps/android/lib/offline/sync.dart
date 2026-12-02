@@ -6,6 +6,16 @@ Future<void> _run(AppServices services, OutboxEntry entry) async {
   switch (entry.kind) {
     case 'audit.save':
       await services.audits.save(entry.payload);
+    case 'plan.create':
+      await services.plans.create(entry.payload);
+    case 'task.status':
+      final p = entry.payload;
+      await services.plans.setTaskStatus(
+        entry.workspaceId,
+        p['taskId']! as String,
+        p['status']! as String,
+        (p['expectedVersion']! as num).toInt(),
+      );
     default:
       throw const DataError(DataErrorKind.invalid);
   }

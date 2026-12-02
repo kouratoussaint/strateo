@@ -566,8 +566,11 @@ class FakePlans implements PlanRepository {
     return null;
   }
 
+  final statusCalls = <(String, String, int)>[];
+
   @override
-  Future<void> setTaskStatus(String workspaceId, String taskId, String status) async {
+  Future<int> setTaskStatus(String workspaceId, String taskId, String status, int expectedVersion) async {
+    statusCalls.add((taskId, status, expectedVersion));
     final kind = failStatusNext;
     if (kind != null) {
       failStatusNext = null;
@@ -575,18 +578,35 @@ class FakePlans implements PlanRepository {
     }
     if (!_mine(workspaceId)) throw const DataError(DataErrorKind.forbidden);
     for (final MapEntry(:key, value: p) in plans.entries) {
-      if (p.workspaceId != workspaceId || !p.tasks.any((t) => t.id == taskId)) continue;
-      plans[key] = ActionPlan(
-        id: p.id,
-        workspaceId: p.workspaceId,
-        auditId: p.auditId,
-        title: p.title,
-        horizonDays: p.horizonDays,
-        tasks: [for (final t in p.tasks) t.id == taskId ? t.withStatus(status) : t],
-      );
-      return;
+      final task = p.tasks.where((t) => t.id == taskId).firstOrNull;
+      if (p.workspaceId != workspaceId || task == null) continue;
+      // Comme la mise à jour conditionnée par la version : aucune ligne si la tâche a changé entre-temps.
+      if (task.version != expectedVersion) throw const DataError(DataErrorKind.conflict);
+      _replace(key, taskId, (t) => t.withStatus(status, version: t.version + 1));
+      return task.version + 1;
     }
-    throw const DataError(DataErrorKind.notFound);
+    throw const DataError(DataErrorKind.conflict);
+  }
+
+  /// Modification faite ailleurs (autre membre, autre appareil) : nouvelle version de la tâche.
+  void changeElsewhere(String taskId, String status) {
+    for (final MapEntry(:key, value: p) in plans.entries.toList()) {
+      if (p.tasks.any((t) => t.id == taskId)) {
+        _replace(key, taskId, (t) => t.withStatus(status, version: t.version + 1));
+      }
+    }
+  }
+
+  void _replace(String planId, String taskId, ActionTask Function(ActionTask) change) {
+    final p = plans[planId]!;
+    plans[planId] = ActionPlan(
+      id: p.id,
+      workspaceId: p.workspaceId,
+      auditId: p.auditId,
+      title: p.title,
+      horizonDays: p.horizonDays,
+      tasks: [for (final t in p.tasks) t.id == taskId ? change(t) : t],
+    );
   }
 }
 

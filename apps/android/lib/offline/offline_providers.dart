@@ -77,9 +77,12 @@ class _OutboxSyncState extends ConsumerState<OutboxSync> with WidgetsBindingObse
     _running = true;
     try {
       final result = await flushOutbox(ref.read(servicesProvider), userId);
-      if (result.sent > 0 && mounted) {
-        ref.invalidate(workspaceAuditsProvider);
-        ref.read(feedbackProvider).success();
+      if ((result.sent > 0 || result.failed > 0) && mounted) {
+        ref
+          ..invalidate(workspaceAuditsProvider)
+          ..invalidate(auditProvider)
+          ..invalidate(planForAuditProvider);
+        if (result.sent > 0) ref.read(feedbackProvider).success();
       }
     } finally {
       _running = false;

@@ -199,6 +199,13 @@ void main() {
           ];
         case '/rest/v1/action_plans':
           body = <Object?>[];
+        case '/rest/v1/action_tasks':
+          // Mise à jour conditionnée par la version : une ligne seulement si la version lue est la bonne (2).
+          body = req.method == 'PATCH' && req.url.queryParameters['version'] == 'eq.2'
+              ? [
+                  {'version': 3},
+                ]
+              : <Object?>[];
         default:
           return http.Response('{}', 404, request: req);
       }
@@ -273,6 +280,44 @@ void main() {
       await expectLater(
         detail.get('w2', 'u1'),
         throwsA(isA<DataError>().having((e) => e.kind, 'kind', DataErrorKind.network)),
+      );
+    });
+  });
+
+  group('changement d’état d’une tâche (ADR-0032)', () {
+    test('modifie seulement la version lue, renvoie la nouvelle ; sinon conflit', () async {
+      final requests = <http.Request>[];
+      final client = sb.SupabaseClient(
+        'https://projet.supabase.co',
+        'sb_publishable_test',
+        httpClient: MockClient((req) async {
+          requests.add(req);
+          final ok = req.url.queryParameters['version'] == 'eq.2';
+          return http.Response(
+            jsonEncode(
+              ok
+                  ? [
+                      {'version': 3},
+                    ]
+                  : <Object?>[],
+            ),
+            200,
+            request: req,
+            headers: {'content-type': 'application/json; charset=utf-8'},
+          );
+        }),
+        authOptions: const sb.AuthClientOptions(autoRefreshToken: false),
+      );
+      addTearDown(client.dispose);
+      final plans = SupabasePlanRepository(client);
+      expect(await plans.setTaskStatus('w1', 't1', 'done', 2), 3);
+      final req = requests.single;
+      expect(req.method, 'PATCH');
+      expect(req.url.queryParameters, {'id': 'eq.t1', 'workspace_id': 'eq.w1', 'version': 'eq.2', 'select': 'version'});
+      expect(jsonDecode(req.body), {'status': 'done'});
+      await expectLater(
+        plans.setTaskStatus('w1', 't1', 'done', 1),
+        throwsA(isA<DataError>().having((e) => e.kind, 'kind', DataErrorKind.conflict)),
       );
     });
   });
