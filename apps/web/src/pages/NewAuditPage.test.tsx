@@ -87,9 +87,19 @@ describe('nouvel audit', () => {
     const saved = audits.saveCalls[0];
     expect(saved).toMatchObject({ workspace_id: ws.id, type: 'full', period_start: '2026-11-01', period_end: '2026-11-30' });
     expect(screen.getByRole('heading', { level: 2, name: 'Stratéo Score' })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: /^Recommandations/ })).toBeInTheDocument();
-    expect(screen.getByRole('heading', { level: 2, name: 'Critères analysés' })).toBeInTheDocument();
-    expect(screen.getAllByText('N/D').length).toBeGreaterThan(0);
+    // Ordre de lecture (ADR-0054) : score, priorités, critères, plan.
+    const h2 = screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent ?? '');
+    const at = (re: RegExp) => h2.findIndex((t) => re.test(t));
+    expect(at(/^Stratéo Score$/)).toBeLessThan(at(/^Priorités/));
+    expect(at(/^Priorités/)).toBeLessThan(at(/^Critères analysés$/));
+    expect(at(/^Critères analysés$/)).toBeLessThan(at(/^Plan d/));
+    // Au plus 5 priorités dépliées ; critères N/D regroupés avec ce qui manque, sans la grille ni code interne.
+    const priorities = screen.getByRole('heading', { level: 2, name: /^Priorités/ }).parentElement as HTMLElement;
+    expect(within(priorities).getAllByRole('listitem').filter((li) => li.closest('details') === null).length).toBeLessThanOrEqual(5);
+    const nd = screen.getByText(/^Non évalué faute de données/).closest('details') as HTMLElement;
+    expect(within(nd).getAllByText('N/D').length).toBeGreaterThan(0);
+    expect(within(nd).getAllByText(/^Données manquantes pour le noter : « /).length).toBeGreaterThan(0);
+    expect(screen.queryByText(/[A-Z]+_\d{3}/)).toBeNull();
     expect(screen.getByText(/Profil .* relevé le .* \(saisie\)/)).toBeInTheDocument();
     expect(screen.getByText(/sans intelligence artificielle/)).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);
@@ -102,7 +112,7 @@ describe('nouvel audit', () => {
 
   it('audit visuel : visuels analysés sur l’appareil avec le kit de marque, critères visuels notés (ADR-0035)', async () => {
     const { services, ws, audits, brand, imageDecoder } = setup();
-    brand.kits.set(ws.id, { palette: ['#041B3D', '#FFFFFF'], fonts: ['Inter'], notes: null, logo: null });
+    brand.kits.set(ws.id, { brandName: null, palette: ['#041B3D', '#FFFFFF'], fonts: ['Inter'], notes: null, logo: null });
     const { container } = renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
     await heading('Nouvel audit');
     fireEvent.change(screen.getByLabelText(label('Type d’audit')), { target: { value: 'visual' } });
@@ -140,7 +150,7 @@ describe('nouvel audit', () => {
     expect(saved.sources.map((x) => x.provenance)).toEqual(
       expect.arrayContaining([
         expect.stringMatching(/^Visuel « carre\.jpg », 1080 × 1080 px/),
-        'Kit de marque de l’espace (couleurs et polices renseignées)',
+        'Kit de marque de l’espace',
       ]),
     );
   });

@@ -9,27 +9,43 @@ const paletteMax = 8;
 const fontsMax = 6;
 const fontNameMax = 80;
 const brandNotesMax = 2000;
+const brandNameMax = 120;
 
 /// Kit de marque d'un espace (ADR-0033).
 class BrandKit {
-  const BrandKit({this.palette = const [], this.fonts = const [], this.notes, this.logo});
+  const BrandKit({this.brandName, this.palette = const [], this.fonts = const [], this.notes, this.logo});
 
+  /// Nom de la marque tel qu'il doit apparaître (comparé au nom du profil par l'audit, ADR-0054) ; null si non saisi.
+  final String? brandName;
   final List<String> palette;
   final List<String> fonts;
   final String? notes;
   final Logo? logo;
 
-  BrandKit withLogo(Logo? value) => BrandKit(palette: palette, fonts: fonts, notes: notes, logo: value);
+  BrandKit withLogo(Logo? value) =>
+      BrandKit(brandName: brandName, palette: palette, fonts: fonts, notes: notes, logo: value);
 
-  Map<String, Object?> toJson() => {'palette': palette, 'fonts': fonts, 'notes': notes, 'logo': logo?.toJson()};
+  Map<String, Object?> toJson() => {
+    'brandName': brandName,
+    'palette': palette,
+    'fonts': fonts,
+    'notes': notes,
+    'logo': logo?.toJson(),
+  };
 }
 
 abstract interface class BrandRepository {
   /// Kit de l'espace, ou null s'il n'a jamais été renseigné.
   Future<BrandKit?> kit(String workspaceId);
 
-  /// Couleurs, polices et notes (le logo n'est pas modifié).
-  Future<void> saveKit(String workspaceId, {required List<String> palette, required List<String> fonts, String? notes});
+  /// Nom de marque, couleurs, polices et notes (le logo n'est pas modifié).
+  Future<void> saveKit(
+    String workspaceId, {
+    String? brandName,
+    required List<String> palette,
+    required List<String> fonts,
+    String? notes,
+  });
 
   /// Logo du client ; null le retire.
   Future<void> setKitLogo(String workspaceId, Logo? logo);
@@ -42,7 +58,12 @@ abstract interface class BrandRepository {
 final _hex = RegExp(r'^#[0-9A-Fa-f]{6}$');
 
 /// Mêmes règles que les contraintes SQL (le serveur reste juge).
-DataError? validateBrandKit({required List<String> palette, required List<String> fonts, String? notes}) {
+DataError? validateBrandKit({
+  String? brandName,
+  required List<String> palette,
+  required List<String> fonts,
+  String? notes,
+}) {
   if (palette.length > paletteMax || palette.any((c) => !_hex.hasMatch(c))) {
     return const DataError(DataErrorKind.invalid);
   }
@@ -50,6 +71,9 @@ DataError? validateBrandKit({required List<String> palette, required List<String
     return const DataError(DataErrorKind.invalid);
   }
   if (notes != null && notes.runes.length > brandNotesMax) return const DataError(DataErrorKind.invalid);
+  if (brandName != null && (brandName.trim().isEmpty || brandName.trim().runes.length > brandNameMax)) {
+    return const DataError(DataErrorKind.invalid);
+  }
   return null;
 }
 
@@ -75,6 +99,7 @@ List<String> _strings(Object? v) => v is List
 BrandKit? brandKitFromRow(Map<String, dynamic>? row) => row == null
     ? null
     : BrandKit(
+        brandName: row['brand_name'] as String?,
         palette: _strings(row['palette']),
         fonts: _strings(row['fonts']),
         notes: row['notes'] as String?,
@@ -86,7 +111,7 @@ class SupabaseBrandRepository implements BrandRepository {
 
   final sb.SupabaseClient _client;
   final ReadCache _cache;
-  static const _kitColumns = 'palette, fonts, notes, logo_png, logo_sha256';
+  static const _kitColumns = 'brand_name, palette, fonts, notes, logo_png, logo_sha256';
   static const _logoColumns = 'logo_png, logo_sha256';
 
   Future<void> _run(Future<void> Function() action) async {
@@ -112,15 +137,17 @@ class SupabaseBrandRepository implements BrandRepository {
   @override
   Future<void> saveKit(
     String workspaceId, {
+    String? brandName,
     required List<String> palette,
     required List<String> fonts,
     String? notes,
   }) {
-    final invalid = validateBrandKit(palette: palette, fonts: fonts, notes: notes);
+    final invalid = validateBrandKit(brandName: brandName, palette: palette, fonts: fonts, notes: notes);
     if (invalid != null) return Future.error(invalid);
     return _run(
       () => _client.from('brand_kits').upsert({
         'workspace_id': workspaceId,
+        'brand_name': brandName,
         'palette': palette,
         'fonts': fonts,
         'notes': notes,

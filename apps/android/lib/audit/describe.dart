@@ -47,3 +47,31 @@ String describeReason(rec.Reason r) {
 }
 
 String describeReasons(List<rec.Reason> reasons) => reasons.map(describeReason).join(' ; ');
+
+/// Libellé d'un fait du catalogue (sa description), ou sa clé s'il est inconnu.
+String factLabel(String key) => rec.factCatalog[key]?.description ?? key;
+
+/// Justification enregistrée d'un critère (ADR-0054) : ce qui a été observé, jamais la grille de notation.
+/// Noté par la grille Core → conditions remplies ; évalué par une personne → sa note ; non disponible → ce qui manque.
+String? justificationOf({
+  required String status,
+  required String origin,
+  required List<rec.Reason> reasons,
+  required String? note,
+  required List<String> missing,
+  required String method,
+}) {
+  if (status == 'not_applicable') return null;
+  if (origin == 'core') {
+    final text = describeReasons(reasons);
+    return text.isEmpty ? null : text;
+  }
+  if (origin == 'assessment') return note;
+  if (missing.isNotEmpty) {
+    return 'Données manquantes pour le noter : ${missing.map((k) => '« ${factLabel(k)} »').join(', ')}.';
+  }
+  if (method != 'algorithmic') {
+    return 'Évaluation humaine nécessaire : aucune donnée importée ne permet de noter ce critère.';
+  }
+  return 'Les données fournies ne suffisent pas à noter ce critère.';
+}

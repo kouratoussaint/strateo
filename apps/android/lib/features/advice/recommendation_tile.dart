@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../audit/readable.dart';
 import '../../data/audits.dart';
 import '../../design/components.dart';
 import '../audits/audit_labels.dart';
@@ -41,8 +42,8 @@ class RecommendationTile extends StatelessWidget {
             [
               if (r.effort != null) effortLabels[r.effort] ?? r.effort!,
               formatFcfa(r.costFcfa),
-              if (r.kpi != null) 'Indicateur de suivi : ${r.kpi}',
-              if (r.basis != null) 'Base : ${basisLabels[r.basis] ?? r.basis}',
+              if (r.kpi != null) 'Indicateur de suivi : ${readableKpi(r.kpi, criterionLabel)}',
+              if (r.basis != null) 'Fondé sur : ${basisLabels[r.basis] ?? r.basis}',
               if (r.criterionId != null) 'Critère : ${criterionLabel(r.criterionId!)}',
             ].join(' · '),
             style: theme.textTheme.bodyMedium,

@@ -5,6 +5,7 @@ import '../audit/framework.dart';
 import '../audit/time.dart';
 import '../data/audits.dart';
 import '../data/plans.dart';
+import '../audit/readable.dart';
 import '../features/audits/audit_labels.dart';
 
 /// Niveau de mise en avant d'une étiquette (couleur dans le PDF, jamais seule porteuse de sens).
@@ -239,8 +240,8 @@ ReportModel buildReport({
                 [
                   if (r.effort != null) effortLabels[r.effort] ?? r.effort!,
                   formatFcfa(r.costFcfa),
-                  if (r.kpi != null) 'Indicateur de suivi : ${r.kpi}',
-                  if (r.basis != null) 'Base : ${basisLabels[r.basis] ?? r.basis}',
+                  if (r.kpi != null) 'Indicateur de suivi : ${readableKpi(r.kpi, label)}',
+                  if (r.basis != null) 'Fondé sur : ${basisLabels[r.basis] ?? r.basis}',
                   if (r.criterionId != null) 'Critère : ${label(r.criterionId!)}',
                 ].join(' · '),
                 if (r.status == 'accepted') 'Retenue dans le plan d’action',

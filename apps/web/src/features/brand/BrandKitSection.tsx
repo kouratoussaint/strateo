@@ -1,7 +1,7 @@
 import { Plus, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Alert, Button, Card, ErrorState, Skeleton, TextArea, TextField } from '../../components/ui';
-import { BRAND_NOTES_MAX, EMPTY_BRAND_KIT, FONTS_MAX, PALETTE_MAX, parseFonts, type BrandKit } from '../../data/brand';
+import { BRAND_NAME_MAX, BRAND_NOTES_MAX, EMPTY_BRAND_KIT, FONTS_MAX, PALETTE_MAX, parseFonts, type BrandKit } from '../../data/brand';
 import { dataErrorMessage } from '../../data/messages';
 import { useBrandKit, useSaveBrandKit, useSetKitLogo } from '../../data/useBrand';
 import { LogoPicker } from './LogoPicker';
@@ -18,13 +18,14 @@ function Section({ children }: { children: ReactNode }) {
   );
 }
 
-/** Palette, polices et notes : formulaire local, enregistré d'un bloc. */
+/** Nom de marque, palette, polices et notes : formulaire local, enregistré d'un bloc. */
 function KitForm({ kit, workspaceId }: { kit: BrandKit; workspaceId: string }) {
   const save = useSaveBrandKit(workspaceId);
   const [palette, setPalette] = useState<string[]>([...kit.palette]);
   const [candidate, setCandidate] = useState('#041B3D');
   const [fonts, setFonts] = useState(kit.fonts.join(', '));
   const [notes, setNotes] = useState(kit.notes ?? '');
+  const [brandName, setBrandName] = useState(kit.brandName ?? '');
   const parsedFonts = parseFonts(fonts);
   const tooManyFonts = parsedFonts.length > FONTS_MAX;
   const add = () => {
@@ -37,9 +38,21 @@ function KitForm({ kit, workspaceId }: { kit: BrandKit; workspaceId: string }) {
       onSubmit={(e) => {
         e.preventDefault();
         if (tooManyFonts) return;
-        save.mutate({ palette, fonts: parsedFonts, notes: notes.trim() === '' ? null : notes.trim() });
+        save.mutate({
+          brandName: brandName.trim() === '' ? null : brandName.trim().replace(/\s+/g, ' '),
+          palette,
+          fonts: parsedFonts,
+          notes: notes.trim() === '' ? null : notes.trim(),
+        });
       }}
     >
+      <TextField
+        label="Nom de la marque"
+        help="Tel qu’il doit apparaître sur les réseaux. L’audit vérifie que le nom du profil est identique."
+        value={brandName}
+        maxLength={BRAND_NAME_MAX}
+        onChange={(e) => setBrandName(e.target.value)}
+      />
       <fieldset className="flex flex-col gap-3">
         <legend className="mb-2 font-medium text-fg">Couleurs ({palette.length} sur {PALETTE_MAX} au plus)</legend>
         {palette.length > 0 ? (
@@ -106,6 +119,8 @@ function KitForm({ kit, workspaceId }: { kit: BrandKit; workspaceId: string }) {
 function ReadOnlyKit({ kit }: { kit: BrandKit }) {
   return (
     <dl className="flex flex-col gap-2">
+      <dt className="text-secondary text-fg-muted">Nom de la marque</dt>
+      <dd className="text-fg">{kit.brandName ?? 'Non renseigné'}</dd>
       <dt className="text-secondary text-fg-muted">Couleurs</dt>
       <dd className="flex flex-wrap gap-2">
         {kit.palette.length > 0

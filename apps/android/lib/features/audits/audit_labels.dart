@@ -29,13 +29,13 @@ const evidenceSourceLabels = {
 
 const basisLabels = {
   'observation': 'Constat',
-  'criterion': 'Critère du référentiel',
+  'criterion': 'Note du critère',
   'objective': 'Objectif de l’activité',
   'trend': 'Tendance',
   'standard': 'Norme',
   'platform_guideline': 'Recommandation du réseau',
-  'convention': 'Convention à calibrer',
-  'missing_data': 'Donnée manquante',
+  'convention': 'Pratique courante du métier',
+  'missing_data': 'Donnée à fournir',
 };
 
 String formatFcfa(double? v) => v == null

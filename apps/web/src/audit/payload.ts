@@ -1,6 +1,6 @@
 import type { CoreAuditResult } from '@strateo/audit-engine';
 import type { Framework } from '@strateo/score-engine';
-import { describeReasons } from './describe';
+import { justificationOf } from './describe';
 import type { AuditDraft, DraftSource } from './draft';
 
 /** Version du moteur enregistrée avec le score (reproductibilité). */
@@ -55,15 +55,18 @@ export function toSavePayload(args: {
       confidence: null,
       excerpt: x.excerpt,
     })),
-    criteria: result.criteria.map((c) => ({
-      criterion_id: c.criterionId,
-      status: c.status,
-      score: c.status === 'evaluated' ? c.score : null,
-      evidence_ids: c.evidenceIds,
-      method: methodOf(framework, c.criterionId, c.origin),
-      justification: (c.note ?? describeReasons(c.reasons)).slice(0, 2000) || null,
-      missing: [],
-    })),
+    criteria: result.criteria.map((c) => {
+      const method = methodOf(framework, c.criterionId, c.origin);
+      return {
+        criterion_id: c.criterionId,
+        status: c.status,
+        score: c.status === 'evaluated' ? c.score : null,
+        evidence_ids: c.evidenceIds,
+        method,
+        justification: justificationOf(c, method)?.slice(0, 2000) || null,
+        missing: [...c.missing],
+      };
+    }),
     dimensions: s.dimensions.map((d) => ({
       dimension_id: d.id,
       weight: d.weight,

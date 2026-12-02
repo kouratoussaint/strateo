@@ -1,5 +1,6 @@
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../audit/readable.dart';
 import '../offline/read_cache.dart';
 
 import 'profiles.dart';
@@ -261,18 +262,21 @@ AuditDetail auditDetailFromRow(Map<String, Object?> row) {
           criterionId: c['criterion_id']! as String,
           status: c['status']! as String,
           score: _num(c['score']),
-          justification: c['justification'] as String?,
+          justification: readableJustification(c['justification'] as String?),
           method: (c['method'] as String?) ?? 'algorithmic',
           evidenceIds: [for (final id in (c['evidence_ids'] as List<Object?>? ?? const [])) id! as String],
         ),
     ],
-    recommendations: sortRecommendations([for (final r in list('recommendations')) storedRecommendationFromRow(r)]),
+    recommendations: withoutDuplicates(
+      sortRecommendations([for (final r in list('recommendations')) storedRecommendationFromRow(r)]),
+      (r) => r.observation,
+    ),
     evidence: [
       for (final e in list('audit_evidence'))
         StoredEvidence(
           id: e['id']! as String,
           source: e['evidence_source']! as String,
-          provenance: (_one(e['audit_sources'])?['provenance'] as String?) ?? 'Source non décrite',
+          provenance: readableProvenance((_one(e['audit_sources'])?['provenance'] as String?) ?? 'Source non décrite'),
           excerpt: e['excerpt'] as String?,
           confidence: _num(e['confidence']),
         ),

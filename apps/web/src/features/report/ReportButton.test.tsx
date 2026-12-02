@@ -45,7 +45,7 @@ describe('rapport PDF depuis la page d’audit', () => {
     downloadReport.mockResolvedValue({ fileName: 'r.pdf', bytes: 1 });
     const { services, brand, ws, auth } = setup();
     const png = btoa(String.fromCharCode(...TINY_PNG));
-    brand.kits.set(ws.id, { palette: [], fonts: [], notes: null, logo: { png, sha256: 'a'.repeat(64) } });
+    brand.kits.set(ws.id, { brandName: null, palette: [], fonts: [], notes: null, logo: { png, sha256: 'a'.repeat(64) } });
     brand.logos.set(auth.user?.id ?? '', { png, sha256: 'b'.repeat(64) });
     renderApp('/audits/audit-1', services);
     await screen.findByText(/Choisissez les recommandations/);

@@ -824,15 +824,22 @@ class FakeBrand implements BrandRepository {
   @override
   Future<void> saveKit(
     String workspaceId, {
+    String? brandName,
     required List<String> palette,
     required List<String> fonts,
     String? notes,
   }) async {
     _take();
-    final invalid = validateBrandKit(palette: palette, fonts: fonts, notes: notes);
+    final invalid = validateBrandKit(brandName: brandName, palette: palette, fonts: fonts, notes: notes);
     if (invalid != null) throw invalid;
     if (!_manageable(workspaceId)) throw const DataError(DataErrorKind.forbidden);
-    kits[workspaceId] = BrandKit(palette: palette, fonts: fonts, notes: notes, logo: kits[workspaceId]?.logo);
+    kits[workspaceId] = BrandKit(
+      brandName: brandName,
+      palette: palette,
+      fonts: fonts,
+      notes: notes,
+      logo: kits[workspaceId]?.logo,
+    );
   }
 
   @override

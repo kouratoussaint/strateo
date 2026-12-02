@@ -24,7 +24,10 @@ const dueFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: '
 function CreatePlan({ audit }: { audit: AuditDetail }) {
   const create = useCreatePlan(audit.id);
   const sound = useSound();
-  const [selected, setSelected] = useState<Set<string>>(() => new Set(audit.recommendations.map((r) => r.id)));
+  // Pré-cochées : les priorités hautes et très hautes seulement (ADR-0054) ; le reste se choisit.
+  const [selected, setSelected] = useState<Set<string>>(
+    () => new Set(audit.recommendations.filter((r) => r.priorityLevel === 'very_high' || r.priorityLevel === 'high').map((r) => r.id)),
+  );
   // Identifiants fixés avant le premier envoi : une nouvelle tentative ne crée pas de doublon.
   const [planId] = useState(() => crypto.randomUUID());
   const [taskIds] = useState(() => new Map(audit.recommendations.map((r) => [r.id, crypto.randomUUID()])));
@@ -41,7 +44,9 @@ function CreatePlan({ audit }: { audit: AuditDetail }) {
     });
   return (
     <div className="flex flex-col gap-4">
-      <p className="text-fg-muted">Choisissez les recommandations à suivre. Chacune devient une tâche avec une échéance selon sa priorité.</p>
+      <p className="text-fg-muted">
+        Choisissez les recommandations à suivre (les priorités hautes sont pré-cochées). Chacune devient une tâche avec une échéance selon sa priorité.
+      </p>
       <fieldset className="flex flex-col gap-2">
         <legend className="sr-only">Recommandations retenues</legend>
         {audit.recommendations.map((r) => (

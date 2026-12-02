@@ -1,5 +1,6 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import type { SaveAuditPayload } from '../audit/payload';
+import { readableJustification, readableKpi, readableProvenance, withoutDuplicates } from '../audit/readable';
 import { classifyDataError, DataError } from './profiles';
 
 export type AuditStatus = 'draft' | 'queued' | 'validating' | 'preprocessing' | 'analyzing' | 'scoring' | 'generating' | 'completed' | 'partial' | 'failed' | 'cancelled';
@@ -144,7 +145,7 @@ function toRecommendation(r: Row): StoredRecommendation {
     priorityLevel: (r.priority_level as StoredRecommendation['priorityLevel']) ?? null,
     costFcfa: num(r.cost_fcfa),
     effort: (r.effort as StoredRecommendation['effort']) ?? null,
-    kpi: (r.kpi as string | null) ?? null,
+    kpi: readableKpi((r.kpi as string | null) ?? null),
     basis: (r.basis as string | null) ?? null,
     status: r.status as StoredRecommendation['status'],
   };
@@ -237,14 +238,14 @@ export function createSupabaseAuditRepository(client: SupabaseClient): AuditRepo
           status: c.status as StoredCriterion['status'],
           score: num(c.score),
           method: c.method as string,
-          justification: (c.justification as string | null) ?? null,
+          justification: readableJustification((c.justification as string | null) ?? null),
           evidenceIds: (c.evidence_ids as string[] | null) ?? [],
         })),
-        recommendations: ((row.recommendations as Row[] | null) ?? []).map(toRecommendation).sort(byPriority),
+        recommendations: withoutDuplicates(((row.recommendations as Row[] | null) ?? []).map(toRecommendation).sort(byPriority)),
         evidence: ((row.audit_evidence as Row[] | null) ?? []).map((e) => ({
           id: e.id as string,
           source: e.evidence_source as string,
-          provenance: ((one(e.audit_sources as Row | Row[] | null)?.provenance as string | undefined) ?? '') || 'Source non décrite',
+          provenance: readableProvenance(((one(e.audit_sources as Row | Row[] | null)?.provenance as string | undefined) ?? '') || 'Source non décrite'),
           excerpt: (e.excerpt as string | null) ?? null,
           confidence: num(e.confidence),
         })),

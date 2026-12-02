@@ -90,6 +90,7 @@ class _KitFormState extends ConsumerState<_KitForm> {
   final _candidate = TextEditingController();
   late final _fonts = TextEditingController(text: widget.kit.fonts.join(', '));
   late final _notes = TextEditingController(text: widget.kit.notes ?? '');
+  late final _brandName = TextEditingController(text: widget.kit.brandName ?? '');
   String? _colorError;
   bool _busy = false;
   bool _saved = false;
@@ -100,6 +101,7 @@ class _KitFormState extends ConsumerState<_KitForm> {
     _candidate.dispose();
     _fonts.dispose();
     _notes.dispose();
+    _brandName.dispose();
     super.dispose();
   }
 
@@ -127,10 +129,17 @@ class _KitFormState extends ConsumerState<_KitForm> {
     });
     try {
       final notes = _notes.text.trim();
+      final name = _brandName.text.trim().replaceAll(RegExp(r'\s+'), ' ');
       await ref
           .read(servicesProvider)
           .brand
-          .saveKit(widget.workspaceId, palette: _palette, fonts: fonts, notes: notes.isEmpty ? null : notes);
+          .saveKit(
+            widget.workspaceId,
+            brandName: name.isEmpty ? null : name,
+            palette: _palette,
+            fonts: fonts,
+            notes: notes.isEmpty ? null : notes,
+          );
       ref.invalidate(brandKitProvider(widget.workspaceId));
       if (mounted) setState(() => _saved = true);
     } on Object catch (e) {
@@ -147,6 +156,13 @@ class _KitFormState extends ConsumerState<_KitForm> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        StTextField(
+          label: 'Nom de la marque',
+          help: 'Tel qu’il doit apparaître sur les réseaux. L’audit vérifie que le nom du profil est identique.',
+          controller: _brandName,
+          maxLength: brandNameMax,
+        ),
+        const SizedBox(height: 16),
         Text('Couleurs (${_palette.length} sur $paletteMax au plus)', style: theme.textTheme.titleMedium),
         const SizedBox(height: 8),
         if (_palette.isEmpty) const Text('Aucune couleur.'),
@@ -231,6 +247,9 @@ class _ReadOnlyKit extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
+        Text('Nom de la marque', style: theme.textTheme.bodyMedium),
+        Text(kit.brandName ?? 'Non renseigné'),
+        const SizedBox(height: 8),
         Text('Couleurs', style: theme.textTheme.bodyMedium),
         if (kit.palette.isEmpty) const Text('Non renseignées'),
         Wrap(

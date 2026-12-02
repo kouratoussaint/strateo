@@ -63,7 +63,9 @@ describe('aucune donnée : tout est N/D, jamais 0', () => {
     expect(r.score.globalScore).toBeNull();
     expect(r.finalStatus).toBe('partial');
     // Seuls les conseils « donnée à fournir » s'appliquent (aucun constat sans preuve).
-    expect(r.recommendations.recommendations.length).toBe(8);
+    // « Liste des publications incomplète » ne s'ajoute pas à « Publications non fournies » (ADR-0054).
+    expect(r.recommendations.recommendations.map((x) => x.title)).not.toContain('Liste des publications incomplète');
+    expect(r.recommendations.recommendations.length).toBe(7);
     expect(r.recommendations.recommendations.every((x) => x.basis === 'missing_data')).toBe(true);
   });
 });

@@ -16,7 +16,10 @@ import '../plan/plan_section.dart';
 import '../report/report_button.dart';
 import 'audit_labels.dart';
 
-/// Résultat d'un audit enregistré (parité avec le Web) : score, dimensions, recommandations, critères, sources.
+/// Nombre de recommandations affichées d'emblée ; les suivantes sont repliées (ADR-0054, parité Web).
+const topRecommendations = 5;
+
+/// Résultat d'un audit enregistré (parité Web, ADR-0054) : score, priorités, critères, plan, évolution, sources.
 class AuditScreen extends ConsumerWidget {
   const AuditScreen({super.key, required this.auditId});
 
@@ -67,12 +70,21 @@ class _Body extends StatelessWidget {
         ),
       ),
     );
-    final inScope = a.criteria.where((c) => c.status != 'not_applicable').toList();
+    String dimensionOf(String id) => framework == null ? 'autre' : (criterionDimension(framework!, id) ?? 'autre');
+    final evaluated = a.criteria.where((c) => c.status == 'evaluated').toList();
+    final unavailable = a.criteria.where((c) => c.status == 'unavailable').toList();
     final byDimension = <String, List<StoredCriterion>>{};
-    for (final c in inScope) {
-      final d = framework == null ? 'autre' : (criterionDimension(framework!, c.criterionId) ?? 'autre');
-      byDimension.putIfAbsent(d, () => []).add(c);
+    for (final c in evaluated) {
+      byDimension.putIfAbsent(dimensionOf(c.criterionId), () => []).add(c);
     }
+    final dims = a.dimensions.where((d) => !d.excluded).toList();
+    final withoutData = [
+      for (final d in dims)
+        if (d.score == null) dimensionLabels[d.dimensionId] ?? d.dimensionId,
+    ];
+    final recs = a.recommendations;
+    final top = recs.take(topRecommendations).toList();
+    final rest = recs.skip(topRecommendations).toList();
     return ListView(
       padding: const EdgeInsets.all(StSpace.screenMargin),
       children: [
@@ -96,34 +108,55 @@ class _Body extends StatelessWidget {
             ),
             reliability: a.reliability,
           ),
+          if (s.globalScore == null) ...[
+            const SizedBox(height: 12),
+            StAlert(
+              title: 'Score global non calculé',
+              message:
+                  'Les données fournies ne couvrent pas assez de critères pour un score fiable'
+                  '${withoutData.isEmpty ? '' : ' ; ajoutez des données pour : ${withoutData.join(', ')}'}. '
+                  'Les scores par dimension et les priorités ci-dessous restent valables.',
+            ),
+          ],
           const SizedBox(height: 12),
-          for (final d in a.dimensions.where((d) => !d.excluded))
+          for (final d in dims)
             Padding(
               padding: const EdgeInsets.symmetric(vertical: 4),
               child: Row(
                 children: [
                   Expanded(child: Text(dimensionLabels[d.dimensionId] ?? d.dimensionId)),
-                  Text(formatScore(d.score)),
+                  Text(
+                    formatScore(d.score),
+                    style: d.score == null
+                        ? theme.textTheme.bodyMedium
+                        : theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w600),
+                  ),
                 ],
               ),
             ),
         ]),
         const SizedBox(height: 16),
-        card('Recommandations (${a.recommendations.length})', [
-          if (a.recommendations.isEmpty)
-            const Text('Aucune recommandation ne peut être justifiée par les données de cet audit.'),
-          for (final r in a.recommendations) RecommendationTile(r: r, criterionLabel: label),
+        card('Priorités (${recs.length})', [
+          if (recs.isEmpty) const Text('Aucune recommandation ne peut être justifiée par les données de cet audit.'),
+          for (final r in top) RecommendationTile(r: r, criterionLabel: label),
+          if (rest.isNotEmpty)
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              childrenPadding: EdgeInsets.zero,
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              title: Text(
+                rest.length == 1 ? 'Voir l’autre recommandation' : 'Voir les ${rest.length} autres recommandations',
+              ),
+              children: [for (final r in rest) RecommendationTile(r: r, criterionLabel: label)],
+            ),
         ]),
-        const SizedBox(height: 16),
-        card('Plan d’action', [PlanSection(audit: a, editable: editable)]),
-        const SizedBox(height: 16),
-        card('Évolution', [ComparisonSection(audit: a)]),
         const SizedBox(height: 16),
         card('Critères analysés', [
           Text(
-            'N/D : donnée non disponible (jamais comptée comme 0). Les critères hors du périmètre de cet audit ne sont pas affichés.',
+            'Chaque note indique ce qui a été observé. Les critères hors du périmètre de cet audit ne sont pas affichés.',
             style: theme.textTheme.bodyMedium,
           ),
+          if (evaluated.isEmpty) const Text('Aucun critère n’a pu être noté avec les données fournies.'),
           for (final entry in byDimension.entries) ...[
             const SizedBox(height: 12),
             Semantics(
@@ -147,7 +180,47 @@ class _Body extends StatelessWidget {
                 ),
               ),
           ],
+          if (unavailable.isNotEmpty)
+            ExpansionTile(
+              tilePadding: EdgeInsets.zero,
+              expandedCrossAxisAlignment: CrossAxisAlignment.start,
+              title: Text('Non évalué faute de données (${unavailable.length})'),
+              children: [
+                Text(
+                  'N/D : donnée non disponible, jamais comptée comme 0. Fournissez ces éléments au prochain audit pour '
+                  'que ces critères soient notés.',
+                  style: theme.textTheme.bodyMedium,
+                ),
+                for (final c in unavailable)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 4),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                '${label(c.criterionId)} · ${dimensionLabels[dimensionOf(c.criterionId)] ?? ''}',
+                              ),
+                            ),
+                            const StBadge(label: 'N/D'),
+                          ],
+                        ),
+                        Text(
+                          c.justification ?? 'Donnée non fournie dans cet audit.',
+                          style: theme.textTheme.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+              ],
+            ),
         ]),
+        const SizedBox(height: 16),
+        card('Plan d’action', [PlanSection(audit: a, editable: editable)]),
+        const SizedBox(height: 16),
+        card('Évolution', [ComparisonSection(audit: a)]),
         const SizedBox(height: 16),
         card('Sources et limites', [
           for (final e in a.evidence)

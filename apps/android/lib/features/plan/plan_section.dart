@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/auth_controller.dart';
 import '../../app/feedback.dart';
 import '../../app/services.dart';
+import '../../audit/framework.dart';
 import '../../audit/plan.dart';
 import '../../data/audits.dart';
 import '../../data/ids.dart';
@@ -118,7 +119,11 @@ class _CreatePlan extends ConsumerStatefulWidget {
 }
 
 class _CreatePlanState extends ConsumerState<_CreatePlan> {
-  late final Set<String> _selected = {for (final r in widget.audit.recommendations) r.id};
+  // Pré-cochées : les priorités hautes et très hautes seulement (ADR-0054) ; le reste se choisit.
+  late final Set<String> _selected = {
+    for (final r in widget.audit.recommendations)
+      if (r.priorityLevel == 'very_high' || r.priorityLevel == 'high') r.id,
+  };
   // Identifiants fixés avant le premier envoi : une nouvelle tentative ne crée pas de doublon.
   final String _planId = uuidV4();
   late final Map<String, String> _taskIds = {for (final r in widget.audit.recommendations) r.id: uuidV4()};
@@ -145,6 +150,10 @@ class _CreatePlanState extends ConsumerState<_CreatePlan> {
           selected: _selected,
           now: _now,
           taskId: (id) => _taskIds[id] ?? uuidV4(),
+          criterionLabel: switch (ref.read(frameworkProvider).value) {
+            final f? => (id) => criterionLabel(f, id),
+            null => null,
+          },
         ),
       );
       ref.read(feedbackProvider).success();
@@ -175,7 +184,8 @@ class _CreatePlanState extends ConsumerState<_CreatePlan> {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         const Text(
-          'Choisissez les recommandations à suivre. Chacune devient une tâche avec une échéance selon sa priorité.',
+          'Choisissez les recommandations à suivre (les priorités hautes sont pré-cochées). Chacune devient une tâche '
+          'avec une échéance selon sa priorité.',
         ),
         const SizedBox(height: 8),
         for (final r in recs)

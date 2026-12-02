@@ -43,9 +43,11 @@ describe('kit de marque d’un espace', () => {
     fireEvent.click(within(card).getByRole('button', { name: 'Retirer la couleur #59DFBE' }));
     fireEvent.change(within(card).getByLabelText('Polices'), { target: { value: 'Inter, Playfair Display, inter' } });
     fireEvent.change(within(card).getByLabelText('Notes'), { target: { value: 'Ton chaleureux, logo sur fond clair.' } });
+    fireEvent.change(within(card).getByLabelText('Nom de la marque'), { target: { value: '  Maison   Lysa ' } });
     fireEvent.click(within(card).getByRole('button', { name: 'Enregistrer le kit de marque' }));
     expect(await within(card).findByText('Kit de marque enregistré')).toBeInTheDocument();
     expect(brand.kits.get(ws.id)).toMatchObject({
+      brandName: 'Maison Lysa',
       palette: ['#041B3D'],
       fonts: ['Inter', 'Playfair Display'],
       notes: 'Ton chaleureux, logo sur fond clair.',
@@ -73,7 +75,7 @@ describe('kit de marque d’un espace', () => {
 
   it('espace archivé : kit en lecture seule', async () => {
     const { services, brand, workspaces, ws } = setup();
-    brand.kits.set(ws.id, { palette: ['#041B3D'], fonts: ['Inter'], notes: null, logo: null });
+    brand.kits.set(ws.id, { brandName: null, palette: ['#041B3D'], fonts: ['Inter'], notes: null, logo: null });
     const row = workspaces.rows.find((w) => w.id === ws.id);
     if (row) row.archived = true;
     renderApp(`/espaces/${ws.id}`, services);

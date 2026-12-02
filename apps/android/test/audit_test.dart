@@ -150,6 +150,22 @@ void main() {
         describeReason(const rec.Reason('fact', 'x', 'Taux', 'gte', 2, null, 'percent')),
         'Taux : N/D (au moins 2 %)',
       );
+      String? j(String status, String origin, List<String> missing, String method, [String? note]) => justificationOf(
+        status: status,
+        origin: origin,
+        reasons: const [],
+        note: note ?? 'Grille : 0 / 50 / 100.',
+        missing: missing,
+        method: method,
+      );
+      expect(
+        j('unavailable', 'none', ['profile.bio_present'], 'algorithmic'),
+        'Données manquantes pour le noter : « Biographie présente ».',
+      );
+      expect(j('unavailable', 'none', [], 'manual'), startsWith('Évaluation humaine nécessaire'));
+      expect(j('unavailable', 'none', [], 'algorithmic'), 'Les données fournies ne suffisent pas à noter ce critère.');
+      expect(j('not_applicable', 'none', [], 'algorithmic'), isNull);
+      expect(j('evaluated', 'assessment', [], 'manual', 'Ton cohérent.'), 'Ton cohérent.');
     });
 
     test('le référentiel embarqué est identique à celui du dépôt', () {
@@ -258,6 +274,18 @@ void main() {
         }
       }
       expect(criteria.any((c) => c['status'] == 'evaluated'), isTrue);
+      // Justification (ADR-0054) : ce qui a été observé ou ce qui manque, jamais la grille de notation ni un code interne.
+      final notes = {for (final s in coreScoring.specs) s.note};
+      for (final c in criteria.where((c) => c['status'] != 'not_applicable')) {
+        final text = c['justification'] as String?;
+        expect(text, isNotNull, reason: c['criterion_id'] as String?);
+        expect(notes.contains(text), isFalse, reason: text);
+        expect(text, isNot(matches(RegExp(r'[A-Z]+_\d{3}'))));
+        if (c['status'] == 'unavailable' && (c['missing']! as List).isNotEmpty) {
+          expect(text, startsWith('Données manquantes pour le noter : « '));
+        }
+        if (c['status'] == 'evaluated') expect(c['missing'], isEmpty);
+      }
       expect(payload['platform'], 'Instagram');
       expect((payload['score']! as Map)['engine_version'], engineVersion);
       expect(jsonEncode(payload), isA<String>());
@@ -350,9 +378,21 @@ void main() {
       () {
         final empty = toAuditData(
           draft(),
-          ctx('Africa/Ouagadougou', const BrandContext(name: 'Maison Lysa', colors: [], fonts: [])),
+          ctx('Africa/Ouagadougou', const BrandContext(name: null, colors: [], fonts: [])),
         );
         expect(empty.data.brand, isNull);
+        // Nom de marque saisi seul (ADR-0054) : comparé au nom du profil ; sans nom saisi, aucune comparaison.
+        final named = toAuditData(
+          draft(),
+          ctx('Africa/Ouagadougou', const BrandContext(name: 'Maison Lysa', colors: [], fonts: [])),
+        );
+        expect(named.data.brand?.name, 'Maison Lysa');
+        expect(named.data.brand?.colors, isNull);
+        final unnamed = toAuditData(
+          draft(),
+          ctx('Africa/Ouagadougou', const BrandContext(name: null, colors: ['#041B3D'], fonts: [])),
+        );
+        expect(unnamed.data.brand?.name, isNull);
         final textOnly = draft()..type = 'text';
         textOnly.images.add(image(1));
         expect(toAuditData(textOnly, ctx()).data.images, isEmpty);
@@ -576,8 +616,15 @@ void main() {
       expect(f.feedback.played, isEmpty);
       expect(find.text('Audit complet'), findsOneWidget);
       expect(find.text('Stratéo Score'), findsOneWidget);
+      await reveal(tester, find.textContaining('Priorités ('));
       await reveal(tester, find.text('Critères analysés'));
       expect(find.text('Critères analysés'), findsOneWidget);
+      // Critères N/D regroupés, avec ce qui manque (ADR-0054) ; aucun code interne affiché.
+      await reveal(tester, find.textContaining('Non évalué faute de données'));
+      await tester.tap(find.textContaining('Non évalué faute de données'));
+      await tester.pumpAndSettle();
+      expect(find.textContaining('Données manquantes pour le noter : « ', skipOffstage: false), findsWidgets);
+      expect(find.textContaining(RegExp(r'[A-Z]+_\d{3}'), skipOffstage: false), findsNothing);
       await reveal(tester, find.text('Sources et limites'));
       expect(find.textContaining('sans intelligence artificielle'), findsOneWidget);
     });
@@ -621,7 +668,7 @@ void main() {
       expect(saved['type'], 'visual');
       final provenances = [for (final s in saved['sources']! as List) (s as Map)['provenance']];
       expect(provenances.where((p) => '$p'.startsWith('Visuel « carre.jpg », 1080 × 1080 px')), hasLength(1));
-      expect(provenances, contains('Kit de marque de l’espace (couleurs et polices renseignées)'));
+      expect(provenances, contains('Kit de marque de l’espace'));
     });
 
     testWidgets('zones de texte indiquées : mesure sur l’appareil, erreurs, retrait, vérification, provenances', (

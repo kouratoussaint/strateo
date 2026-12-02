@@ -2,7 +2,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useServices } from '../app/services';
 import { useCurrentUser } from '../auth/AuthProvider';
 import type { Logo } from '../brand/logo';
-import type { BrandKit, BrandKitPatch } from './brand';
+import { EMPTY_BRAND_KIT, type BrandKit, type BrandKitPatch } from './brand';
 
 export const brandKitKey = (userId: string, workspaceId: string) => ['brandKit', userId, workspaceId] as const;
 export const myLogoKey = (userId: string) => ['myLogo', userId] as const;
@@ -32,7 +32,7 @@ export function useSetKitLogo(workspaceId: string) {
     mutationFn: (logo: Logo | null) => brand.setKitLogo(workspaceId, logo),
     onSuccess: (_v, logo) => {
       const current = queryClient.getQueryData<BrandKit | null>(key);
-      queryClient.setQueryData<BrandKit>(key, { palette: [], fonts: [], notes: null, ...(current ?? {}), logo });
+      queryClient.setQueryData<BrandKit>(key, { ...EMPTY_BRAND_KIT, ...(current ?? {}), logo });
       return queryClient.invalidateQueries({ queryKey: key });
     },
   });

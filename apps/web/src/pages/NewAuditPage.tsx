@@ -193,7 +193,7 @@ function Editor({ w }: { w: WorkspaceDetail }) {
     try {
       const { data, sources } = toAuditData(draft, {
         sector: w.profile?.sectorId ?? null,
-        brand: kit ? { name: w.name, colors: kit.palette, fonts: kit.fonts } : null,
+        brand: kit ? { name: kit.brandName, colors: kit.palette, fonts: kit.fonts } : null,
         timezone: tz,
         newId: () => crypto.randomUUID(),
         nowIso: new Date().toISOString(),

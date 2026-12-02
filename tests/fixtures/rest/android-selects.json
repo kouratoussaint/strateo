@@ -5,7 +5,7 @@
   "audits?select=id,workspace_id,type,platform,period_start,period_end,status,completed_at,audit_scores(status,global_score,coverage)",
   "audits?select=id,workspace_id,type,platform,period_start,period_end,status,completed_at,audit_scores(status,global_score,coverage),workspaces(name,status)",
   "audits?select=id,workspace_id,type,platform,period_start,period_end,status,completed_at,framework_version,audit_scores(status,global_score,score_level,coverage,coverage_level,reliability,engine_version),dimension_results(dimension_id,excluded,score,coverage),criterion_results(criterion_id,status,score,method,justification,evidence_ids),recommendations(id,criterion_id,observation,action,priority,priority_level,cost_fcfa,effort,kpi,basis,status),audit_evidence(id,evidence_source,confidence,excerpt,audit_sources(provenance))",
-  "brand_kits?select=palette,fonts,notes,logo_png,logo_sha256",
+  "brand_kits?select=brand_name,palette,fonts,notes,logo_png,logo_sha256",
   "notifications?select=id,type,title,body,workspace_id,read_at,created_at",
   "profile_logos?select=logo_png,logo_sha256",
   "profiles?select=id,display_name,account_mode",

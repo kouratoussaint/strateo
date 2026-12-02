@@ -58,7 +58,8 @@ for (const [file, content] of [
   ['packages/audit-engine/dart/lib/src/data.g.dart', scoringDart],
   ['packages/recommendation-engine/ts/src/data.g.ts', ts],
   ['packages/recommendation-engine/dart/lib/src/data.g.dart', dart],
-  ['supabase/migrations/20261202090100_regles_structurees_donnees.sql', sql],
+  // Une migration par version des règles : celles déjà appliquées en production ne sont jamais réécrites (ADR-0054).
+  ['supabase/migrations/20261203090000_regles_1_1_donnees.sql', sql],
 ]) {
   const path = join(root, file);
   if (check) {

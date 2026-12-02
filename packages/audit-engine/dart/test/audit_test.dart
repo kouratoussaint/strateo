@@ -13,7 +13,7 @@ Map<String, Object?> compact(CoreAuditResult r) => {
     for (final e in r.facts.entries) e.key: [e.value.value, e.value.evidenceIds],
   },
   'criteria': [
-    for (final c in r.criteria) [c.criterionId, c.status, c.score, c.origin, c.band, c.evidenceIds],
+    for (final c in r.criteria) [c.criterionId, c.status, c.score, c.origin, c.band, c.evidenceIds, c.missing],
   ],
   'score': {
     'status': r.score.status.wire,

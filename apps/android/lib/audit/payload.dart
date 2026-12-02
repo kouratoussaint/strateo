@@ -70,10 +70,19 @@ Map<String, Object?> toSavePayload({
           'evidence_ids': c.evidenceIds,
           'method': _method(framework, c.criterionId, c.origin),
           'justification': () {
-            final text = _cut(c.note ?? describeReasons(c.reasons), 2000);
-            return text.isEmpty ? null : text;
+            final text = justificationOf(
+              status: c.status,
+              origin: c.origin,
+              reasons: c.reasons,
+              note: c.note,
+              missing: c.missing,
+              method: _method(framework, c.criterionId, c.origin),
+            );
+            if (text == null) return null;
+            final cut = _cut(text, 2000);
+            return cut.isEmpty ? null : cut;
           }(),
-          'missing': const <String>[],
+          'missing': [...c.missing],
         },
     ],
     'dimensions': [

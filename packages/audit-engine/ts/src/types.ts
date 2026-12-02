@@ -148,6 +148,8 @@ export interface CriterionEvaluation {
   readonly evidenceIds: readonly string[];
   readonly reasons: readonly Reason[];
   readonly note: string | null;
+  /** Critère non disponible : faits de la grille Core non fournis, dans l'ordre de la grille (ADR-0054) ; vide sinon. */
+  readonly missing: readonly string[];
 }
 
 export interface CoreAuditResult {
