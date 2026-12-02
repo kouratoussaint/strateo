@@ -12,6 +12,7 @@ import {
   PROFILE_TEXT_FIELDS,
   toAuditData,
   validateDraft,
+  VISUAL_TYPES,
   type AuditDraft,
   type DraftAuditType,
   type DraftIssue,
@@ -32,6 +33,8 @@ import { PLATFORMS, type Platform } from '../data/social';
 import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
 import { canManage, type WorkspaceDetail } from '../data/workspace-detail';
 import { ImportPosts } from '../features/imports/ImportPosts';
+import { AuditImages } from '../features/audit/AuditImages';
+import { useBrandKit } from '../data/useBrand';
 import { useSaveAuditOrQueue } from '../offline/useOutbox';
 import { useSound } from '../settings/PreferencesContext';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -119,6 +122,9 @@ function Editor({
   const [engineError, setEngineError] = useState<string | null>(null);
   const update = (patch: Partial<AuditDraft>) => setDraft((d) => ({ ...d, ...patch }));
   const accounts = w.socialAccounts.filter((a) => draft.platform === '' || a.platform === draft.platform);
+  // Kit de marque de l'espace (ADR-0033) : couleurs de référence des visuels et contexte de marque de l'audit.
+  const kit = useBrandKit(w.id).data ?? null;
+  const brandColors = kit?.palette ?? [];
 
   const analyse = () => {
     const found = validateDraft(draft);
@@ -127,6 +133,7 @@ function Editor({
     try {
       const { data, sources } = toAuditData(draft, {
         sector: w.profile?.sectorId ?? null,
+        brand: kit ? { name: w.name, colors: kit.palette, fonts: kit.fonts } : null,
         timezone: tz,
         newId: () => crypto.randomUUID(),
         nowIso: new Date().toISOString(),
@@ -391,6 +398,17 @@ function Editor({
             ) : null}
           </Step>
 
+          {VISUAL_TYPES.has(draft.type) ? (
+            <Step title="Visuels publiés">
+              <AuditImages
+                items={draft.images.items}
+                brandColors={brandColors}
+                platform={draft.platform}
+                onChange={(items) => update({ images: { enabled: items.length > 0, items } })}
+              />
+            </Step>
+          ) : null}
+
           <Step title="Mots-clés métier">
             <TextArea
               label="Mots-clés"
@@ -420,6 +438,12 @@ function Editor({
             <li>
               Publications : {draft.posts.enabled ? `${draft.posts.items.length} (${draft.posts.complete ? 'liste complète' : 'échantillon'})` : 'aucune'}
             </li>
+            {VISUAL_TYPES.has(draft.type) ? (
+              <li>
+                Visuels : {draft.images.items.length > 0 ? `${draft.images.items.length} analysé${draft.images.items.length > 1 ? 's' : ''} sur cet appareil` : 'aucun'}
+                {kit && (kit.palette.length > 0 || kit.fonts.length > 0) ? ' · kit de marque pris en compte' : ''}
+              </li>
+            ) : null}
           </ul>
           <label className="flex items-start gap-3">
             <input

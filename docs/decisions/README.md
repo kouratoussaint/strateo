@@ -39,3 +39,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0032](ADR-0032-plans-hors-connexion-conflits.md) | Plans d'action hors connexion : file d'attente, changement d'état conditionné par la version, conflits explicites | Acceptée (Web et Android) |
 | [0033](ADR-0033-kit-de-marque.md) | Kit de marque : logos du client et du préparateur dans la base, réduits sur l'appareil (PNG 400 px, 200 Ko) | Acceptée (données, Web et Android) |
 | [0034](ADR-0034-outils.md) | Outils (texte, visuel, palette, calculateur) : moteurs des audits sur l'appareil, sans enregistrement | Acceptée (Web et Android) |
+| [0035](ADR-0035-visuels-audit.md) | Visuels publiés analysés sur l'appareil et kit de marque dans l'audit Core (type Visuel) | Acceptée (Web ; Android à suivre) |

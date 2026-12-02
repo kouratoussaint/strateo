@@ -1,12 +1,15 @@
-import type { AuditData, AuditType, ProfileData, SourceRef } from '@strateo/audit-engine';
+import type { AuditData, AuditType, BrandData, ImageData, ProfileData, SourceRef } from '@strateo/audit-engine';
 import type { PostFormat } from '@strateo/analytics-engine';
 import type { EvidenceSource } from '@strateo/score-engine';
 import type { Platform } from '../data/social';
 import { parseFrenchNumber } from './numbers';
 import { offsetMinutesAt, zonedToUtcMs } from './time';
 
-/** Types d'audit proposés à la saisie (V1). La publicité créative et le visuel arrivent avec les imports d'images. */
-export const DRAFT_AUDIT_TYPES = ['full', 'profile', 'text', 'performance', 'prospect'] as const;
+/** Types d'audit proposés à la saisie (V1). La publicité créative arrivera avec la saisie des annonces. */
+export const DRAFT_AUDIT_TYPES = ['full', 'profile', 'visual', 'text', 'performance', 'prospect'] as const;
+
+/** Types dont le périmètre comprend la dimension visuelle (visuels publiés, kit de marque). */
+export const VISUAL_TYPES: ReadonlySet<DraftAuditType> = new Set(['full', 'visual', 'prospect']);
 export type DraftAuditType = (typeof DRAFT_AUDIT_TYPES)[number] & AuditType;
 
 export const AUDIT_TYPE_LABELS: Readonly<Record<AuditType, string>> = {
@@ -51,6 +54,20 @@ export type PostDraft = {
   readonly reach: string;
 };
 
+/** Visuel publié analysé sur l'appareil (ADR-0035) : seules les mesures utiles à l'audit sont gardées. */
+export type ImageDraft = {
+  readonly key: string;
+  readonly name: string;
+  readonly sha256: string;
+  readonly width: number;
+  readonly height: number;
+  /** Part de la palette proche des couleurs de marque (%), null sans couleurs de marque. */
+  readonly brandCoverage: number | null;
+  readonly darkClipping: number;
+  readonly lightClipping: number;
+  readonly formats: readonly { readonly platform: string; readonly meetsRecommendedSize: boolean }[];
+};
+
 export type AuditDraft = {
   readonly type: DraftAuditType;
   readonly platform: Platform | '';
@@ -81,6 +98,7 @@ export type AuditDraft = {
     /** Fichier importé (nom et empreinte), repris dans la provenance ; le fichier lui-même n'est pas conservé. */
     readonly importLabel?: string;
   };
+  readonly images: { readonly enabled: boolean; readonly items: readonly ImageDraft[] };
   /** L'utilisateur atteste que les données proviennent de sources autorisées. */
   readonly attested: boolean;
 };
@@ -101,6 +119,7 @@ export function emptyDraft(params: { type: DraftAuditType; platform: Platform | 
     },
     account: { enabled: false, source: 'manual_entry', followersStart: '', followersEnd: '', reach: '', interactions: '' },
     posts: { enabled: false, source: 'manual_entry', complete: false, items: [] },
+    images: { enabled: false, items: [] },
     attested: false,
   };
 }
@@ -145,8 +164,9 @@ export function validateDraft(d: AuditDraft): DraftIssue[] {
       }
     });
   }
-  const anyData = d.profile.enabled || d.account.enabled || (d.posts.enabled && d.posts.items.length > 0);
-  if (!anyData) issues.push({ field: 'data', message: 'Renseignez au moins le profil, le compte ou une publication.' });
+  const anyData =
+    d.profile.enabled || d.account.enabled || (d.posts.enabled && d.posts.items.length > 0) || imagesUsed(d);
+  if (!anyData) issues.push({ field: 'data', message: 'Renseignez au moins le profil, le compte, une publication ou un visuel.' });
   if (!d.attested) issues.push({ field: 'attested', message: 'Confirmez que les données proviennent de sources autorisées.' });
   return issues;
 }
@@ -161,13 +181,20 @@ export type DraftSource = {
   readonly excerpt: string | null;
 };
 
+/** Kit de marque de l'espace (ADR-0033) : seules les listes non vides sont transmises (vide = non renseigné, N/D). */
+export type BrandContext = { readonly name: string; readonly colors: readonly string[]; readonly fonts: readonly string[] };
+
 export type AuditContext = {
   readonly sector: string | null;
+  readonly brand?: BrandContext | null;
   readonly timezone: string;
   /** Générateur d'identifiants (UUID) : injecté pour les tests. */
   readonly newId: () => string;
   readonly nowIso: string;
 };
+
+/** Visuels retenus : section activée, au moins un visuel, type d'audit comprenant la dimension visuelle. */
+const imagesUsed = (d: AuditDraft): boolean => d.images.enabled && d.images.items.length > 0 && VISUAL_TYPES.has(d.type);
 
 const capture = (c: TextCapture): string | null | undefined => (c.absent ? null : c.value.trim() === '' ? undefined : c.value.trim());
 const tri = (t: TriState): boolean | undefined => (t === 'unknown' ? undefined : t === 'yes');
@@ -278,6 +305,34 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
     .slice(0, 30);
   const startMs = zonedToUtcMs(d.periodStart, '12:00', ctx.timezone) ?? Date.parse(`${d.periodStart}T12:00:00Z`);
 
+  // Visuels publiés : mesures du moteur visuel faites sur l'appareil ; capture d'écran par prudence (fiabilité 0,80).
+  const images: ImageData[] | undefined = imagesUsed(d)
+    ? d.images.items.map((i) => ({
+        ...ref(
+          'screenshot',
+          'import',
+          `Visuel « ${i.name.slice(0, 200)} », ${i.width} × ${i.height} px (SHA-256 ${i.sha256.slice(0, 12)}…)`,
+          null,
+        ),
+        brandCoverage: i.brandCoverage,
+        darkClipping: i.darkClipping,
+        lightClipping: i.lightClipping,
+        formats: i.formats,
+      }))
+    : undefined;
+
+  // Kit de marque : nom de l'espace, couleurs et polices renseignées (une liste vide n'est pas une absence constatée).
+  const kit = ctx.brand;
+  const brand: BrandData | undefined =
+    kit && (kit.colors.length > 0 || kit.fonts.length > 0)
+      ? withDefined({
+          ...ref('manual_entry', 'manual_entry', 'Kit de marque de l’espace (couleurs et polices renseignées)', null),
+          name: kit.name,
+          colors: kit.colors.length > 0 ? [...kit.colors] : undefined,
+          fonts: kit.fonts.length > 0 ? [...kit.fonts] : undefined,
+        })
+      : undefined;
+
   const data: AuditData = withDefined({
     type: d.type,
     platform: d.platform || null,
@@ -285,9 +340,11 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
     period: { start: d.periodStart, end: d.periodEnd },
     utcOffsetMinutes: offsetMinutesAt(ctx.timezone, startMs),
     keywords,
+    brand,
     profile,
     account,
     posts,
+    images,
   }) as AuditData;
   return { data, sources };
 }
