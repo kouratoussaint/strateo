@@ -41,3 +41,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0034](ADR-0034-outils.md) | Outils (texte, visuel, palette, calculateur) : moteurs des audits sur l'appareil, sans enregistrement | Acceptée (Web et Android) |
 | [0035](ADR-0035-visuels-audit.md) | Visuels publiés analysés sur l'appareil et kit de marque dans l'audit Core (type Visuel) | Acceptée (Web et Android) |
 | [0036](ADR-0036-pdf-textuel.md) | PDF textuel lu sur l'appareil : lecteur minimal maison à parité Web et Android, limites contre les fichiers piégés | Acceptée (Web et Android) |
+| [0037](ADR-0037-notifications.md) | Notifications : rappels des tâches et audits synchronisés créés à la demande, sans tâche planifiée ni service tiers | Acceptée (données ; applications à suivre) |
