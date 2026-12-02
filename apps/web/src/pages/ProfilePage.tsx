@@ -7,6 +7,7 @@ import { Alert, Button, Card, ErrorState, Skeleton, TextField } from '../compone
 import { ACCOUNT_MODE_LABELS, DISPLAY_NAME_MAX } from '../data/profiles';
 import { dataErrorMessage } from '../data/messages';
 import { useProfile, useUpdateDisplayName } from '../data/useProfile';
+import { ComfortSettings } from '../features/account/ComfortSettings';
 import { DataSection } from '../features/account/DataSection';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { LABORATOIRE_ENABLED, LABORATOIRE_ROUTE } from '../lab/enabled';
@@ -88,8 +89,9 @@ export function ProfilePage() {
       </Card>
 
       <Card className="flex flex-col gap-4 p-6">
-        <h2 className="text-h3 font-medium text-fg">Affichage</h2>
+        <h2 className="text-h3 font-medium text-fg">Affichage et sons</h2>
         <ThemeSwitch value={theme} onChange={setTheme} />
+        <ComfortSettings />
       </Card>
 
       <Card className="flex flex-col gap-4 p-6">

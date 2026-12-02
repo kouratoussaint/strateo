@@ -17,6 +17,8 @@ import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
+import { PreferencesProvider } from './settings/PreferencesContext';
+import type { SoundPlayer } from './settings/sounds';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
 
 // Pages hors du chemin critique, chargées à la demande (paquet initial plus léger).
@@ -117,9 +119,13 @@ function AppRoutes() {
   );
 }
 
-export type AppProps =
+export type AppProps = (
   | { readonly services: AppServices; readonly configProblem?: undefined }
-  | { readonly services: null; readonly configProblem: ConfigProblem };
+  | { readonly services: null; readonly configProblem: ConfigProblem }
+) & {
+  /** Lecture des sons (remplaçable en test) ; par défaut l'élément audio du navigateur. */
+  readonly soundPlayer?: SoundPlayer;
+};
 
 /**
  * Racine de l'application, à placer sous un routeur (BrowserRouter en production, MemoryRouter dans les tests).
@@ -131,24 +137,26 @@ export function App(props: AppProps) {
   );
   return (
     <ThemeProvider>
-      <SkipLink />
-      <LegacyHashRedirect>
-        {props.services === null ? (
-          <Routes>
-            {publicRoutes()}
-            <Route path="*" element={<ConfigMissingPage problem={props.configProblem} />} />
-          </Routes>
-        ) : (
-          <ServicesProvider services={props.services}>
-            <QueryClientProvider client={queryClient}>
-              <AuthProvider gateway={props.services.auth}>
-                <ClearCacheOnSignOut />
-                <AppRoutes />
-              </AuthProvider>
-            </QueryClientProvider>
-          </ServicesProvider>
-        )}
-      </LegacyHashRedirect>
+      <PreferencesProvider player={props.soundPlayer}>
+        <SkipLink />
+        <LegacyHashRedirect>
+          {props.services === null ? (
+            <Routes>
+              {publicRoutes()}
+              <Route path="*" element={<ConfigMissingPage problem={props.configProblem} />} />
+            </Routes>
+          ) : (
+            <ServicesProvider services={props.services}>
+              <QueryClientProvider client={queryClient}>
+                <AuthProvider gateway={props.services.auth}>
+                  <ClearCacheOnSignOut />
+                  <AppRoutes />
+                </AuthProvider>
+              </QueryClientProvider>
+            </ServicesProvider>
+          )}
+        </LegacyHashRedirect>
+      </PreferencesProvider>
     </ThemeProvider>
   );
 }

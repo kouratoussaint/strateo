@@ -4,6 +4,7 @@ import { Alert, Button } from '../../components/ui';
 import type { AuditDetail } from '../../data/audits';
 import type { ActionPlan } from '../../data/plans';
 import type { WorkspaceDetail } from '../../data/workspace-detail';
+import { useSound } from '../../settings/PreferencesContext';
 
 type State = { kind: 'idle' } | { kind: 'busy' } | { kind: 'done'; fileName: string } | { kind: 'error' };
 
@@ -20,6 +21,7 @@ export function ReportButton({
   preparedBy: string | null;
 }) {
   const [state, setState] = useState<State>({ kind: 'idle' });
+  const sound = useSound();
   const ready = workspace !== undefined && plan !== undefined;
   const generate = async () => {
     if (!workspace || plan === undefined) return;
@@ -35,8 +37,10 @@ export function ReportButton({
         timezone: workspace.profile?.timezone ?? 'Africa/Ouagadougou',
       });
       setState({ kind: 'done', fileName });
+      sound('report_ready');
     } catch {
       setState({ kind: 'error' });
+      sound('warning');
     }
   };
   return (

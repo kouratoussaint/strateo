@@ -7,6 +7,7 @@ import type { AuditDetail } from '../../data/audits';
 import { dataErrorMessage } from '../../data/messages';
 import { planProgress, type TaskStatus } from '../../data/plans';
 import { useCreatePlan, usePlanForAudit, useSetTaskStatus } from '../../data/usePlans';
+import { useSound } from '../../settings/PreferencesContext';
 
 const STATUS_LABELS: Readonly<Record<TaskStatus, string>> = {
   todo: 'À faire',
@@ -19,6 +20,7 @@ const dueFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: '
 
 function CreatePlan({ audit }: { audit: AuditDetail }) {
   const create = useCreatePlan(audit.id);
+  const sound = useSound();
   const [selected, setSelected] = useState<Set<string>>(() => new Set(audit.recommendations.map((r) => r.id)));
   // Identifiants fixés avant le premier envoi : une nouvelle tentative ne crée pas de doublon.
   const [planId] = useState(() => crypto.randomUUID());
@@ -74,6 +76,7 @@ function CreatePlan({ audit }: { audit: AuditDetail }) {
                   return () => ordered[i++] ?? crypto.randomUUID();
                 })(),
               }),
+              { onSuccess: () => sound('success') },
             )
           }
         >
@@ -88,6 +91,7 @@ function CreatePlan({ audit }: { audit: AuditDetail }) {
 export function PlanSection({ audit, editable }: { audit: AuditDetail; editable: boolean }) {
   const plan = usePlanForAudit(audit.id);
   const setStatus = useSetTaskStatus(audit.id, audit.workspaceId);
+  const sound = useSound();
   return (
     <Card className="flex flex-col gap-4 p-6">
       <h2 className="text-h3 font-semibold text-fg">Plan d’action</h2>
@@ -138,7 +142,10 @@ export function PlanSection({ audit, editable }: { audit: AuditDetail; editable:
                     <SelectField
                       label={`État de la tâche « ${t.title.slice(0, 40)} »`}
                       value={t.status}
-                      onChange={(e) => setStatus.mutate({ taskId: t.id, status: e.target.value as TaskStatus })}
+                      onChange={(e) => {
+                        const status = e.target.value as TaskStatus;
+                        setStatus.mutate({ taskId: t.id, status }, { onSuccess: () => (status === 'done' ? sound('success') : undefined) });
+                      }}
                       options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
                     />
                   </div>
