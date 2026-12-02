@@ -5,6 +5,10 @@ import { Alert, Button, TextField } from '../../components/ui';
 import type { Platform } from '../../data/social';
 import { SEARCHABLE_PLATFORMS, SOCIAL_SEARCH_MESSAGES, SocialSearchError, type SocialChannel, type SocialRead } from '../../data/social-search';
 
+/** Saisie et résultats gardés par l'assistant : on les retrouve en revenant à la recherche (ADR-0049). */
+export type ProfileSearchMemory = { readonly query: string; readonly results: readonly SocialChannel[] | null };
+export const EMPTY_SEARCH: ProfileSearchMemory = { query: '', results: null };
+
 const count = (n: number, one: string, many: string) => `${n.toLocaleString('fr-FR')} ${n > 1 ? many : one}`;
 
 function stats(c: SocialChannel): string {
@@ -20,17 +24,20 @@ export function ProfileSearch({
   platform,
   periodStart,
   periodEnd,
+  memory,
+  onMemory,
   onRead,
 }: {
   platform: Platform | '';
   periodStart: string;
   periodEnd: string;
+  memory: ProfileSearchMemory;
+  onMemory: (memory: ProfileSearchMemory) => void;
   onRead: (read: SocialRead) => void;
 }) {
   const id = useId();
   const { socialSearch } = useServices();
-  const [query, setQuery] = useState('');
-  const [results, setResults] = useState<SocialChannel[] | null>(null);
+  const { query, results } = memory;
   const [busy, setBusy] = useState<'search' | string | null>(null);
   const [error, setError] = useState<string | null>(null);
   // Réseau non précisé : la recherche porte sur YouTube, seul réseau pris en charge aujourd'hui.
@@ -48,14 +55,14 @@ export function ProfileSearch({
 
   const search = async () => {
     setError(null);
-    setResults(null);
+    onMemory({ query, results: null });
     if (query.trim().length < 2) {
       setError(SOCIAL_SEARCH_MESSAGES.invalid);
       return;
     }
     setBusy('search');
     try {
-      setResults(await socialSearch.search(target, query.trim()));
+      onMemory({ query, results: await socialSearch.search(target, query.trim()) });
     } catch (e) {
       fail(e);
     } finally {
@@ -94,7 +101,7 @@ export function ProfileSearch({
             value={query}
             maxLength={100}
             autoComplete="off"
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => onMemory({ query: e.target.value, results })}
           />
         </div>
         <Button type="submit" disabled={busy !== null} loading={busy === 'search'} icon={<Search aria-hidden className="size-5" />}>

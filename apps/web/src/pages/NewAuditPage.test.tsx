@@ -463,8 +463,14 @@ describe('nouvel audit', () => {
     expect(screen.getByText(/Profil, abonnés et 2 vidéos de la période \(liste complète\)/)).toBeInTheDocument();
     expect(screen.getByText(/Profil : relevé \(lu par l’API officielle du réseau\)/)).toBeInTheDocument();
     expect(screen.getByText(/Publications : 2 \(liste complète\)/)).toBeInTheDocument();
-    // Retour à la saisie : les données lues y sont, l'origine « API » est affichée.
+    // « Retour » ramène à la recherche, résultats et saisie gardés (ADR-0049).
     click('Retour');
+    expect(await screen.findByRole('heading', { level: 3, name: '2 profils trouvés' })).toBeInTheDocument();
+    expect(screen.getByLabelText(label('Nom du profil YouTube, @nom ou adresse'))).toHaveValue('Lysa');
+    fireEvent.click(screen.getByRole('button', { name: 'Auditer ce profil : Maison Lysa' }));
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    // « Compléter la saisie » : les données lues y sont, l'origine « API » est affichée.
+    click('Compléter la saisie');
     await screen.findByRole('heading', { level: 2, name: 'Profil' });
     expect(screen.getByLabelText(label('Origine des informations'))).toHaveValue('api');
     expect(screen.getByLabelText(label('Origine des statistiques'))).toHaveValue('api');
@@ -488,6 +494,50 @@ describe('nouvel audit', () => {
         expect.stringMatching(/^2 publication\(s\) YouTube, liste complète de la période \(vidéos lues par l’API officielle YouTube/),
       ]),
     );
+  });
+
+  it('bouton Retour du navigateur : étape précédente sans perte de saisie, puis sortie de l’assistant (ADR-0049)', async () => {
+    const { services, ws, audits } = setup();
+    renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    type('Début de la période', '2026-11-01');
+    type('Fin de la période', '2026-11-30');
+    click('Continuer');
+    await screen.findByRole('heading', { level: 2, name: 'Profil' });
+    type('Nom affiché du profil', 'Maison Lysa');
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+
+    // Retour du navigateur : vérification → saisie (valeur gardée) → paramètres (période gardée).
+    window.history.back();
+    await screen.findByRole('heading', { level: 2, name: 'Profil' });
+    expect(screen.getByLabelText(label('Nom affiché du profil'))).toHaveValue('Maison Lysa');
+    window.history.back();
+    await screen.findByRole('heading', { level: 2, name: 'Paramètres de l’audit' });
+    expect(screen.getByLabelText(label('Début de la période'))).toHaveValue('2026-11-01');
+    // Avancer de nouveau : la saisie est toujours là.
+    window.history.forward();
+    await screen.findByRole('heading', { level: 2, name: 'Profil' });
+    expect(screen.getByLabelText(label('Nom affiché du profil'))).toHaveValue('Maison Lysa');
+
+    // « Retour » à l'écran suit le même chemin ; analyse, puis retour du navigateur : la vérification.
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    fireEvent.click(screen.getByRole('checkbox', { name: /sources que j’ai le droit d’utiliser/ }));
+    click('Analyser');
+    expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
+    window.history.back();
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    click('Analyser');
+    expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
+
+    // Après l'enregistrement, les étapes quittent l'historique : la page de l'audit remplace l'assistant.
+    const before = window.history.length;
+    click('Enregistrer l’audit');
+    await heading('Audit complet');
+    expect(audits.saveCalls).toHaveLength(1);
+    expect((window.history.state as { strateoStep?: number } | null)?.strateoStep).toBeUndefined();
+    expect(window.history.length).toBe(before);
   });
 
   it('objectifs chiffrés : saisis, contrôlés, puis repris dans la vérification et l’enregistrement', async () => {

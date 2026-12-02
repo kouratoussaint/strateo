@@ -26,6 +26,15 @@ String _stats(SocialChannel c) {
   return c.videos == null ? subscribers : '$subscribers · ${_count(c.videos!, 'vidéo', 'vidéos')}';
 }
 
+/// Saisie et résultats gardés par l'assistant (ADR-0049) : on les retrouve en revenant à la recherche. L'assistant
+/// la crée et la libère.
+class ProfileSearchMemory {
+  final query = TextEditingController();
+  List<SocialChannel>? results;
+
+  void dispose() => query.dispose();
+}
+
 /// Audit automatique (ADR-0048, parité Web) : la personne tape un nom, @nom ou l'adresse du profil, choisit parmi les
 /// résultats ; les données publiques sont lues par l'API officielle du réseau et versées dans la saisie, vérifiée avant
 /// l'analyse.
@@ -35,12 +44,14 @@ class ProfileSearch extends ConsumerStatefulWidget {
     required this.platform,
     required this.periodStart,
     required this.periodEnd,
+    required this.memory,
     required this.onRead,
   });
 
   final Platform? platform;
   final String periodStart;
   final String periodEnd;
+  final ProfileSearchMemory memory;
   final void Function(SocialRead read) onRead;
 
   @override
@@ -48,16 +59,8 @@ class ProfileSearch extends ConsumerStatefulWidget {
 }
 
 class _ProfileSearchState extends ConsumerState<ProfileSearch> {
-  final _query = TextEditingController();
-  List<SocialChannel>? _results;
   String? _busy;
   String? _error;
-
-  @override
-  void dispose() {
-    _query.dispose();
-    super.dispose();
-  }
 
   /// Réseau non précisé : la recherche porte sur YouTube, seul réseau pris en charge aujourd'hui.
   Platform? get _target {
@@ -75,9 +78,9 @@ class _ProfileSearchState extends ConsumerState<ProfileSearch> {
     final target = _target!;
     setState(() {
       _error = null;
-      _results = null;
+      widget.memory.results = null;
     });
-    final q = _query.text.trim();
+    final q = widget.memory.query.text.trim();
     if (q.length < 2) {
       setState(() => _error = SocialSearchErrorKind.invalid.message);
       return;
@@ -85,7 +88,7 @@ class _ProfileSearchState extends ConsumerState<ProfileSearch> {
     setState(() => _busy = 'search');
     try {
       final found = await ref.read(servicesProvider).socialSearch.search(target, q);
-      if (mounted) setState(() => _results = found);
+      if (mounted) setState(() => widget.memory.results = found);
     } on Object catch (e) {
       _fail(e);
     } finally {
@@ -122,7 +125,7 @@ class _ProfileSearchState extends ConsumerState<ProfileSearch> {
         style: theme.textTheme.bodyMedium,
       );
     }
-    final results = _results;
+    final results = widget.memory.results;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -135,7 +138,7 @@ class _ProfileSearchState extends ConsumerState<ProfileSearch> {
         const SizedBox(height: 8),
         StTextField(
           label: 'Nom du profil ${target.label}, @nom ou adresse',
-          controller: _query,
+          controller: widget.memory.query,
           maxLength: 100,
           textInputAction: TextInputAction.search,
           onSubmitted: (_) => _busy == null ? _search() : null,
