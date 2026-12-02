@@ -92,3 +92,12 @@ String addDays(String date, int days) {
   final p = date.split('-').map(int.parse).toList();
   return _iso(DateTime.utc(p[0], p[1], p[2] + days));
 }
+
+/// Instant UTC (ms) → date « AAAA-MM-JJ » et heure « HH:MM » locales dans un fuseau (parité TypeScript).
+({String date, String time}) zonedFromUtcMs(int utcMs, String zone) {
+  final local = DateTime.fromMillisecondsSinceEpoch(utcMs + offsetMinutesAt(zone, utcMs) * 60000, isUtc: true);
+  return (
+    date: _iso(local),
+    time: '${local.hour.toString().padLeft(2, '0')}:${local.minute.toString().padLeft(2, '0')}',
+  );
+}

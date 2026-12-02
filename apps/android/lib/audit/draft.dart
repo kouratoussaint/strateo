@@ -145,6 +145,14 @@ class AuditDraft {
   /// Bio tirée d'un fichier (PDF textuel), reprise dans la provenance ; le fichier n'est pas conservé.
   String? profileImportLabel;
 
+  /// Profil lu par l'API puis modifié à la main : la source devient la saisie, la trace de la lecture est gardée
+  /// (ADR-0048, parité Web).
+  void markProfileEdited() {
+    if (profileSource != sc.EvidenceSource.api) return;
+    profileSource = sc.EvidenceSource.manualEntry;
+    if (profileImportLabel != null) profileImportLabel = '$profileImportLabel, puis modifié à la saisie';
+  }
+
   bool accountEnabled = false;
   sc.EvidenceSource accountSource = sc.EvidenceSource.manualEntry;
   String followersStart = '';
@@ -158,7 +166,7 @@ class AuditDraft {
   /// Statistiques importées puis modifiées à la main : la source devient la saisie et la provenance garde la trace du
   /// fichier (même règle que les publications, parité Web).
   void markAccountEdited() {
-    if (accountSource != sc.EvidenceSource.export || accountImportLabel == null) return;
+    if (accountSource == sc.EvidenceSource.manualEntry || accountImportLabel == null) return;
     accountSource = sc.EvidenceSource.manualEntry;
     accountImportLabel = '$accountImportLabel, puis modifié à la saisie';
   }
@@ -174,7 +182,7 @@ class AuditDraft {
   /// Publications importées puis modifiées à la main : la source devient la saisie (plus prudente),
   /// la provenance garde la trace du fichier (parité Web, ADR-0026).
   void markPostsEdited() {
-    if (postsSource != sc.EvidenceSource.export) return;
+    if (postsSource == sc.EvidenceSource.manualEntry) return;
     postsSource = sc.EvidenceSource.manualEntry;
     if (postsImportLabel != null) postsImportLabel = '$postsImportLabel, puis modifié à la saisie';
   }
@@ -434,11 +442,12 @@ bool? _tri(TriState t) => switch (t) {
     final bio = _capture(t['bio']!);
     final links = _capture(t['links']!);
     final screenshot = d.profileSource == sc.EvidenceSource.screenshot;
+    final api = d.profileSource == sc.EvidenceSource.api;
     profile = ProfileData(
       ref(
         d.profileSource,
-        screenshot ? 'import' : 'manual_entry',
-        'Profil $platformLabel relevé le $date (${screenshot ? 'capture' : 'saisie'}'
+        screenshot ? 'import' : (api ? 'api' : 'manual_entry'),
+        'Profil $platformLabel relevé le $date (${screenshot ? 'capture' : (api ? 'API officielle' : 'saisie')}'
         '${d.profileImportLabel == null ? ')' : ' ; ${d.profileImportLabel})'}',
         bio.value != null ? 'Bio : ${bio.value!.length > 900 ? bio.value!.substring(0, 900) : bio.value!}' : null,
       ),
@@ -464,11 +473,13 @@ bool? _tri(TriState t) => switch (t) {
   AccountData? account;
   if (d.accountEnabled) {
     final export = d.accountSource == sc.EvidenceSource.export;
+    final api = d.accountSource == sc.EvidenceSource.api;
     account = AccountData(
       ref(
         d.accountSource,
-        export ? 'import' : 'manual_entry',
-        'Statistiques du compte $platformLabel, ${d.periodStart} → ${d.periodEnd} (${export ? 'export' : 'saisie'})'
+        export ? 'import' : (api ? 'api' : 'manual_entry'),
+        'Statistiques du compte $platformLabel, ${d.periodStart} → ${d.periodEnd} '
+        '(${export ? 'export' : (api ? 'API officielle' : 'saisie')})'
         '${d.accountImportLabel == null ? '' : ' (${d.accountImportLabel})'}',
         null,
       ),
@@ -485,7 +496,7 @@ bool? _tri(TriState t) => switch (t) {
     posts = PostsData(
       ref(
         d.postsSource,
-        export ? 'import' : 'manual_entry',
+        export ? 'import' : (d.postsSource == sc.EvidenceSource.api ? 'api' : 'manual_entry'),
         '${d.posts.length} publication(s) $platformLabel, ${d.postsComplete ? 'liste complète' : 'échantillon'} de la période'
         '${d.postsImportLabel == null ? '' : ' (${d.postsImportLabel})'}',
         null,

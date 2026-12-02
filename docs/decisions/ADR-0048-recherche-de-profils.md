@@ -1,6 +1,6 @@
 # ADR-0048 — Recherche d'un profil par son nom et audit automatique, par les API officielles (YouTube d'abord)
 
-- Statut : Acceptée (serveur ; écrans Web et Android à suivre dans le même lot)
+- Statut : Acceptée (serveur, Web et Android)
 - Date : 2026-12-02
 - Contexte : le propriétaire juge la saisie trop complexe (2026-12-02) : « indiquer le profil, le type de réseau, et ça audite », puis « indiquer le nom de profil, faire une recherche, choisir parmi les résultats et faire l'audit ». Règles du projet : pas de mot de passe de réseau social, URL consultée seulement si l'accès est autorisé, offres gratuites, données externes non fiables. Lire les pages publiques à la place des API (« aspiration ») est exclu (conditions des réseaux, fragilité).
 
@@ -26,3 +26,4 @@
 - Tests : 20 tests (saisie, nettoyage, recherche, lecture paginée, erreurs de Google, quotas, statuts) sur un faux YouTube ; 9 tests pgTAP (quotas réservés au serveur, limites par personne et au total).
 - Déploiement manuel par le workflow `functions-deploy` (types et tests d'abord). À faire par le propriétaire : créer la clé (projet Google gratuit, YouTube Data API v3, clé limitée à cette API) et l'ajouter aux secrets des Edge Functions.
 - Le jour des quotas Stratéo est le jour UTC ; celui de Google change à minuit, heure du Pacifique : la réserve de 10 recherches couvre l'écart.
+- Écrans (Web et Android, à parité) : étape 1 « Audit automatique : trouver le profil » (nom, @nom ou adresse ; résultats avec abonnés ou « abonnés masqués » et nombre de vidéos ; « Auditer ce profil »), puis vérification avec un résumé de ce qui a été lu. Abonnés repris seulement si la période va jusqu'à la lecture (sinon N/D) ; « J'aime » masqués N/D ; vues non assimilées à la portée ; date et heure des vidéos dans le fuseau de l'espace. Réponses du serveur revérifiées par les applications. Aide et confidentialité mises à jour.

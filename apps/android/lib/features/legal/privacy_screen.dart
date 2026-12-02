@@ -32,6 +32,13 @@ class PrivacyScreen extends StatelessWidget {
           'donnée n’est transmise à un fournisseur d’IA sans votre consentement explicite.',
     ),
     (
+      'Recherche d’un profil',
+      'Quand vous recherchez un profil YouTube, votre recherche (ou l’identifiant de la chaîne choisie) passe par le '
+          'serveur de Stratéo, qui interroge l’API officielle de YouTube (Google) avec la clé de Stratéo ; aucun mot de '
+          'passe n’est transmis. Seules des données publiques sont lues ; rien n’est conservé en dehors de l’audit que vous '
+          'enregistrez. Un compteur quotidien de recherches est tenu par compte, sans le texte des recherches.',
+    ),
+    (
       'Images et documents importés',
       'Les visuels, PDF et captures d’écran que vous importez dans un audit sont lus sur votre appareil. Le texte d’une '
           'capture ou des pages d’un PDF scanné est reconnu localement (Tesseract) ; ni l’image ni son texte ne sont envoyés : seuls les textes que vous '

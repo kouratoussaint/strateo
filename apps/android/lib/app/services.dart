@@ -16,6 +16,8 @@ import '../data/notifications.dart';
 import '../data/versions.dart';
 import '../data/plans.dart';
 import '../data/profiles.dart';
+import '../data/social.dart';
+import '../data/social_search.dart';
 import '../data/workspace_detail.dart';
 import '../data/workspaces.dart';
 import '../imports/file_source.dart';
@@ -56,7 +58,9 @@ class AppServices {
     Future<PdfText> Function(Uint8List bytes)? readPdf,
     Future<PdfScanFiles> Function(Uint8List bytes)? scanPdf,
     OcrEngine? ocr,
-  }) : prepareLogoBytes = prepareLogoBytes ?? _prepareInBackground,
+    SocialSearchRepository? socialSearch,
+  }) : socialSearch = socialSearch ?? const _NoSocialSearch(),
+       prepareLogoBytes = prepareLogoBytes ?? _prepareInBackground,
        ocr = ocr ?? TesseractOcr(),
        decodeImage = decodeImage ?? _decodeInBackground,
        readPdf = readPdf ?? _readPdfInBackground,
@@ -97,6 +101,9 @@ class AppServices {
 
   /// Lecture du texte des captures sur l'appareil (Tesseract, ADR-0044) ; remplaçable en test.
   final OcrEngine ocr;
+
+  /// Recherche d'un profil et lecture de ses données publiques par l'API officielle du réseau (ADR-0048).
+  final SocialSearchRepository socialSearch;
   final ThemeStore themeStore;
   final ReportSharer reportSharer;
   final FileSource fileSource;
@@ -134,6 +141,7 @@ class AppServices {
       brand: SupabaseBrandRepository(client, readCache),
       notifications: SupabaseNotificationRepository(client, readCache),
       settings: SupabaseSettingsRepository(client, readCache),
+      socialSearch: SupabaseSocialSearchRepository(client),
       themeStore: themeStore,
       network: network,
       readCache: readCache,
@@ -146,6 +154,19 @@ Future<Logo> _prepareInBackground(Uint8List bytes) => Isolate.run(() => prepareL
 Future<RgbaImage> _decodeInBackground(Uint8List bytes) => Isolate.run(() => decodeImageBytes(bytes));
 Future<PdfText> _readPdfInBackground(Uint8List bytes) => Isolate.run(() => readPdfText(bytes));
 Future<PdfScanFiles> _scanPdfInBackground(Uint8List bytes) => Isolate.run(() => readPdfPageFiles(bytes));
+
+/// Sans serveur configuré : recherche indisponible, expliquée (la saisie reste possible).
+class _NoSocialSearch implements SocialSearchRepository {
+  const _NoSocialSearch();
+
+  @override
+  Future<List<SocialChannel>> search(Platform platform, String query) =>
+      Future.error(const SocialSearchError(SocialSearchErrorKind.unavailable));
+
+  @override
+  Future<SocialRead> read(Platform platform, String id, String since, String until) =>
+      Future.error(const SocialSearchError(SocialSearchErrorKind.unavailable));
+}
 
 /// Fourni par `ProviderScope(overrides: …)` au démarrage ou dans les tests.
 final servicesProvider = Provider<AppServices>((ref) => throw StateError('Services non fournis'));

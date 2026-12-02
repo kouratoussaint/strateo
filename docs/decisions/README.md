@@ -52,4 +52,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0045](ADR-0045-emails-authentification.md) | E-mails d'authentification : SMTP Brevo réglé hors dépôt, modèles français versionnés et vérifiés | Acceptée |
 | [0046](ADR-0046-publication-pre-versions-android.md) | Pré-versions Android publiées par lancement manuel du workflow (depuis main, pré-version conforme à pubspec, jamais remplacée) | Acceptée |
 | [0047](ADR-0047-pdf-scannes.md) | PDF scannés : images des pages extraites sur l'appareil (parité Web/Android), remises à l'endroit, lues par Tesseract | Acceptée (Web et Android) |
-| [0048](ADR-0048-recherche-de-profils.md) | Recherche d'un profil par son nom et audit automatique par les API officielles (YouTube d'abord), clé serveur, quotas | Acceptée (serveur) |
+| [0048](ADR-0048-recherche-de-profils.md) | Recherche d'un profil par son nom et audit automatique par les API officielles (YouTube d'abord), clé serveur, quotas | Acceptée (serveur, Web et Android) |

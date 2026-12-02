@@ -70,6 +70,11 @@ export function HelpPage() {
           pas à vos comptes et ne vous demande jamais le mot de passe d’un réseau social.
         </p>
         <p>
+          Audit automatique (YouTube pour l’instant) : tapez le nom du profil, son @nom ou son adresse, choisissez-le parmi les résultats ; ses
+          données publiques (profil, abonnés, vidéos de la période) sont lues par l’API officielle du réseau puis préparées pour l’audit. Un nombre
+          masqué par le profil reste non disponible (N/D). Le nombre de recherches par jour est limité.
+        </p>
+        <p>
           Avant l’analyse, vous vérifiez ce qui a été lu ou saisi. L’analyse (Stratéo Core) se fait sur votre appareil, sans intelligence artificielle
           ; seuls les résultats sont enregistrés.
         </p>

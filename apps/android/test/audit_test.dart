@@ -17,6 +17,7 @@ import 'package:strateo_app/audit/time.dart';
 import 'package:strateo_app/data/brand.dart';
 import 'package:strateo_app/data/profiles.dart';
 import 'package:strateo_app/data/social.dart';
+import 'package:strateo_app/data/social_search.dart';
 import 'package:strateo_app/imports/file_source.dart';
 import 'package:strateo_app/imports/ocr.dart';
 import 'package:strateo_app/imports/pdf.dart' show PdfErrorKind;
@@ -958,6 +959,128 @@ void main() {
           provenances.where((p) => p.contains('légendes tirées du PDF scanné « plaquette-scannee.pdf »')),
           hasLength(1),
         );
+      },
+    );
+
+    testWidgets(
+      'audit automatique : recherche d’un profil YouTube, choix, données lues vérifiées puis enregistrées (ADR-0048)',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final f = await start(tester);
+        await tapText(tester, 'Maison Lysa');
+        await tapText(tester, 'Nouvel audit');
+        await tester.pumpAndSettle();
+        expect(find.text('Audit automatique : trouver le profil'), findsOneWidget);
+        await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
+        await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
+
+        // Réseau sans recherche officielle : la saisie reste proposée.
+        await chooseAny(tester, 'Réseau', 'Instagram');
+        expect(find.textContaining('disponible pour YouTube. Pour Instagram, continuez'), findsOneWidget);
+        await chooseAny(tester, 'Réseau', 'YouTube');
+        const query = 'Nom du profil YouTube, @nom ou adresse';
+
+        await enter(tester, query, 'a');
+        await tapText(tester, 'Rechercher');
+        expect(find.text(SocialSearchErrorKind.invalid.message), findsOneWidget);
+        expect(f.socialSearch.calls, isEmpty);
+
+        f.socialSearch.results = const SocialSearchError(SocialSearchErrorKind.quota);
+        await enter(tester, query, 'Lysa');
+        await tapText(tester, 'Rechercher');
+        expect(find.text(SocialSearchErrorKind.quota.message), findsOneWidget);
+
+        const lysa = SocialChannel(
+          id: 'UCaaaaaaaaaaaaaaaaaaaaaa',
+          name: 'Maison Lysa',
+          handle: '@maisonlysa',
+          description: 'Pagnes sur mesure.',
+          subscribers: 1500,
+          videos: 12,
+        );
+        f.socialSearch.results = const [
+          lysa,
+          SocialChannel(
+            id: 'UCbbbbbbbbbbbbbbbbbbbbbb',
+            name: 'Lysa Couture',
+            handle: null,
+            description: '',
+            subscribers: null,
+            videos: 3,
+          ),
+        ];
+        await tapText(tester, 'Rechercher');
+        expect(find.text('2 profils trouvés'), findsOneWidget);
+        expect(find.text('@maisonlysa · 1\u202f500 abonnés · 12 vidéos'), findsOneWidget);
+        expect(find.text('abonnés masqués · 3 vidéos'), findsOneWidget);
+
+        f.socialSearch.reads[lysa.id] = const SocialRead(
+          profile: lysa,
+          url: 'https://www.youtube.com/@maisonlysa',
+          bannerPresent: true,
+          videos: [
+            SocialVideo(
+              id: 'vid00000001',
+              publishedAt: '2026-11-20T09:00:00.000Z',
+              title: 'Nouvelle collection',
+              description: 'Commandez sur WhatsApp #wax',
+              likes: 25,
+              comments: 4,
+              views: 300,
+            ),
+            SocialVideo(
+              id: 'vid00000002',
+              publishedAt: '2026-11-05T18:00:00.000Z',
+              title: 'Atelier',
+              description: '',
+              likes: null,
+              comments: 1,
+              views: 120,
+            ),
+          ],
+          complete: true,
+          fetchedAt: '2026-11-30T10:00:00.000Z',
+        );
+        final audit = find.bySemanticsLabel('Auditer ce profil : Maison Lysa');
+        await tester.ensureVisible(audit);
+        await tester.pumpAndSettle();
+        await tester.tap(audit);
+        await tester.pumpAndSettle();
+        expect(f.socialSearch.calls.last, 'read YouTube ${lysa.id} 2026-11-01 2026-11-30');
+        expect(find.text('Étape 3 sur 4'), findsOneWidget);
+        expect(find.text('Données lues sur YouTube : « Maison Lysa »'), findsOneWidget);
+        expect(find.textContaining('Profil, abonnés et 2 vidéos de la période (liste complète)'), findsOneWidget);
+        expect(find.text('Profil : relevé (lu par l’API officielle du réseau)'), findsOneWidget);
+        expect(find.text('Publications : 2 (liste complète)'), findsOneWidget);
+
+        // Retour à la saisie : les données lues y sont, l'origine « API » est affichée.
+        await tapText(tester, 'Retour');
+        expect(find.text('Lu par l’API officielle du réseau'), findsOneWidget);
+        await reveal(tester, field('Nom affiché du profil'));
+        expect(tester.widget<TextField>(field('Nom affiché du profil')).controller!.text, 'Maison Lysa');
+        await tapText(tester, 'Vérifier');
+        await tapText(tester, 'Ces données proviennent de sources que j’ai le droit d’utiliser');
+        await tapText(tester, 'Analyser');
+        expect(find.text('Étape 4 sur 4'), findsOneWidget);
+        await tapText(tester, 'Enregistrer l’audit');
+        final saved = f.audits.saveCalls.single;
+        expect([for (final s in saved['sources']! as List) (s as Map)['kind']], ['api', 'api', 'api']);
+        expect({for (final e in saved['evidence']! as List) (e as Map)['evidence_source']}, {'api'});
+        final provenances = [for (final s in saved['sources']! as List) '${(s as Map)['provenance']}'];
+        expect(
+          provenances.where(
+            (p) => RegExp(
+              r'^Profil YouTube relevé le .* \(API officielle ; profil lu par l’API officielle YouTube le 2026-11-30 '
+              r'\(chaîne « Maison Lysa », @maisonlysa\)\)$',
+            ).hasMatch(p),
+          ),
+          hasLength(1),
+        );
+        expect(
+          provenances.where((p) => p.startsWith('2 publication(s) YouTube, liste complète de la période (vidéos lues')),
+          hasLength(1),
+        );
+        semantics.dispose();
       },
     );
 
