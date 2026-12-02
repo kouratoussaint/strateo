@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:typed_data';
 
 import 'package:strateo_app/app/services.dart';
 import 'package:strateo_app/app/theme_store.dart';
@@ -9,6 +10,7 @@ import 'package:strateo_app/data/profiles.dart';
 import 'package:strateo_app/data/social.dart';
 import 'package:strateo_app/data/workspace_detail.dart';
 import 'package:strateo_app/data/workspaces.dart';
+import 'package:strateo_app/report/share.dart';
 
 class FakeAccount {
   FakeAccount(this.id, this.email, this.password, {required this.confirmed, required this.displayName});
@@ -550,6 +552,21 @@ class FakePlans implements PlanRepository {
   }
 }
 
+/// Partage du rapport enregistré en mémoire (pas de feuille de partage en test).
+class FakeReportSharer implements ReportSharer {
+  final shared = <(Uint8List, String)>[];
+  bool failNext = false;
+
+  @override
+  Future<void> share(Uint8List bytes, String fileName) async {
+    if (failNext) {
+      failNext = false;
+      throw StateError('partage annulé');
+    }
+    shared.add((bytes, fileName));
+  }
+}
+
 class Fakes {
   Fakes() : auth = FakeAuth(), themeStore = MemoryThemeStore() {
     profiles = FakeProfiles(auth);
@@ -565,6 +582,7 @@ class Fakes {
   late final FakeWorkspaceDetail workspaceDetail;
   late final FakeAudits audits;
   late final FakePlans plans;
+  final reportSharer = FakeReportSharer();
   final MemoryThemeStore themeStore;
 
   AppServices get services => AppServices(
@@ -575,6 +593,7 @@ class Fakes {
     audits: audits,
     plans: plans,
     themeStore: themeStore,
+    reportSharer: reportSharer,
   );
 
   /// Compte dont l'accueil est terminé : mode choisi et premier espace créé.

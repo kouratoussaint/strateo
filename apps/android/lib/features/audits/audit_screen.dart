@@ -10,6 +10,7 @@ import '../../data/profiles.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
 import '../plan/plan_section.dart';
+import '../report/report_button.dart';
 import 'audit_labels.dart';
 
 /// Résultat d'un audit enregistré (parité avec le Web) : score, dimensions, recommandations, critères, sources.
@@ -79,6 +80,8 @@ class _Body extends StatelessWidget {
           '${s.completedAt != null ? ' · réalisé le ${formatIsoDate(s.completedAt!)}' : ''}',
           style: theme.textTheme.bodyMedium,
         ),
+        const SizedBox(height: 12),
+        ReportButton(audit: a),
         const SizedBox(height: 16),
         card('Stratéo Score', [
           StScoreGauge(
