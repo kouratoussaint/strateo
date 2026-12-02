@@ -28,6 +28,21 @@ List<({String path, String label, IconData icon})> navDestinations(AccountMode? 
   ];
 }
 
+/// Écran parent (ADR-0049), atteint par le bouton Retour quand aucun écran ouvert avant ne reste à afficher : création
+/// d'audit → fiche de l'espace → Clients (mode SMM ou agence) ou Accueil ; audit → Audits ; aide → Profil ; autres
+/// onglets et notifications → Accueil. `null` à l'accueil : le bouton Retour ferme alors l'application, comme ailleurs
+/// sur Android.
+String? parentLocation(String location, List<({String path, String label, IconData icon})> destinations) {
+  final path = Uri.parse(location).path;
+  final wizard = RegExp(r'^/espaces/([^/]+)/audits/nouveau/?$').firstMatch(path);
+  if (wizard != null) return '/espaces/${wizard.group(1)}';
+  if (path.startsWith('/espaces/')) return destinations.any((d) => d.path == '/clients') ? '/clients' : '/';
+  if (path.startsWith('/audits/')) return '/audits';
+  if (path.startsWith('/aide')) return '/profil';
+  if (path.isEmpty || path == '/') return null;
+  return '/';
+}
+
 /// Coque de l'application connectée : en-tête (symbole à gauche, profil à droite) et barre inférieure.
 class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.location, required this.child});
@@ -65,55 +80,65 @@ class AppShell extends ConsumerWidget {
         ? '/profil'
         : (location.startsWith('/espaces/') && destinations.any((d) => d.path == '/clients') ? '/clients' : '/');
     final index = destinations.indexWhere((d) => d.path == current);
-    return Scaffold(
-      appBar: AppBar(
-        titleSpacing: sub ? 0 : 20,
-        // Sous-écran : retour toujours proposé. La pile est lue au moment du geste (pendant la construction, l'écran
-        // poussé n'y figure pas encore) ; ouvert directement, le retour mène à l'onglet parent.
-        leading: sub
-            ? IconButton(
-                tooltip: 'Retour',
-                icon: const Icon(LucideIcons.arrowLeft, semanticLabel: 'Retour'),
-                onPressed: () => context.canPop() ? context.pop() : context.go(current),
-              )
-            : null,
-        title: Semantics(label: 'Stratéo', excludeSemantics: true, child: const BrandRow(compact: true)),
-        actions: [
-          const _NotificationsButton(),
-          IconButton(
-            tooltip: 'Profil et paramètres',
-            constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
-            icon: const Icon(LucideIcons.circleUserRound, semanticLabel: 'Profil et paramètres'),
-            onPressed: () => context.go('/profil'),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            if (!ref.watch(onlineProvider))
-              const Padding(
-                padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                child: StAlert(
-                  tone: StTone.warning,
-                  icon: LucideIcons.wifiOff,
-                  title: 'Vous êtes hors connexion',
-                  message:
-                      'Vous voyez les données déjà consultées sur cet appareil. Les audits, plans d’action et états '
-                      'des tâches que vous enregistrez y restent et seront envoyés dès le retour du réseau. Les autres '
-                      'modifications demandent une connexion.',
-                ),
-              ),
-            const _UpdateBanner(),
-            Expanded(child: child),
+    final parent = parentLocation(location, destinations);
+    // Bouton Retour du téléphone (ADR-0049) : l'écran ouvert juste avant s'il y en a un (et l'étape précédente d'un
+    // assistant), sinon l'écran parent ; à l'accueil seulement, il ferme l'application.
+    return PopScope(
+      canPop: parent == null,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && parent != null) GoRouter.of(context).go(parent);
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          titleSpacing: sub ? 0 : 20,
+          // Sous-écran : retour toujours proposé, comme le bouton Retour du téléphone (écran ou étape d'avant, sinon
+          // écran parent). La pile est lue au moment du geste (pendant la construction, l'écran poussé n'y figure pas
+          // encore).
+          leading: sub
+              ? IconButton(
+                  tooltip: 'Retour',
+                  icon: const Icon(LucideIcons.arrowLeft, semanticLabel: 'Retour'),
+                  onPressed: () => GoRouter.of(context).routerDelegate.popRoute(),
+                )
+              : null,
+          title: Semantics(label: 'Stratéo', excludeSemantics: true, child: const BrandRow(compact: true)),
+          actions: [
+            const _NotificationsButton(),
+            IconButton(
+              tooltip: 'Profil et paramètres',
+              constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+              icon: const Icon(LucideIcons.circleUserRound, semanticLabel: 'Profil et paramètres'),
+              onPressed: () => context.go('/profil'),
+            ),
+            const SizedBox(width: 8),
           ],
         ),
-      ),
-      bottomNavigationBar: NavigationBar(
-        selectedIndex: index < 0 ? 0 : index,
-        onDestinationSelected: (i) => context.go(destinations[i].path),
-        destinations: [for (final d in destinations) NavigationDestination(icon: Icon(d.icon), label: d.label)],
+        body: SafeArea(
+          child: Column(
+            children: [
+              if (!ref.watch(onlineProvider))
+                const Padding(
+                  padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                  child: StAlert(
+                    tone: StTone.warning,
+                    icon: LucideIcons.wifiOff,
+                    title: 'Vous êtes hors connexion',
+                    message:
+                        'Vous voyez les données déjà consultées sur cet appareil. Les audits, plans d’action et états '
+                        'des tâches que vous enregistrez y restent et seront envoyés dès le retour du réseau. Les autres '
+                        'modifications demandent une connexion.',
+                  ),
+                ),
+              const _UpdateBanner(),
+              Expanded(child: child),
+            ],
+          ),
+        ),
+        bottomNavigationBar: NavigationBar(
+          selectedIndex: index < 0 ? 0 : index,
+          onDestinationSelected: (i) => context.go(destinations[i].path),
+          destinations: [for (final d in destinations) NavigationDestination(icon: Icon(d.icon), label: d.label)],
+        ),
       ),
     );
   }

@@ -136,6 +136,13 @@ class _WizardState extends ConsumerState<_Wizard> {
     );
   }();
   int _step = 1;
+  // Étapes déjà affichées (ADR-0049) : « Retour », la flèche de l'en-tête et le bouton Retour du téléphone y ramènent
+  // sans perdre la saisie ; depuis la première étape, ils quittent l'assistant.
+  final _history = <int>[];
+  // Chaque étape s'affiche depuis son début.
+  final _scroll = ScrollController();
+  // Recherche d'un profil gardée quand on revient à la première étape (ADR-0049).
+  final _search = ProfileSearchMemory();
   // Données lues par l'API officielle du réseau (ADR-0048), annoncées à la vérification.
   SocialImportSummary? _imported;
   var _issues = <DraftIssue>[];
@@ -159,7 +166,33 @@ class _WizardState extends ConsumerState<_Wizard> {
     for (final c in _controllers.values) {
       c.dispose();
     }
+    _search.dispose();
+    _scroll.dispose();
     super.dispose();
+  }
+
+  void _toTop() {
+    if (_scroll.hasClients) _scroll.jumpTo(0);
+  }
+
+  void _goTo(int step) {
+    _history.add(_step);
+    _step = step;
+    _toTop();
+  }
+
+  /// Étape affichée juste avant (à appeler dans `setState`). Le résultat d'une analyse dont les données ont été
+  /// rouvertes n'est plus valable : c'est alors la vérification qui revient, une seule fois.
+  void _back() {
+    while (_history.isNotEmpty) {
+      var previous = _history.removeLast();
+      if (previous == 4 && _result == null) previous = 3;
+      if (previous != _step) {
+        _step = previous;
+        _toTop();
+        return;
+      }
+    }
   }
 
   String? _issue(String field) => _issues.where((i) => i.field == field).firstOrNull?.message;
@@ -190,7 +223,7 @@ class _WizardState extends ConsumerState<_Wizard> {
       setState(() {
         _result = runCoreAudit(widget.framework, built.data);
         _sources = built.sources;
-        _step = 4;
+        _goTo(4);
       });
     } on Object {
       setState(
@@ -332,10 +365,10 @@ class _WizardState extends ConsumerState<_Wizard> {
     return [
       _card('Audit automatique : trouver le profil', [
         ProfileSearch(
-          key: ValueKey('recherche-${_d.platform?.name}'),
           platform: _d.platform,
           periodStart: _d.periodStart,
           periodEnd: _d.periodEnd,
+          memory: _search,
           onRead: (read) => setState(() {
             _imported = applySocialRead(_d, read, _tz);
             // Champs déjà affichés : leurs contrôleurs reprennent les valeurs lues.
@@ -344,7 +377,7 @@ class _WizardState extends ConsumerState<_Wizard> {
             }
             _controllers.clear();
             _issues = [];
-            _step = 3;
+            _goTo(3);
           }),
         ),
       ]),
@@ -371,7 +404,7 @@ class _WizardState extends ConsumerState<_Wizard> {
         _field('Fin de la période (AAAA-MM-JJ)', _d.periodEnd, (v) => _d.periodEnd = v.trim(), error: _issue('period')),
         Align(
           alignment: Alignment.centerRight,
-          child: StButton(label: 'Continuer', onPressed: () => setState(() => _step = 2)),
+          child: StButton(label: 'Continuer', onPressed: () => setState(() => _goTo(2))),
         ),
       ]),
     ];
@@ -697,8 +730,8 @@ class _WizardState extends ConsumerState<_Wizard> {
       spacing: 12,
       runSpacing: 12,
       children: [
-        StButton(label: 'Retour', variant: StButtonVariant.ghost, onPressed: () => setState(() => _step = 1)),
-        StButton(label: 'Vérifier', onPressed: () => setState(() => _step = 3)),
+        StButton(label: 'Retour', variant: StButtonVariant.ghost, onPressed: () => setState(_back)),
+        StButton(label: 'Vérifier', onPressed: () => setState(() => _goTo(3))),
       ],
     ),
   ];
@@ -710,7 +743,8 @@ class _WizardState extends ConsumerState<_Wizard> {
         '${s.subscribersHidden ? 'Le nombre d’abonnés est masqué par la chaîne (N/D). ' : ''}'
         '${s.subscribersOutdated ? 'La période est terminée : le nombre actuel d’abonnés n’est pas repris (N/D). ' : ''}'
         '${v == 0 ? 'Élargissez la période pour analyser la régularité et l’engagement. ' : ''}'
-        'Vérifiez puis lancez l’analyse ; « Retour » permet de corriger ou de compléter la saisie.';
+        'Vérifiez puis lancez l’analyse. « Retour » ramène à la recherche, « Compléter la saisie » permet de corriger '
+        'ou d’ajouter des données.';
   }
 
   List<Widget> _stepCheck() => [
@@ -770,7 +804,19 @@ class _WizardState extends ConsumerState<_Wizard> {
         spacing: 12,
         runSpacing: 12,
         children: [
-          StButton(label: 'Retour', variant: StButtonVariant.ghost, onPressed: () => setState(() => _step = 2)),
+          Wrap(
+            spacing: 12,
+            runSpacing: 12,
+            children: [
+              StButton(label: 'Retour', variant: StButtonVariant.ghost, onPressed: () => setState(_back)),
+              if (_imported != null)
+                StButton(
+                  label: 'Compléter la saisie',
+                  variant: StButtonVariant.secondary,
+                  onPressed: () => setState(() => _goTo(2)),
+                ),
+            ],
+          ),
           StButton(label: 'Analyser', onPressed: _analyse),
         ],
       ),
@@ -839,7 +885,13 @@ class _WizardState extends ConsumerState<_Wizard> {
             StButton(
               label: 'Modifier les données',
               variant: StButtonVariant.ghost,
-              onPressed: _saving ? null : () => setState(() => _step = 2),
+              // Les données peuvent changer : le résultat affiché n'est plus valable (une nouvelle analyse suit).
+              onPressed: _saving
+                  ? null
+                  : () => setState(() {
+                      _result = null;
+                      _goTo(2);
+                    }),
             ),
           if (_queued)
             StAlert(
@@ -864,25 +916,33 @@ class _WizardState extends ConsumerState<_Wizard> {
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final result = _result;
-    return ListView(
-      padding: const EdgeInsets.all(StSpace.screenMargin),
-      children: [
-        Semantics(header: true, child: Text('Nouvel audit', style: theme.textTheme.headlineLarge)),
-        const SizedBox(height: 4),
-        Text(
-          'Analyse par le moteur Stratéo Core, sur cet appareil, à partir des données que vous fournissez.',
-          style: theme.textTheme.bodyMedium,
-        ),
-        const SizedBox(height: 8),
-        Text('Étape $_step sur 4', style: theme.textTheme.bodyMedium),
-        formGap,
-        ...switch (_step) {
-          1 => _stepParams(),
-          2 => _stepData(),
-          3 => _stepCheck(),
-          _ => result == null ? _stepCheck() : _stepResult(result),
-        },
-      ],
+    // Bouton Retour du téléphone et flèche de l'en-tête : étape précédente tant qu'il y en a une (ADR-0049).
+    return PopScope(
+      canPop: _history.isEmpty || _queued,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) setState(_back);
+      },
+      child: ListView(
+        controller: _scroll,
+        padding: const EdgeInsets.all(StSpace.screenMargin),
+        children: [
+          Semantics(header: true, child: Text('Nouvel audit', style: theme.textTheme.headlineLarge)),
+          const SizedBox(height: 4),
+          Text(
+            'Analyse par le moteur Stratéo Core, sur cet appareil, à partir des données que vous fournissez.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          const SizedBox(height: 8),
+          Text('Étape $_step sur 4', style: theme.textTheme.bodyMedium),
+          formGap,
+          ...switch (_step) {
+            1 => _stepParams(),
+            2 => _stepData(),
+            3 => _stepCheck(),
+            _ => result == null ? _stepCheck() : _stepResult(result),
+          },
+        ],
+      ),
     );
   }
 }

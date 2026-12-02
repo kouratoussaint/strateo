@@ -1,7 +1,7 @@
 import { runCoreAudit, type CoreAuditResult } from '@strateo/audit-engine';
 import { POST_FORMATS, type PostFormat } from '@strateo/analytics-engine';
 import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
-import { useMemo, useState, type ReactNode } from 'react';
+import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
   applyAccountImport,
@@ -47,7 +47,7 @@ import { ImportPosts } from '../features/imports/ImportPosts';
 import { ImportAccountStats } from '../features/imports/ImportAccountStats';
 import { ImportPdfTexts } from '../features/imports/ImportPdfTexts';
 import { AuditImages } from '../features/audit/AuditImages';
-import { ProfileSearch } from '../features/audit/ProfileSearch';
+import { EMPTY_SEARCH, ProfileSearch, type ProfileSearchMemory } from '../features/audit/ProfileSearch';
 import { applySocialRead, type SocialImportSummary } from '../audit/social-import';
 import { useBrandKit } from '../data/useBrand';
 import { useSaveAuditOrQueue } from '../offline/useOutbox';
@@ -102,28 +102,80 @@ function issueFor(issues: readonly DraftIssue[], field: string): string | undefi
 
 let postSeq = 0;
 
-function Editor({
-  w,
-  initial,
-  onDone,
-}: {
-  w: WorkspaceDetail;
-  initial: AuditDraft | null;
-  onDone: (draft: AuditDraft, result: CoreAuditResult, sources: DraftSource[]) => void;
-}) {
+type WizardStep = 1 | 2 | 3 | 4;
+
+/** Repère d'une étape dans l'historique du navigateur (ADR-0049) : assistant, profondeur, étape. */
+type StepMark = { readonly strateoAudit?: string; readonly strateoDepth?: number; readonly strateoStep?: number };
+
+/**
+ * Étapes de l'assistant inscrites dans l'historique du navigateur (ADR-0049) : le bouton Retour du navigateur, comme
+ * « Retour » à l'écran, ramène à l'étape affichée juste avant, sans perdre la saisie ; depuis la première étape, il
+ * quitte l'assistant. Après l'enregistrement, les étapes sont retirées de l'historique.
+ */
+function useWizardHistory() {
+  const wizard = useId();
+  const [step, setStep] = useState<WizardStep>(1);
+  const depth = useRef(0);
+  const afterPop = useRef<(() => void) | null>(null);
+  useEffect(() => {
+    const onPop = (event: PopStateEvent) => {
+      const mark = (event.state ?? {}) as StepMark;
+      const mine = mark.strateoAudit === wizard;
+      depth.current = mine ? (mark.strateoDepth ?? 0) : 0;
+      const next = afterPop.current;
+      if (next) {
+        afterPop.current = null;
+        next();
+        return;
+      }
+      const s = mine ? mark.strateoStep : undefined;
+      setStep(s === 2 || s === 3 || s === 4 ? s : 1);
+    };
+    window.addEventListener('popstate', onPop);
+    return () => window.removeEventListener('popstate', onPop);
+  }, [wizard]);
+  return {
+    step,
+    goTo(next: WizardStep) {
+      depth.current += 1;
+      const current = (window.history.state ?? {}) as object;
+      window.history.pushState({ ...current, strateoAudit: wizard, strateoDepth: depth.current, strateoStep: next } satisfies StepMark, '');
+      setStep(next);
+    },
+    back() {
+      if (depth.current > 0) window.history.back();
+    },
+    /** Quitte l'assistant : ses étapes sont retirées de l'historique avant d'aller ailleurs. */
+    leave(go: () => void) {
+      if (depth.current === 0) {
+        go();
+        return;
+      }
+      afterPop.current = go;
+      window.history.go(-depth.current);
+    },
+  };
+}
+
+function Editor({ w }: { w: WorkspaceDetail }) {
   const tz = w.profile?.timezone ?? 'Africa/Ouagadougou';
   const today = todayIn(tz);
-  const [draft, setDraft] = useState<AuditDraft>(
-    () =>
-      initial ??
-      emptyDraft({
+  const navigate = useNavigate();
+  const [draft, setDraft] = useState<AuditDraft>(() =>
+    emptyDraft({
       type: w.type === 'prospect' ? 'prospect' : 'full',
       platform: w.socialAccounts[0]?.platform ?? '',
       periodStart: addDays(today, -29),
       periodEnd: today,
-      }),
+    }),
   );
-  const [step, setStep] = useState<1 | 2 | 3>(initial ? 2 : 1);
+  const wizard = useWizardHistory();
+  // Résultat de l'analyse, valable seulement pour le brouillon analysé (toute modification l'écarte).
+  const [analysis, setAnalysis] = useState<{ draft: AuditDraft; result: CoreAuditResult; sources: DraftSource[] } | null>(null);
+  const current = analysis && analysis.draft === draft ? analysis : null;
+  const step: WizardStep = wizard.step === 4 && !current ? 3 : wizard.step;
+  // Recherche d'un profil gardée quand on revient à la première étape (ADR-0049).
+  const [search, setSearch] = useState<ProfileSearchMemory>(EMPTY_SEARCH);
   const [issues, setIssues] = useState<DraftIssue[]>([]);
   const [engineError, setEngineError] = useState<string | null>(null);
   // Données lues par l'API officielle du réseau (ADR-0048), annoncées à la vérification.
@@ -146,7 +198,8 @@ function Editor({
         newId: () => crypto.randomUUID(),
         nowIso: new Date().toISOString(),
       });
-      onDone(draft, runCoreAudit(FRAMEWORK, data), sources);
+      setAnalysis({ draft, result: runCoreAudit(FRAMEWORK, data), sources });
+      wizard.goTo(4);
     } catch {
       setEngineError('Les données saisies n’ont pas pu être analysées. Vérifiez les valeurs puis réessayez.');
     }
@@ -154,6 +207,17 @@ function Editor({
 
   const setText = (f: ProfileTextField, patch: Partial<{ value: string; absent: boolean }>) =>
     update({ profile: { ...editedProfile(draft.profile), text: { ...draft.profile.text, [f]: { ...draft.profile.text[f], ...patch } } } });
+
+  if (step === 4 && current) {
+    return (
+      <Preview
+        w={w}
+        {...current}
+        onBack={() => wizard.goTo(2)}
+        onSaved={(id) => wizard.leave(() => void navigate(`/audits/${id}`, { replace: true }))}
+      />
+    );
+  }
 
   return (
     <div className="flex flex-col gap-6">
@@ -164,12 +228,14 @@ function Editor({
             platform={draft.platform}
             periodStart={draft.periodStart}
             periodEnd={draft.periodEnd}
+            memory={search}
+            onMemory={setSearch}
             onRead={(read) => {
               const { draft: next, summary } = applySocialRead(draft, read, tz);
               setDraft(next);
               setImported(summary);
               setIssues([]);
-              setStep(3);
+              wizard.goTo(3);
             }}
           />
         </Step>
@@ -209,7 +275,7 @@ function Editor({
             />
           </div>
           <div className="flex justify-end">
-            <Button onClick={() => setStep(2)}>Continuer</Button>
+            <Button onClick={() => wizard.goTo(2)}>Continuer</Button>
           </div>
         </Step>
       ) : null}
@@ -500,10 +566,10 @@ function Editor({
             />
           </Step>
           <div className="flex justify-between">
-            <Button variant="ghost" onClick={() => setStep(1)}>
+            <Button variant="ghost" onClick={wizard.back}>
               Retour
             </Button>
-            <Button onClick={() => setStep(3)}>Vérifier</Button>
+            <Button onClick={() => wizard.goTo(3)}>Vérifier</Button>
           </div>
         </>
       ) : null}
@@ -520,7 +586,7 @@ function Editor({
               . {imported.subscribersHidden ? 'Le nombre d’abonnés est masqué par la chaîne (N/D). ' : ''}
               {imported.subscribersOutdated ? 'La période est terminée : le nombre actuel d’abonnés n’est pas repris (N/D). ' : ''}
               {imported.videosInPeriod === 0 ? 'Élargissez la période pour analyser la régularité et l’engagement. ' : ''}
-              Vérifiez puis lancez l’analyse ; « Retour » permet de corriger ou de compléter la saisie.
+              Vérifiez puis lancez l’analyse. « Retour » ramène à la recherche, « Compléter la saisie » permet de corriger ou d’ajouter des données.
             </Alert>
           ) : null}
           <ul className="flex list-disc flex-col gap-1 pl-5 text-fg">
@@ -590,10 +656,17 @@ function Editor({
               {engineError}
             </Alert>
           ) : null}
-          <div className="flex justify-between">
-            <Button variant="ghost" onClick={() => setStep(2)}>
-              Retour
-            </Button>
+          <div className="flex flex-wrap justify-between gap-3">
+            <div className="flex flex-wrap gap-3">
+              <Button variant="ghost" onClick={wizard.back}>
+                Retour
+              </Button>
+              {imported ? (
+                <Button variant="secondary" onClick={() => wizard.goTo(2)}>
+                  Compléter la saisie
+                </Button>
+              ) : null}
+            </div>
             <Button onClick={analyse}>Analyser</Button>
           </div>
         </Step>
@@ -616,14 +689,15 @@ function Preview({
   result,
   sources,
   onBack,
+  onSaved,
 }: {
   w: WorkspaceDetail;
   draft: AuditDraft;
   result: CoreAuditResult;
   sources: DraftSource[];
   onBack: () => void;
+  onSaved: (auditId: string) => void;
 }) {
-  const navigate = useNavigate();
   const save = useSaveAuditOrQueue(w.id);
   const sound = useSound();
   // Identifiant et date fixés une fois : un nouvel essai d'enregistrement ne crée pas de doublon.
@@ -698,7 +772,7 @@ function Preview({
                 {
                   onSuccess: ({ id, queued }) => {
                     sound('audit_complete');
-                    if (!queued) void navigate(`/audits/${id}`, { replace: true });
+                    if (!queued) onSaved(id);
                   },
                 },
               )
@@ -724,9 +798,6 @@ export function NewAuditPage() {
   usePageTitle('Nouvel audit');
   const { id = '' } = useParams();
   const detail = useWorkspaceDetail(id);
-  const [analysis, setAnalysis] = useState<{ draft: AuditDraft; result: CoreAuditResult; sources: DraftSource[] } | null>(null);
-  // Brouillon conservé quand on revient modifier les données après l'analyse.
-  const [editing, setEditing] = useState<AuditDraft | null>(null);
 
   if (detail.isPending) return <LoadingState label="Chargement de l’espace…" />;
   if (detail.isLoadingError) {
@@ -746,17 +817,8 @@ export function NewAuditPage() {
         <Alert tone="warning" title="Espace archivé">
           Réactivez l’espace pour réaliser un audit.
         </Alert>
-      ) : analysis ? (
-        <Preview
-          w={w}
-          {...analysis}
-          onBack={() => {
-            setEditing(analysis.draft);
-            setAnalysis(null);
-          }}
-        />
       ) : (
-        <Editor w={w} initial={editing} onDone={(draft, result, sources) => setAnalysis({ draft, result, sources })} />
+        <Editor w={w} />
       )}
     </div>
   );

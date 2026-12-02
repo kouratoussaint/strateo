@@ -1053,8 +1053,19 @@ void main() {
         expect(find.text('Profil : relevé (lu par l’API officielle du réseau)'), findsOneWidget);
         expect(find.text('Publications : 2 (liste complète)'), findsOneWidget);
 
-        // Retour à la saisie : les données lues y sont, l'origine « API » est affichée.
+        // « Retour » ramène à la recherche, résultats et saisie gardés (ADR-0049).
         await tapText(tester, 'Retour');
+        expect(find.text('Étape 1 sur 4'), findsOneWidget);
+        expect(find.text('2 profils trouvés'), findsOneWidget);
+        expect(tester.widget<TextField>(field(query)).controller!.text, 'Lysa');
+        await tester.ensureVisible(audit);
+        await tester.pumpAndSettle();
+        await tester.tap(audit);
+        await tester.pumpAndSettle();
+        expect(find.text('Étape 3 sur 4'), findsOneWidget);
+        // « Compléter la saisie » : les données lues y sont, l'origine « API » est affichée.
+        await tapText(tester, 'Compléter la saisie');
+        expect(find.text('Étape 2 sur 4'), findsOneWidget);
         expect(find.text('Lu par l’API officielle du réseau'), findsOneWidget);
         await reveal(tester, field('Nom affiché du profil'));
         expect(tester.widget<TextField>(field('Nom affiché du profil')).controller!.text, 'Maison Lysa');
