@@ -1,9 +1,10 @@
-import { CircleUserRound } from 'lucide-react';
+import { Bell, CircleUserRound } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { OfflineBanner } from '../components/ui';
 import { useOnline } from '../offline/useOutbox';
 import { cn } from '../lib/cn';
 import { useProfile } from '../data/useProfile';
+import { useUnreadNotifications } from '../data/useNotifications';
 import { navItems } from './navigation';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
@@ -23,13 +24,16 @@ export function AppShell() {
           <img src="/brand/symbole.svg" alt="" width={28} height={33} className="h-8 w-auto" />
           <span className="text-h3 font-semibold text-fg">Stratéo</span>
         </Link>
-        <Link
-          to="/profil"
-          className="grid size-(--st-size-touch-min) place-items-center rounded-full text-fg hover:bg-background"
-          aria-label="Profil et paramètres"
-        >
-          <CircleUserRound aria-hidden className="size-7" />
-        </Link>
+        <div className="flex items-center gap-1">
+          <NotificationsLink />
+          <Link
+            to="/profil"
+            className="grid size-(--st-size-touch-min) place-items-center rounded-full text-fg hover:bg-background"
+            aria-label="Profil et paramètres"
+          >
+            <CircleUserRound aria-hidden className="size-7" />
+          </Link>
+        </div>
       </header>
       <div className="flex flex-1">
         <nav aria-label="Navigation principale" className="hidden w-60 shrink-0 border-r border-border bg-surface p-3 lg:block">
@@ -75,6 +79,25 @@ export function AppShell() {
 }
 
 /** Hors connexion : seuls les enregistrements d'audit sont gardés sur l'appareil, le reste demande le réseau. */
+/** Cloche de l'en-tête : pastille du nombre de notifications non lues (ADR-0037). */
+function NotificationsLink() {
+  const unread = useUnreadNotifications().data ?? 0;
+  return (
+    <Link
+      to="/notifications"
+      className="relative grid size-(--st-size-touch-min) place-items-center rounded-full text-fg hover:bg-background"
+      aria-label={unread > 0 ? `Notifications, ${unread} non lue${unread > 1 ? 's' : ''}` : 'Notifications'}
+    >
+      <Bell aria-hidden className="size-6" />
+      {unread > 0 ? (
+        <span aria-hidden className="absolute top-1.5 right-1.5 min-w-5 rounded-full bg-danger px-1 text-center text-secondary font-semibold leading-5 text-on-danger">
+          {unread > 99 ? '99+' : unread}
+        </span>
+      ) : null}
+    </Link>
+  );
+}
+
 function ConnectionBanner() {
   const online = useOnline();
   if (online) return null;

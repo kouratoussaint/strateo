@@ -44,15 +44,20 @@ for (const [name, make] of [
 }
 
 describe('envoi des opérations en attente', () => {
-  const services = (save: (p: unknown) => Promise<string>) => {
+  const services = (save: (p: unknown) => Promise<string>, record: (ids: readonly string[]) => Promise<void> = async () => undefined) => {
     const outbox = new MemoryOutboxStore();
-    return { outbox, services: { outbox, audits: { save } } as unknown as AppServices };
+    const synced: string[][] = [];
+    const recordSyncedAudits = async (ids: readonly string[]) => {
+      synced.push([...ids]);
+      await record(ids);
+    };
+    return { outbox, synced, services: { outbox, audits: { save }, notifications: { recordSyncedAudits } } as unknown as AppServices };
   };
 
   it('envoyées dans l’ordre puis retirées ; réseau absent : arrêt, rien n’est perdu', async () => {
     const calls: string[] = [];
     let offline = false;
-    const { outbox, services: s } = services(async (p) => {
+    const { outbox, synced, services: s } = services(async (p) => {
       const id = (p as { id: string }).id;
       if (offline) throw new DataError('network');
       calls.push(id);
@@ -70,6 +75,21 @@ describe('envoi des opérations en attente', () => {
     expect(await flushOutbox(s, 'u1')).toEqual({ sent: 2, failed: 0, offline: false });
     expect(calls).toEqual(['a1', 'a2']);
     expect(await outbox.list('u1')).toEqual([]);
+    // Avis « audit enregistré après reconnexion » (ADR-0037) : rien tant que rien n'est envoyé, puis un appel groupé.
+    expect(synced).toEqual([['a1', 'a2']]);
+  });
+
+  it('avis des audits synchronisés : au mieux, sans bloquer ni fausser la synchronisation', async () => {
+    const { outbox, synced, services: s } = services(
+      async (p) => (p as { id: string }).id,
+      async () => {
+        throw new DataError('network');
+      },
+    );
+    await outbox.put(entry('a1'));
+    expect(await flushOutbox(s, 'u1')).toEqual({ sent: 1, failed: 0, offline: false });
+    expect(synced).toEqual([['a1']]);
+    expect(await outbox.list('u1')).toEqual([]);
   });
 
   it('erreur passagère : reste en attente ; refus du serveur : en échec, les suivantes continuent', async () => {
@@ -82,7 +102,7 @@ describe('envoi des opérations en attente', () => {
         throw new Error('500');
       },
     };
-    const { outbox, services: s } = services(async (p) => (answers[(p as { id: string }).id] as () => string)());
+    const { outbox, synced, services: s } = services(async (p) => (answers[(p as { id: string }).id] as () => string)());
     for (const id of ['a1', 'a2', 'a3']) await outbox.put(entry(id));
     expect(await flushOutbox(s, 'u1')).toEqual({ sent: 1, failed: 1, offline: true });
     const left = await outbox.list('u1');
@@ -90,6 +110,8 @@ describe('envoi des opérations en attente', () => {
       ['a1', 'failed', 'forbidden', 1],
       ['a3', 'pending', null, 1],
     ]);
+    // Seul l'audit enregistré donne un avis, même quand l'envoi s'arrête ensuite.
+    expect(synced).toEqual([['a2']]);
     // Les opérations en échec ne sont pas renvoyées automatiquement.
     expect(await flushOutbox(s, 'u1')).toEqual({ sent: 0, failed: 0, offline: true });
   });

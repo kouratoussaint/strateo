@@ -26,6 +26,7 @@ import { ThemeProvider, useTheme } from './theme/ThemeContext';
 // Pages hors du chemin critique, chargées à la demande (paquet initial plus léger).
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const ToolsPage = lazy(() => import('./pages/ToolsPage').then((m) => ({ default: m.ToolsPage })));
+const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const ClientsPage = lazy(() => import('./pages/ClientsPage').then((m) => ({ default: m.ClientsPage })));
 const DesignSystemPage = lazy(() => import('./pages/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage })));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
@@ -122,6 +123,7 @@ function AppRoutes() {
         <Route path="profil" element={page(<ProfilePage />)} />
         <Route path="clients" element={page(<ClientsPage />)} />
         <Route path="outils" element={page(<ToolsPage />)} />
+        <Route path="notifications" element={page(<NotificationsPage />)} />
         <Route path="espaces/:id" element={page(<WorkspacePage />)} />
         <Route path="espaces/:id/audits/nouveau" element={page(<NewAuditPage />)} />
         <Route path="audits/:id" element={page(<AuditPage />)} />

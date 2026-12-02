@@ -217,9 +217,11 @@ describe('application connectée', () => {
     expect(within(nav).getByRole('link', { name: 'Accueil' })).toHaveAttribute('aria-current', 'page');
     const mobile = screen.getByRole('navigation', { name: 'Navigation principale mobile' });
     expect(within(mobile).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Outils', 'Profil']);
-    for (const future of ['Audits', 'Clients', 'Conseils', 'Notifications']) {
+    for (const future of ['Audits', 'Clients', 'Conseils']) {
       expect(screen.queryByRole('link', { name: future })).not.toBeInTheDocument();
     }
+    // Centre de notifications dans l'en-tête (ADR-0037), hors de la navigation principale.
+    expect(within(screen.getByRole('banner')).getByRole('link', { name: 'Notifications' })).toHaveAttribute('href', '/notifications');
     expect(document.body.textContent).not.toMatch(/\d+\s*\/\s*100|%/);
     expect(document.title).toBe('Accueil · Stratéo');
   });

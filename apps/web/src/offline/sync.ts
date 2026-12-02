@@ -28,24 +28,31 @@ export type SyncResult = { readonly sent: number; readonly failed: number; reado
 export async function flushOutbox(services: AppServices, userId: string): Promise<SyncResult> {
   let sent = 0;
   let failed = 0;
+  const audits: string[] = [];
+  const done = async (offline: boolean): Promise<SyncResult> => {
+    // Avis « audit enregistré après reconnexion » (ADR-0037) : au mieux, sans bloquer la synchronisation.
+    if (audits.length > 0) await services.notifications.recordSyncedAudits(audits).catch(() => undefined);
+    return { sent, failed, offline };
+  };
   for (const entry of await services.outbox.list(userId)) {
     if (entry.status !== 'pending') continue;
     try {
       await run(services, entry);
       await services.outbox.remove(entry.id);
       sent += 1;
+      if (entry.kind === 'audit.save' && typeof entry.payload.id === 'string') audits.push(entry.payload.id);
     } catch (e) {
-      if (e instanceof DataError && e.kind === 'network') return { sent, failed, offline: true };
+      if (e instanceof DataError && e.kind === 'network') return done(true);
       if (!(e instanceof DataError) || e.kind === 'unknown') {
         // Erreur passagère possible (serveur indisponible) : l'opération reste en attente, nouvelle tentative plus tard.
         await services.outbox.put({ ...entry, attempts: entry.attempts + 1 });
-        return { sent, failed, offline: true };
+        return done(true);
       }
       await services.outbox.put({ ...entry, attempts: entry.attempts + 1, status: 'failed', error: e.kind });
       failed += 1;
     }
   }
-  return { sent, failed, offline: false };
+  return done(false);
 }
 
 /** Échec dû au réseau (absence de connexion, serveur injoignable) : l'opération peut être mise en attente. */
