@@ -152,6 +152,12 @@ jobs:
         run: |
           mkdir -p ../../release
           cp build/app/outputs/flutter-apk/app-release.apk "../../release/strateo-${version}.apk"
+          # Notes : modèle versionné + lien direct de téléchargement (public, sans connexion).
+          {
+            echo "**Téléchargement direct de l'APK** : $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases/download/v${version}/strateo-${version}.apk"
+            echo
+            cat ../../.github/release-notes-android.md
+          } > ../../release-notes.md
           cd ../../release && sha256sum ./*.apk > SHA256SUMS.txt
       - name: Supprimer la clé du runner
         if: always()
@@ -164,7 +170,7 @@ jobs:
           target_commitish: ${{ github.sha }}
           name: Stratéo ${{ steps.version.outputs.name }}
           prerelease: true
-          body_path: .github/release-notes-android.md
+          body_path: release-notes.md
           fail_on_unmatched_files: true
           files: |
             release/*.apk
