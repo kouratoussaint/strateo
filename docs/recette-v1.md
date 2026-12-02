@@ -43,7 +43,7 @@ Chemins : Web `apps/web/src/…`, Android `apps/android/test/…`, base `supabas
 | --- | --- | --- |
 | APK < 50 Mo | 43,8 Mo | `android-ci`, `android-release` : échec au-delà |
 | Démarrage < 3 s (Web) | 1,1 s en CI (build de production, cache vide, processeur ×4, 4G) | `reflow/startup.e2e.ts` |
-| Démarrage < 3 s (Android) | voir SUIVI.md (émulateur API 34, workflow `android-performance`) | seuil 3 s dans le workflow |
+| Démarrage < 3 s (Android) | 1,16 s : médiane de 5 démarrages à froid sur émulateur API 34 (rendu logiciel), jusqu'à la première image de Stratéo | workflow `android-performance` (manuel), seuil 3 s |
 | Score < 1 s | audit Core complet de 1 000 publications : 92 ms (TS), 162 ms (Dart) | tests de performance des moteurs |
 | PDF < 5 s | 336 à 522 ms selon la machine (Web et Android) | tests du rapport |
 | Images 100–300 Ko si lisibles | logos réduits à 400 px et 200 Ko au plus ; visuels analysés sur l'appareil, jamais envoyés | `brand/logo.test.ts`, `brand_test.dart` |
