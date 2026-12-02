@@ -1,3 +1,4 @@
+import type { OcrBlock, OcrEngine } from '../imports/ocr';
 import type { AdminOverview, AdminRepository, AiModelSetting, AppVersions, FeatureFlag } from '../data/admin';
 import type { AppNotification, NotificationRepository } from '../data/notifications';
 import type { AppServices } from '../app/services';
@@ -897,6 +898,19 @@ export class FakeLogoCodec implements LogoCodec {
   }
 }
 
+/** Lecture de texte simulée (OCR, ADR-0044) : paragraphes fournis par le test. */
+export class FakeOcr implements OcrEngine {
+  /** Paragraphes renvoyés ; une erreur simule un échec (module indisponible, image illisible). */
+  next: readonly OcrBlock[] | Error = [];
+  readonly calls: { name: string; page: number }[] = [];
+
+  async recognize(image: Blob, page: number): Promise<OcrBlock[]> {
+    this.calls.push({ name: image instanceof File ? image.name : 'blob', page });
+    if (this.next instanceof Error) throw this.next;
+    return [...this.next];
+  }
+}
+
 /** Décodage simulé : image fournie par le test (jsdom ne lit pas les pixels). */
 export class FakeImageDecoder {
   /** 1080 × 1080, moitié bleu nuit, moitié blanc ; une erreur simule un fichier illisible. */
@@ -938,6 +952,7 @@ export function fakeServices(): {
   imageDecoder: FakeImageDecoder;
   notifications: FakeNotifications;
   admin: FakeAdmin;
+  ocr: FakeOcr;
 } {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
@@ -955,6 +970,7 @@ export function fakeServices(): {
   const imageDecoder = new FakeImageDecoder();
   const notifications = new FakeNotifications(auth);
   const admin = new FakeAdmin(auth);
+  const ocr = new FakeOcr();
   // Versions publiées : celles enregistrées par l'administration en mémoire.
   const settings = { publishedVersions: async () => admin.versions };
   return {
@@ -970,11 +986,13 @@ export function fakeServices(): {
       brand,
       logoCodec,
       imageDecoder: () => imageDecoder.decode(),
+      ocr,
       notifications,
       admin,
       settings,
     },
     imageDecoder,
+    ocr,
     notifications,
     admin,
     outbox,

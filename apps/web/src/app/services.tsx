@@ -9,6 +9,8 @@ import type { AuthGateway } from '../auth/types';
 import type { SupabasePublicConfig } from '../config/supabase-config';
 import { browserLogoCodec, type LogoCodec } from '../brand/logo';
 import { decodeImageInBrowser, type ImageDecoder } from '../lab/decode-image';
+import type { OcrEngine } from '../imports/ocr';
+import { tesseractOcr } from '../imports/ocr-tesseract';
 import { createSupabaseAccountRepository, type AccountRepository } from '../data/account';
 import { createSupabaseBrandRepository, type BrandRepository } from '../data/brand';
 import { createSupabasePlanRepository, type PlanRepository } from '../data/plans';
@@ -34,6 +36,8 @@ export type AppServices = {
   readonly logoCodec: LogoCodec;
   /** Lecture des pixels d'une image pour l'outil visuel (canevas du navigateur ; double en test). */
   readonly imageDecoder: ImageDecoder;
+  /** Lecture du texte des captures sur l'appareil (Tesseract, ADR-0044 ; double en test). */
+  readonly ocr: OcrEngine;
   /** Notifications : rappels des tâches et audits synchronisés (ADR-0037). */
   readonly notifications: NotificationRepository;
   /** Administration de la plateforme, réservée aux personnes désignées (ADR-0038). */
@@ -78,6 +82,7 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     settings: createSupabaseSettingsRepository(client),
     logoCodec: browserLogoCodec,
     imageDecoder: decodeImageInBrowser,
+    ocr: tesseractOcr,
   };
 }
 

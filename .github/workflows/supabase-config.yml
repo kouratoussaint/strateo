@@ -51,4 +51,10 @@ jobs:
           } >> "$GITHUB_STEP_SUMMARY"
       - name: Appliquer
         if: ${{ inputs.apply }}
-        run: supabase config push --remote="$SUPABASE_PROJECT_REF" --yes
+        run: |
+          # L'envoi d'e-mails (SMTP Brevo) est réglé dans le tableau de bord, clé comprise : jamais écrasé d'ici.
+          if grep -qi 'smtp' /tmp/config-diff.txt; then
+            echo "::error::La différence touche le SMTP (réglé dans le tableau de bord) : application refusée."
+            exit 1
+          fi
+          supabase config push --remote="$SUPABASE_PROJECT_REF" --yes
