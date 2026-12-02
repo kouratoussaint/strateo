@@ -1,7 +1,7 @@
 import { runCoreAudit } from '@strateo/audit-engine';
 import { describe, expect, it } from 'vitest';
 import { describeReason } from './describe';
-import { emptyDraft, emptyPost, toAuditData, validateDraft, type AuditDraft, type ImageDraft } from './draft';
+import { applyPdfTexts, emptyDraft, emptyPost, TEXT_TYPES, toAuditData, undatedPosts, validateDraft, type AuditDraft, type ImageDraft } from './draft';
 import { FRAMEWORK } from './framework';
 import { parseFrenchNumber } from './numbers';
 import { toSavePayload } from './payload';
@@ -143,6 +143,60 @@ describe('visuels publiés et kit de marque (ADR-0035)', () => {
       images: { enabled: true, items: [image(1)] },
     });
     expect(validateDraft(onlyImages)).toEqual([]);
+  });
+});
+
+describe('textes d’un PDF (ADR-0036)', () => {
+  const sha = 'abcdef0123456789'.repeat(4);
+
+  it('bio et légendes versées dans la saisie : source « saisie », provenance avec le fichier, mesures N/D', () => {
+    const start = draft({ profile: { ...draft().profile, source: 'screenshot' } });
+    let k = 0;
+    const d = applyPdfTexts(
+      start,
+      { bio: '  Pagnes tissés à Ouagadougou.\nCommandez sur WhatsApp !  ', captions: [{ text: 'Nouvelle collection #wax', date: '2026-11-03' }, { text: '   ', date: '' }, { text: 'Livraison offerte', date: '' }], fileName: 'plaquette.pdf', sha256: sha },
+      () => `pdf-${++k}`,
+    );
+    expect(d.profile.source).toBe('manual_entry');
+    expect(d.profile.text.bio).toEqual({ value: 'Pagnes tissés à Ouagadougou.\nCommandez sur WhatsApp !', absent: false });
+    expect(d.profile.importLabel).toBe('bio tirée du PDF « plaquette.pdf », empreinte SHA-256 abcdef012345');
+    expect(d.posts).toMatchObject({ enabled: true, source: 'manual_entry', importLabel: 'légendes tirées du PDF « plaquette.pdf », empreinte SHA-256 abcdef012345' });
+    expect(d.posts.items.map((p) => [p.key, p.caption, p.format, p.date, p.reach])).toEqual([
+      ['pdf-1', 'Nouvelle collection #wax', 'other', '2026-11-03', ''],
+      ['pdf-2', 'Livraison offerte', 'other', '', ''],
+    ]);
+    // Sans date, une publication n'est pas analysée : signalée à la vérification.
+    expect(undatedPosts(d)).toBe(1);
+
+    const { data, sources } = toAuditData(d, ctx());
+    expect(data.profile?.bio).toBe('Pagnes tissés à Ouagadougou.\nCommandez sur WhatsApp !');
+    expect(data.posts?.items.map((p) => p.caption)).toEqual(['Nouvelle collection #wax', 'Livraison offerte']);
+    expect(data.posts?.items[0]?.metrics ?? {}).toEqual({});
+    expect(data.posts?.items[1]?.publishedAtMs ?? null).toBeNull();
+    const provenances = sources.map((s) => s.provenance);
+    expect(provenances).toContain('Profil Instagram relevé le 2026-12-02 (saisie ; bio tirée du PDF « plaquette.pdf », empreinte SHA-256 abcdef012345)');
+    expect(provenances).toContain(
+      '2 publication(s) Instagram, échantillon de la période (légendes tirées du PDF « plaquette.pdf », empreinte SHA-256 abcdef012345)',
+    );
+    expect(sources.every((s) => s.evidenceSource === 'manual_entry')).toBe(true);
+    const result = runCoreAudit(FRAMEWORK, data);
+    // Légende datée analysée : mot-dièse présent dans la seule publication de la période → SEO_004 noté.
+    expect(result.criteria.find((c) => c.criterionId === 'SEO_004')).toMatchObject({ status: 'evaluated', score: 75 });
+  });
+
+  it('publications importées d’un export puis complétées par un PDF : trace des deux fichiers ; rien retenu : rien ne change', () => {
+    const start = draft({
+      posts: { enabled: true, source: 'export', complete: true, items: [{ ...emptyPost('a'), date: '2026-11-03' }], importLabel: 'export « pubs.csv », empreinte SHA-256 0123456789ab' },
+    });
+    const d = applyPdfTexts(start, { bio: null, captions: [{ text: 'Promo', date: '' }], fileName: 'p.pdf', sha256: sha }, () => 'pdf-x');
+    expect(d.posts.source).toBe('manual_entry');
+    expect(d.posts.importLabel).toBe(
+      'export « pubs.csv », empreinte SHA-256 0123456789ab, puis modifié à la saisie ; légendes tirées du PDF « p.pdf », empreinte SHA-256 abcdef012345',
+    );
+    expect(d.posts.items).toHaveLength(2);
+    expect(d.profile.importLabel).toBeUndefined();
+    expect(applyPdfTexts(start, { bio: '  ', captions: [{ text: ' ', date: '2026-11-04' }], fileName: 'p.pdf', sha256: sha }, () => 'x')).toBe(start);
+    expect([...TEXT_TYPES].sort()).toEqual(['full', 'profile', 'prospect', 'text']);
   });
 });
 
