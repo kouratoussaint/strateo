@@ -6,6 +6,8 @@ import { afterEach } from 'vitest';
 configure({ asyncUtilTimeout: 10000 });
 
 afterEach(() => {
+  // Les tests du rendu PDF s'exécutent dans l'environnement Node (sans DOM).
+  if (typeof document === 'undefined') return;
   cleanup();
   document.documentElement.removeAttribute('data-theme');
   localStorage.clear();

@@ -14,7 +14,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 6 | Base de données | ✅ | Schéma V1, RLS, stockage, 115 tests pgTAP (ADR-0009, ADR-0013) ; **projet distant en service** (`tyqkdufxzhvjuvlsfssc`) |
 | 7 | Design System | ✅ | Web et Android (composants miroirs, galeries, contrastes mesurés, goldens) ; **symbole vectoriel validé** (`design/branding/vectoriel/`), icônes Android adaptatives et thématiques, favicon, icônes PWA |
 | 8 | Moteur Stratéo Core | ✅ | Critères de fin atteints (parité Dart/TS, 164 règles testées, mode dégradé sans IA). Six moteurs TS + Dart à parité : score, statistiques, éditorial, visuel, recommandations (164 règles), **audit Core** (faits, notation de 46 critères sans IA, périmètres, pipeline) ; **passerelle IA** prête et désactivée (contrat strict, consentement, quotas, cache) |
-| 9 | Modules fonctionnels | 🟡 | **Authentification complète Web et Android** (ADR-0017, ADR-0018) ; projet distant configuré (règles du mot de passe, URL de redirection) ; **premier accueil Web et Android** (ADR-0019) ; **portefeuille de clients et fiche d'espace (Web et Android)** (ADR-0020) ; **audit Core de bout en bout (Web et Android)** : saisie, analyse sur l'appareil, enregistrement atomique, résultats (ADR-0021, ADR-0022) ; **plan d'action 30 jours (Web et Android)** (ADR-0023). Autres modules à suivre. |
+| 9 | Modules fonctionnels | 🟡 | **Authentification complète Web et Android** (ADR-0017, ADR-0018) ; projet distant configuré (règles du mot de passe, URL de redirection) ; **premier accueil Web et Android** (ADR-0019) ; **portefeuille de clients et fiche d'espace (Web et Android)** (ADR-0020) ; **audit Core de bout en bout (Web et Android)** : saisie, analyse sur l'appareil, enregistrement atomique, résultats (ADR-0021, ADR-0022) ; **plan d'action 30 jours (Web et Android)** (ADR-0023) ; **rapport PDF (Web)** (ADR-0024). Autres modules à suivre. |
 | 10–15 | Interfaces, motion, recette, APK, Web, versions | ⏳ | Voir PLAN.md |
 
 ## Ce qui fonctionne et est testé
@@ -38,6 +38,8 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
   - 58 tests Node (16 réponses de référence, concordance validateur/schéma, injection, 13 scénarios de passerelle) ; vérification Deno des types et analyse statique en CI.
 - **Authentification Web** (ADR-0017) : inscription (règles du mot de passe affichées, conditions), confirmation par lien PKCE à usage unique, connexion (renvoi de l'e-mail de confirmation), mot de passe oublié et réinitialisation, réponses neutres (pas d'énumération des comptes), garde des pages connectées sans redirection ouverte, déconnexion locale avec vidage du cache, configuration publique vérifiée (clé secrète refusée, absente du build), page de confidentialité factuelle ; coque (en-tête, barre latérale, barre inférieure mobile, seuls les modules livrés), accueil et profil (nom affiché, thème).
   - 100 tests Web de plus : parcours complets avec doubles en mémoire et mode strict, traduction des erreurs Supabase, politique de mot de passe, configuration, axe-core sur chaque écran.
+- **Rapport PDF (Web)** (ADR-0024) : bouton « Télécharger le rapport PDF » sur la page d'audit ; génération sur l'appareil (pdf-lib chargé seulement au clic) : en-tête avec le symbole validé, synthèse (score, couverture, fiabilité, dimensions, N/D), recommandations, plan d'action, critères, sources, méthode et limites, pages numérotées ; Inter statique identique au Web et sur Android ; 0,4 s pour 4 pages.
+  - 10 tests Web (modèle fidèle, PDF réel relu par extraction du texte, découpage des lignes, polices identiques, bouton et reprise après erreur) ; script de polices reproductible.
 - **Plan d'action (Web et Android)** (ADR-0023) : depuis la page d'un audit, choix des recommandations retenues, création par `create_action_plan` (une transaction, idempotente, recommandations passées à « retenue »), tâches avec échéance selon la priorité, changement d'état immédiat annulé en cas de refus, progression en nombres réels, lecture seule si l'espace est archivé.
   - 7 tests Web et 6 tests Android (construction du plan et échéances identiques, progression, tri, parcours avec reprise sans doublon, refus du serveur, archivage, accessibilité) ; 13 assertions pgTAP.
 - **Audit Core de bout en bout (Web et Android)** (ADR-0021, ADR-0022) : nouvel audit depuis la fiche d'espace (paramètres, profil, statistiques, publications, mots-clés), champ vide = N/D et absence explicite, attestation des sources, analyse sur l'appareil, aperçu, enregistrement par `save_core_audit` (une transaction suivant le pipeline, idempotent, preuves UUID), page de résultat (score, dimensions, recommandations priorisées, critères, sources et méthode), liste des audits de l'espace.
@@ -58,7 +60,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 
 | Indicateur | Objectif | Mesure |
 |---|---|---|
-| Tests automatisés | 100 % verts | 1109 tests verts (368 TS moteurs, 58 passerelle IA, 233 Web, 177 Dart moteurs, 112 Android, 161 pgTAP) |
+| Tests automatisés | 100 % verts | 1120 tests verts (368 TS moteurs, 58 passerelle IA, 244 Web, 177 Dart moteurs, 112 Android, 161 pgTAP) |
 | Taille APK | < 50 Mo | Mesurée par `android-ci` (résumé du job) |
 | Démarrage, score, PDF | < 3 s, < 1 s, < 5 s | Non mesuré (phases 9–12) |
 
