@@ -15,6 +15,7 @@ import 'package:strateo_app/data/workspaces.dart';
 import 'package:strateo_app/imports/file_source.dart';
 import 'package:strateo_app/offline/connectivity.dart';
 import 'package:strateo_app/offline/outbox.dart';
+import 'package:strateo_app/offline/read_cache.dart';
 import 'package:strateo_app/report/share.dart';
 
 class FakeAccount {
@@ -728,6 +729,7 @@ class Fakes {
   final feedback = FakeFeedbackDevice();
   final outbox = MemoryOutboxStore();
   final network = FakeNetworkStatus();
+  late final readCache = MemoryReadCache(isOnline: network.isOnline);
   final MemoryThemeStore themeStore;
 
   AppServices get services => AppServices(
@@ -744,6 +746,7 @@ class Fakes {
     feedbackDevice: feedback,
     outbox: outbox,
     network: network,
+    readCache: readCache,
   );
 
   /// Compte dont l'accueil est terminé : mode choisi et premier espace créé.

@@ -13,6 +13,7 @@ import '../data/workspaces.dart';
 import '../imports/file_source.dart';
 import '../offline/connectivity.dart';
 import '../offline/outbox.dart';
+import '../offline/read_cache.dart';
 import '../report/share.dart';
 import 'feedback.dart';
 import 'theme_store.dart';
@@ -33,9 +34,11 @@ class AppServices {
     FeedbackDevice? feedbackDevice,
     OutboxStore? outbox,
     NetworkStatus? network,
+    ReadCache? readCache,
   }) : feedbackDevice = feedbackDevice ?? SystemFeedbackDevice(),
        outbox = outbox ?? FileOutboxStore(),
-       network = network ?? SystemNetworkStatus();
+       network = network ?? SystemNetworkStatus(),
+       readCache = readCache ?? MemoryReadCache();
 
   final AuthGateway auth;
   final ProfileRepository profiles;
@@ -53,6 +56,9 @@ class AppServices {
   final OutboxStore outbox;
   final NetworkStatus network;
 
+  /// Copie des lectures réussies, relue sans réseau et supprimée à la déconnexion (ADR-0031).
+  final ReadCache readCache;
+
   /// Initialise Supabase (flux PKCE, session chiffrée, liens de retour détectés).
   static Future<AppServices> supabase(SupabasePublicConfig config, ThemeStore themeStore) async {
     final instance = await sb.Supabase.initialize(
@@ -65,15 +71,19 @@ class AppServices {
       ),
     );
     final client = instance.client;
+    final network = SystemNetworkStatus();
+    final readCache = FileReadCache(isOnline: network.isOnline);
     return AppServices(
       auth: SupabaseAuthGateway(client.auth),
-      profiles: SupabaseProfileRepository(client),
-      workspaces: SupabaseWorkspaceRepository(client),
-      workspaceDetail: SupabaseWorkspaceDetailRepository(client),
-      audits: SupabaseAuditRepository(client),
-      plans: SupabasePlanRepository(client),
+      profiles: SupabaseProfileRepository(client, readCache),
+      workspaces: SupabaseWorkspaceRepository(client, readCache),
+      workspaceDetail: SupabaseWorkspaceDetailRepository(client, readCache),
+      audits: SupabaseAuditRepository(client, readCache),
+      plans: SupabasePlanRepository(client, readCache),
       account: SupabaseAccountRepository(client),
       themeStore: themeStore,
+      network: network,
+      readCache: readCache,
     );
   }
 }

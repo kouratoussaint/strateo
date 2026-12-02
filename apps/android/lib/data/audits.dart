@@ -1,5 +1,7 @@
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
+import '../offline/read_cache.dart';
+
 import 'profiles.dart';
 
 class AuditSummary {
@@ -236,9 +238,20 @@ AuditDetail auditDetailFromRow(Map<String, Object?> row) {
 }
 
 class SupabaseAuditRepository implements AuditRepository {
-  SupabaseAuditRepository(this._client);
+  SupabaseAuditRepository(this._client, [ReadCache? cache]) : _cache = cache ?? MemoryReadCache();
 
   final sb.SupabaseClient _client;
+  final ReadCache _cache;
+  static const _listColumns =
+      'id, workspace_id, type, platform, period_start, period_end, status, completed_at, '
+      'audit_scores(status, global_score, coverage)';
+  static const _detailColumns =
+      'id, workspace_id, type, platform, period_start, period_end, status, completed_at, framework_version, '
+      'audit_scores(status, global_score, score_level, coverage, coverage_level, reliability, engine_version), '
+      'dimension_results(dimension_id, excluded, score, coverage), '
+      'criterion_results(criterion_id, status, score, method, justification, evidence_ids), '
+      'recommendations(id, criterion_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis, status), '
+      'audit_evidence(id, evidence_source, confidence, excerpt, audit_sources(provenance))';
 
   Future<T> _run<T>(Future<T> Function() action) async {
     try {
@@ -258,34 +271,31 @@ class SupabaseAuditRepository implements AuditRepository {
   Future<bool> remove(String auditId) => _run(() => _client.rpc<bool>('delete_audit', params: {'p_audit': auditId}));
 
   @override
-  Future<List<AuditSummary>> listForWorkspace(String workspaceId) => _run(() async {
-    final rows = await _client
+  Future<List<AuditSummary>> listForWorkspace(String workspaceId) => readThrough(
+    _cache,
+    userId: _client.auth.currentUser?.id,
+    key: 'audits:$workspaceId',
+    shape: _listColumns,
+    fetch: () => _client
         .from('audits')
-        .select(
-          'id, workspace_id, type, platform, period_start, period_end, status, completed_at, '
-          'audit_scores(status, global_score, coverage)',
-        )
+        .select(_listColumns)
         .eq('workspace_id', workspaceId)
         .order('created_at', ascending: false)
-        .limit(100);
-    return [for (final r in rows) auditSummaryFromRow(r)];
-  });
+        .limit(100),
+    map: (raw) => [for (final r in rowsOf(raw)) auditSummaryFromRow(r)],
+  );
 
   @override
-  Future<AuditDetail> get(String auditId) => _run(() async {
-    final row = await _client
-        .from('audits')
-        .select(
-          'id, workspace_id, type, platform, period_start, period_end, status, completed_at, framework_version, '
-          'audit_scores(status, global_score, score_level, coverage, coverage_level, reliability, engine_version), '
-          'dimension_results(dimension_id, excluded, score, coverage), '
-          'criterion_results(criterion_id, status, score, method, justification, evidence_ids), '
-          'recommendations(id, criterion_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis, status), '
-          'audit_evidence(id, evidence_source, confidence, excerpt, audit_sources(provenance))',
-        )
-        .eq('id', auditId)
-        .maybeSingle();
-    if (row == null) throw const DataError(DataErrorKind.notFound);
-    return auditDetailFromRow(row);
-  });
+  Future<AuditDetail> get(String auditId) => readThrough(
+    _cache,
+    userId: _client.auth.currentUser?.id,
+    key: 'audit:$auditId',
+    shape: _detailColumns,
+    fetch: () => _client.from('audits').select(_detailColumns).eq('id', auditId).maybeSingle(),
+    map: (raw) {
+      final row = rowOf(raw);
+      if (row == null) throw const DataError(DataErrorKind.notFound);
+      return auditDetailFromRow(row);
+    },
+  );
 }

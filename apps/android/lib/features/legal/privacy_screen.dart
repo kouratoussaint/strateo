@@ -31,8 +31,11 @@ class PrivacyScreen extends StatelessWidget {
     ),
     (
       'Stockage sur cet appareil',
-      'Votre session de connexion est conservée dans le stockage chiffré d’Android, votre préférence de thème dans '
-          'les préférences de l’application. La déconnexion supprime la session de cet appareil.',
+      'Votre session de connexion est conservée dans le stockage chiffré d’Android, vos préférences (thème, confort) '
+          'dans les préférences de l’application. La déconnexion supprime la session de cet appareil. Pour relire sans '
+          'réseau ce que vous avez déjà consulté (profil, espaces, audits, plans d’action), une copie de ces données est '
+          'gardée dans le dossier privé de l’application sept jours au plus et supprimée à la déconnexion. Un audit '
+          'enregistré hors connexion reste sur cet appareil jusqu’à son envoi ou son abandon.',
     ),
     (
       'Résultats et recommandations',
