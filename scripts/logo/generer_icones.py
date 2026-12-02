@@ -5,6 +5,7 @@ Prérequis : rsvg-convert (librsvg). Le symbole n'est jamais retouché : il est 
 placé, à l'échelle, sur le fond bleu nuit de la marque (#041B3D), comme sur le logo d'origine.
 """
 import os
+import shutil
 import re
 import subprocess
 import sys
@@ -78,6 +79,10 @@ def main():
     chemin = os.path.join(RACINE, 'apps/android/assets/brand/symbole.png')
     subprocess.run(['rsvg-convert', '-h', '168', '-o', chemin, SOURCE], check=True)
     print('✓', os.path.relpath(chemin, RACINE))
+    # Même symbole pour l'en-tête des rapports PDF du Web (identique au fichier Android).
+    os.makedirs(os.path.join(web, 'pdf'), exist_ok=True)
+    shutil.copyfile(chemin, os.path.join(web, 'pdf/symbole.png'))
+    print('✓ apps/web/public/pdf/symbole.png')
     return 0
 
 

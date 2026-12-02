@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
-import { defaultClientConditions, loadEnv } from 'vite';
+import { defaultClientConditions, defaultServerConditions, loadEnv } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 /** Configuration PUBLIQUE du projet Supabase (URL + clé publishable, ADR-0008) : valeur par défaut des builds. */
@@ -19,6 +19,8 @@ export default defineConfig(({ mode }) => {
       // pas de compilation préalable des moteurs pour le développement, les tests et le build Web.
       conditions: ['strateo-source', ...defaultClientConditions],
     },
+    // Même règle pour les tests exécutés dans l'environnement Node (rendu PDF) : source des moteurs, pas de dist.
+    ssr: { resolve: { conditions: ['strateo-source', ...defaultServerConditions], externalConditions: ['strateo-source'] } },
     // Les tests n'utilisent jamais le projet distant : les services y sont remplacés par des doubles.
     define:
       mode === 'test'

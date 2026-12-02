@@ -10,6 +10,9 @@ import { useAudit } from '../data/useAudits';
 import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
 import { canWrite } from '../data/workspace-detail';
 import { PlanSection } from '../features/plan/PlanSection';
+import { ReportButton } from '../features/report/ReportButton';
+import { useProfile } from '../data/useProfile';
+import { usePlanForAudit } from '../data/usePlans';
 import { usePageTitle } from '../hooks/usePageTitle';
 import type { ScoreStatus } from '@strateo/score-engine';
 import type { AuditType } from '@strateo/audit-engine';
@@ -70,6 +73,8 @@ export function AuditPage() {
   const { id = '' } = useParams();
   const audit = useAudit(id);
   const workspace = useWorkspaceDetail(audit.data?.workspaceId ?? '');
+  const plan = usePlanForAudit(id);
+  const profile = useProfile();
   usePageTitle('Résultat de l’audit');
 
   if (audit.isPending) return <LoadingState label="Chargement de l’audit…" />;
@@ -89,6 +94,7 @@ export function AuditPage() {
           {a.platform ?? 'Réseau non précisé'} · du {fmtDate(a.periodStart)} au {fmtDate(a.periodEnd)}
           {a.completedAt ? ` · réalisé le ${fmtDate(a.completedAt)}` : ''}
         </p>
+        <ReportButton audit={a} plan={plan.data} workspace={workspace.data} preparedBy={profile.data?.displayName ?? null} />
       </div>
 
       <Card className="flex flex-col gap-4 p-6">
