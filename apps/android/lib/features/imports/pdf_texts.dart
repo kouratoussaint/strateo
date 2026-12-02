@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show Uint8List;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -7,6 +8,7 @@ import '../../audit/draft.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
 import '../../imports/ocr.dart';
+import '../../imports/page_image.dart';
 import '../../imports/pdf.dart';
 import '../../imports/posts.dart' show sha256Hex;
 import '../../imports/table.dart';
@@ -33,7 +35,7 @@ String _percent(double v) => '${v.round()} %';
 /// Paragraphe proposé : texte, page, et confiance de lecture pour une capture.
 typedef _Block = ({String text, int page, double? confidence});
 
-/// Fichier lu : PDF textuel ou capture.
+/// Fichier lu : PDF textuel, capture ou PDF scanné (« pdf », « ocr », « pdf_ocr »).
 class _Loaded {
   const _Loaded({
     required this.origin,
@@ -42,6 +44,8 @@ class _Loaded {
     this.incomplete = false,
     this.truncated = false,
     this.confidence,
+    this.missing = const [],
+    this.skipped = 0,
   });
 
   final String origin;
@@ -50,9 +54,24 @@ class _Loaded {
   final bool incomplete;
   final bool truncated;
   final double? confidence;
+
+  /// PDF scanné : pages sans image lisible, pages au-delà de la limite (ADR-0047).
+  final List<int> missing;
+  final int skipped;
 }
 
-/// Textes d'un PDF textuel (ADR-0036) ou d'une capture lue par reconnaissance de texte (ADR-0044), parité Web : lus sur
+/// Échec propre à un PDF scanné, avec son message.
+class _ScanFailure implements Exception {
+  const _ScanFailure(this.message);
+  final String message;
+}
+
+String _pageList(List<int> pages) => pages.length > 1
+    ? 'Pages ${pages.sublist(0, pages.length - 1).join(', ')} et ${pages.last}'
+    : 'Page ${pages.first}';
+
+/// Textes d'un PDF textuel (ADR-0036), d'une capture lue par reconnaissance de texte (ADR-0044) ou d'un PDF scanné dont
+/// les pages sont lues de même (ADR-0047), parité Web : lus sur
 /// l'appareil hors du fil d'interface, choisis paragraphe par paragraphe (bio ou légendes datées), vérifiés et corrigés
 /// avant d'alimenter la saisie, qui reste modifiable ensuite.
 class PdfTexts extends ConsumerStatefulWidget {
@@ -78,6 +97,7 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
   String? _done;
   bool _busy = false;
   bool _ocrBusy = false;
+  String _ocrLabel = 'Lecture du texte de l’image sur cet appareil…';
   bool _checked = false;
   int _shown = pdfBlocksPage;
   final _uses = <int, _Use>{};
@@ -112,7 +132,10 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
       image = _imageExtensions.contains(file.name.split('.').last.toLowerCase());
       final _Loaded loaded;
       if (image) {
-        setState(() => _ocrBusy = true);
+        setState(() {
+          _ocrBusy = true;
+          _ocrLabel = 'Lecture du texte de l’image sur cet appareil…';
+        });
         final read = await services.ocr.recognize(file.bytes, 1);
         if (read.isEmpty) throw const OcrError(OcrErrorKind.noText);
         loaded = _Loaded(
@@ -123,14 +146,23 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
           confidence: meanConfidence([for (final b in read) (text: b.text, confidence: b.confidence)]),
         );
       } else {
-        final text = await services.readPdf(file.bytes);
-        loaded = _Loaded(
-          origin: 'pdf',
-          blocks: [for (final b in text.blocks) (text: b.text, page: b.page, confidence: null)],
-          pages: text.pages,
-          incomplete: text.incomplete,
-          truncated: text.truncated,
-        );
+        _Loaded? read;
+        try {
+          final text = await services.readPdf(file.bytes);
+          read = _Loaded(
+            origin: 'pdf',
+            blocks: [for (final b in text.blocks) (text: b.text, page: b.page, confidence: null)],
+            pages: text.pages,
+            incomplete: text.incomplete,
+            truncated: text.truncated,
+          );
+        } on PdfError catch (e) {
+          // Aucun texte lisible : document scanné (parfois avec une couche de texte sans correspondance de
+          // caractères), ses pages sont lues comme des images (ADR-0047).
+          if (e.kind != PdfErrorKind.noText && e.kind != PdfErrorKind.unreadable) rethrow;
+          read = await _readScanned(services, file.bytes, e.kind);
+        }
+        loaded = read;
       }
       if (!mounted) return;
       setState(() {
@@ -144,6 +176,8 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
       });
     } on PdfError catch (e) {
       _fail(e.kind.message);
+    } on _ScanFailure catch (e) {
+      _fail(e.message);
     } on OcrError catch (e) {
       _fail(e.kind.message);
     } on ImportError {
@@ -158,6 +192,55 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
         });
       }
     }
+  }
+
+  Future<_Loaded> _readScanned(AppServices services, Uint8List bytes, PdfErrorKind reason) async {
+    setState(() {
+      _ocrBusy = true;
+      _ocrLabel = 'PDF scanné : préparation des pages sur cet appareil…';
+    });
+    final PdfScanFiles scan;
+    try {
+      scan = await services.scanPdf(bytes);
+    } on PdfError catch (e) {
+      // Sans image lisible, un texte non décodable garde son propre message.
+      throw PdfError(
+        e.kind == PdfErrorKind.noImage && reason == PdfErrorKind.unreadable ? PdfErrorKind.unreadable : e.kind,
+      );
+    }
+    final blocks = <OcrBlock>[];
+    final missing = [...scan.missing];
+    for (var i = 0; i < scan.files.length; i++) {
+      final page = scan.files[i];
+      if (mounted) {
+        setState(() => _ocrLabel = 'PDF scanné : lecture du texte de la page ${i + 1} sur ${scan.files.length}…');
+      }
+      try {
+        blocks.addAll(await services.ocr.recognize(page.bytes, page.page, rotation: page.rotation));
+      } on OcrError catch (e) {
+        // Une page illisible n'empêche pas de lire les autres ; un module indisponible arrête tout.
+        if (e.kind != OcrErrorKind.unreadable) rethrow;
+        missing.add(page.page);
+      }
+      if (blocks.length >= ocrMaxBlocks) break;
+    }
+    if (blocks.isEmpty) {
+      throw _ScanFailure(
+        missing.length == scan.pages - scan.skipped
+            ? 'Les pages de ce PDF scanné n’ont pas pu être lues : utilisez des captures ou saisissez le texte.'
+            : 'Aucun texte n’a été reconnu dans les pages de ce PDF scanné.',
+      );
+    }
+    final kept = blocks.take(ocrMaxBlocks).toList();
+    return _Loaded(
+      origin: 'pdf_ocr',
+      blocks: [for (final b in kept) (text: b.text, page: b.page, confidence: b.confidence)],
+      pages: scan.pages,
+      truncated: blocks.length >= ocrMaxBlocks,
+      confidence: meanConfidence([for (final b in kept) (text: b.text, confidence: b.confidence)]),
+      missing: missing..sort(),
+      skipped: scan.skipped,
+    );
   }
 
   void _fail(String message) {
@@ -218,9 +301,9 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         Text(
-          'PDF textuel (document, plaquette, liste de légendes) ou capture d’écran (PNG, JPEG, WebP), 10 Mo au maximum. '
-          'Le fichier est lu sur cet appareil et n’est pas envoyé ; le texte d’une capture est reconnu automatiquement '
-          'et peut comporter des erreurs. Choisissez les paragraphes à utiliser comme bio ou comme légendes, puis '
+          'PDF (document, plaquette, liste de légendes, y compris scanné) ou capture d’écran (PNG, JPEG, WebP), 10 Mo au '
+          'maximum. Le fichier est lu sur cet appareil et n’est pas envoyé ; le texte d’une capture ou d’un PDF scanné '
+          '(${PdfScanLimits.maxPages} premières pages) est reconnu automatiquement et peut comporter des erreurs. Choisissez les paragraphes à utiliser comme bio ou comme légendes, puis '
           'vérifiez-les et corrigez-les si besoin. Les chiffres (abonnés, interactions) restent à saisir.',
           style: theme.textTheme.bodyMedium,
         ),
@@ -235,10 +318,7 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
             onPressed: _busy ? null : _choose,
           ),
         ),
-        if (_ocrBusy) ...[
-          const SizedBox(height: 8),
-          const StLoadingState(label: 'Lecture du texte de l’image sur cet appareil…'),
-        ],
+        if (_ocrBusy) ...[const SizedBox(height: 8), StLoadingState(label: _ocrLabel)],
         if (_error != null) ...[
           const SizedBox(height: 8),
           StAlert(tone: StTone.danger, title: 'Lecture impossible', message: _error),
@@ -251,16 +331,39 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
           const SizedBox(height: 8),
           Text(
             '$_name · '
-            '${text.origin == 'ocr' ? 'capture lue par reconnaissance de texte${text.confidence == null ? '' : ', confiance moyenne ${_percent(text.confidence!)}'}' : '${text.pages} page${text.pages > 1 ? 's' : ''}'} · '
+            '${_summary(text)} · '
             '${blocks.length} paragraphe${blocks.length > 1 ? 's' : ''}',
             style: theme.textTheme.bodyLarge,
           ),
-          if (text.origin == 'ocr') ...[
+          if (text.origin != 'pdf') ...[
             const SizedBox(height: 8),
-            const StAlert(
+            StAlert(
               tone: StTone.warning,
               title: 'Texte reconnu automatiquement',
-              message: 'Comparez chaque paragraphe retenu avec la capture : lettres, accents et ponctuation peuvent être mal lus.',
+              message:
+                  'Comparez chaque paragraphe retenu avec ${text.origin == 'ocr' ? 'la capture' : 'le document'} : '
+                  'lettres, accents et ponctuation peuvent être mal lus.',
+            ),
+          ],
+          if (text.missing.isNotEmpty) ...[
+            const SizedBox(height: 8),
+            StAlert(
+              tone: StTone.warning,
+              title: 'Pages non lues',
+              message:
+                  '${_pageList(text.missing)} : pas d’image lisible (compression non prise en charge ou image '
+                  'illisible). Saisissez leur texte si besoin.',
+            ),
+          ],
+          if (text.skipped > 0) ...[
+            const SizedBox(height: 8),
+            StAlert(
+              tone: StTone.warning,
+              title: 'Pages limitées',
+              message:
+                  'Seules les ${PdfScanLimits.maxPages} premières pages sont lues (${text.skipped} page'
+                  '${text.skipped > 1 ? 's' : ''} non lue${text.skipped > 1 ? 's' : ''}) : importez la suite dans un '
+                  'autre fichier si besoin.',
             ),
           ],
           if (text.incomplete) ...[
@@ -276,7 +379,7 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
             StAlert(
               tone: StTone.warning,
               title: 'Texte limité',
-              message: text.origin == 'ocr'
+              message: text.origin != 'pdf'
                   ? 'Seuls les $ocrMaxBlocks premiers paragraphes sont proposés.'
                   : 'Seuls les 200 000 premiers caractères sont proposés.',
             ),
@@ -318,6 +421,16 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
     );
   }
 
+  String _summary(_Loaded text) {
+    final confidence = text.confidence == null ? '' : ', confiance moyenne ${_percent(text.confidence!)}';
+    final pages = '${text.pages} page${text.pages > 1 ? 's' : ''}';
+    return switch (text.origin) {
+      'ocr' => 'capture lue par reconnaissance de texte$confidence',
+      'pdf_ocr' => 'PDF scanné de $pages, lu par reconnaissance de texte$confidence',
+      _ => pages,
+    };
+  }
+
   Widget _block(BuildContext context, int i, _Block block) {
     final theme = Theme.of(context);
     final use = _uses[i] ?? _Use.ignore;
@@ -339,6 +452,8 @@ class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClie
               Text(
                 block.confidence == null
                     ? 'Paragraphe ${i + 1} · page ${block.page}'
+                    : _text?.origin == 'pdf_ocr'
+                    ? 'Paragraphe ${i + 1} · page ${block.page} · confiance de lecture ${_percent(block.confidence!)}'
                     : 'Paragraphe ${i + 1} · confiance de lecture ${_percent(block.confidence!)}',
                 style: theme.textTheme.bodySmall,
               ),

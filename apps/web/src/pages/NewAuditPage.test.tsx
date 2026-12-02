@@ -3,8 +3,20 @@ import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { axeViolations } from '../test/axe';
 import { OcrError } from '../imports/ocr';
+import { encodeGrayPng } from '../imports/page-image';
 import { fakeServices, halfImage, onboard, type FakeSpace } from '../test/fakes';
 import { location, renderApp } from '../test/render-app';
+
+/** PDF scannés de référence (tests/fixtures/imports/pdf-images, ADR-0047). */
+const SCANS = import.meta.glob<string>('../../../../tests/fixtures/imports/pdf-images/{many,unsupported}.pdf', {
+  eager: true,
+  query: '?inline',
+  import: 'default',
+});
+const scanFixture = (name: string) => {
+  const url = Object.entries(SCANS).find(([path]) => path.endsWith(`/${name}`))?.[1] ?? '';
+  return Uint8Array.from(atob(url.slice(url.indexOf(',') + 1)), (c) => c.charCodeAt(0));
+};
 
 const label = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\*)?$`);
 const type = (text: string, value: string) => fireEvent.change(screen.getByLabelText(label(text)), { target: { value } });
@@ -309,6 +321,95 @@ describe('nouvel audit', () => {
           /bio tirée de la capture « profil\.png » lue sur l’appareil par reconnaissance de texte \(OCR, confiance moyenne \d+ %\), empreinte SHA-256 [0-9a-f]{12}\)$/,
         ),
         expect.stringMatching(/légendes tirées de la capture « profil\.png » lue sur l’appareil par reconnaissance de texte/),
+      ]),
+    );
+  });
+
+  it('PDF scanné : pages lues par reconnaissance de texte, pages non lues et limite signalées, provenance (ADR-0047)', async () => {
+    const { services, ws, audits, ocr } = setup();
+    // Deux pages sans texte, chacune une image en niveaux de gris intégrée par pdf-lib (PNG converti en image Flate).
+    const doc = await PDFDocument.create();
+    for (let p = 0; p < 2; p++) {
+      const png = await doc.embedPng(
+        encodeGrayPng(
+          48,
+          40,
+          Uint8Array.from({ length: 48 * 40 }, (_, i) => (i * (p + 3)) % 256),
+        ),
+      );
+      doc.addPage([595, 842]).drawImage(png, { x: 0, y: 0, width: 595, height: 842 });
+    }
+    const scan = await doc.save();
+    const { container } = renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    fireEvent.change(screen.getByLabelText(label('Type d’audit')), { target: { value: 'text' } });
+    type('Début de la période', '2026-11-01');
+    type('Fin de la période', '2026-11-30');
+    click('Continuer');
+    await screen.findByRole('heading', { level: 2, name: 'Textes d’un PDF ou d’une capture' });
+    const input = () => screen.getByLabelText('Fichier PDF ou capture');
+    const pdfFile = (bytes: Uint8Array, name: string) => new File([bytes as BlobPart], name, { type: 'application/pdf' });
+
+    // Images non prises en charge (CCITT, JPEG 2000) : message qui oriente vers les captures.
+    fireEvent.change(input(), { target: { files: [pdfFile(scanFixture('unsupported.pdf'), 'fax.pdf')] } });
+    expect(await screen.findByText(/ses pages n’ont pas pu être lues comme images/)).toBeInTheDocument();
+    expect(ocr.calls).toEqual([]);
+
+    // Douze pages : les dix premières sont lues, la limite est signalée.
+    ocr.next = (page) => [{ text: `Texte de la page ${page}`, page, confidence: 90, bbox: { x0: 0, y0: 0, x1: 1, y1: 1 } }];
+    fireEvent.change(input(), { target: { files: [pdfFile(scanFixture('many.pdf'), 'catalogue.pdf')] } });
+    expect(
+      await screen.findByText('catalogue.pdf · PDF scanné de 12 pages, lu par reconnaissance de texte, confiance moyenne 90 % · 10 paragraphes'),
+    ).toBeInTheDocument();
+    expect(screen.getByText(/Seules les 10 premières pages sont lues \(2 pages non lues\)/)).toBeInTheDocument();
+    expect(ocr.calls.map((c) => c.page)).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10]);
+    expect(new Set(ocr.types)).toEqual(new Set(['image/png']));
+
+    // Page 2 illisible : les autres pages restent proposées, la page est signalée.
+    ocr.calls.length = 0;
+    ocr.next = (page) =>
+      page === 2
+        ? new OcrError('unreadable')
+        : [
+            { text: 'Pagnes tissés à Ouagadougou.', page, confidence: 92, bbox: { x0: 0, y0: 0, x1: 1, y1: 1 } },
+            { text: 'Nouvelle colection #wax', page, confidence: 61, bbox: { x0: 0, y0: 2, x1: 1, y1: 3 } },
+          ];
+    fireEvent.change(input(), { target: { files: [pdfFile(scan, 'plaquette-scannee.pdf')] } });
+    expect(
+      await screen.findByText(
+        /^plaquette-scannee\.pdf · PDF scanné de 2 pages, lu par reconnaissance de texte, confiance moyenne \d+ % · 2 paragraphes$/,
+      ),
+    ).toBeInTheDocument();
+    expect(ocr.calls.map((c) => c.page)).toEqual([1, 2]);
+    expect(screen.getByText(/^Page 2 : pas d’image lisible/)).toBeInTheDocument();
+    expect(screen.getByText('Paragraphe 1 · page 1 · confiance de lecture 92 %')).toBeInTheDocument();
+    expect(screen.getByText('À vérifier attentivement')).toBeInTheDocument();
+    expect(screen.getByText(/Comparez chaque paragraphe retenu avec le document/)).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Utilisation du paragraphe 1'), { target: { value: 'bio' } });
+    fireEvent.change(screen.getByLabelText('Utilisation du paragraphe 2'), { target: { value: 'caption' } });
+    type('Texte du paragraphe 2', 'Nouvelle collection #wax');
+    fireEvent.change(screen.getByLabelText(/^Date de publication \(paragraphe 2\)/), { target: { value: '2026-11-09' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'J’ai vérifié les textes retenus' }));
+    expect(await axeViolations(container)).toEqual([]);
+    click('Utiliser les textes retenus');
+    expect(screen.getByLabelText(label('Bio ou description'))).toHaveValue('Pagnes tissés à Ouagadougou.');
+    expect(screen.getByDisplayValue('Nouvelle collection #wax')).toBeInTheDocument();
+
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    expect(screen.getByText(/Profil : relevé \(bio tirée d’un PDF scanné, lu par reconnaissance de texte\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /sources que j’ai le droit d’utiliser/ }));
+    click('Analyser');
+    expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
+    click('Enregistrer l’audit');
+    await heading('Textes et légendes');
+    const saved = audits.saveCalls[0] as unknown as { sources: { provenance: string }[] };
+    expect(saved.sources.map((x) => x.provenance)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /bio tirée du PDF scanné « plaquette-scannee\.pdf » lu sur l’appareil par reconnaissance de texte \(OCR, confiance moyenne \d+ %\), empreinte SHA-256 [0-9a-f]{12}\)$/,
+        ),
+        expect.stringMatching(/légendes tirées du PDF scanné « plaquette-scannee\.pdf » lu sur l’appareil par reconnaissance de texte/),
       ]),
     );
   });

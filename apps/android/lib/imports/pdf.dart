@@ -30,6 +30,10 @@ enum PdfErrorKind {
   noText(
     'Aucun texte dans ce PDF (document scanné ou composé d’images) : utilisez des captures ou saisissez le texte.',
   ),
+  noImage(
+    'Aucun texte dans ce PDF, et ses pages n’ont pas pu être lues comme images (compression non prise en charge) : '
+    'utilisez des captures ou saisissez le texte.',
+  ),
   unreadable(
     'Le texte de ce PDF n’a pas pu être décodé (polices sans correspondance de caractères) : saisissez le texte.',
   ),
@@ -1247,4 +1251,487 @@ PdfText readPdfText(Uint8List bytes) {
   }
   if (blocks.isEmpty) throw PdfError(incomplete ? PdfErrorKind.unreadable : PdfErrorKind.noText);
   return PdfText(pages: pages.length, blocks: blocks, incomplete: incomplete, truncated: truncated);
+}
+
+// ---------------------------------------------------------------------------------------------------------------------
+// Images des pages (PDF scannés, ADR-0047), à parité avec apps/web/src/imports/pdf.ts
+
+abstract final class PdfScanLimits {
+  /// Pages lues par reconnaissance de texte (au-delà : signalées, non lues).
+  static const maxPages = 10;
+
+  /// Images plus petites ignorées (logos, puces) : 32 pixels au moins de côté.
+  static const minSide = 32;
+
+  /// Au-delà, l'image d'une page n'est pas lue (mémoire de l'appareil).
+  static const maxPixels = 40000000;
+
+  /// Images essayées par page, de la plus grande à la plus petite.
+  static const maxCandidates = 8;
+}
+
+enum PdfImageKind { jpeg, gray }
+
+/// Image d'une page, à lire par reconnaissance de texte : JPEG transmis tel quel (rotation horaire à appliquer par la
+/// plateforme) ou niveaux de gris 8 bits, une valeur par pixel, déjà remis à l'endroit (rotation 0).
+class PdfPageImage {
+  const PdfPageImage({
+    required this.page,
+    required this.kind,
+    required this.width,
+    required this.height,
+    required this.rotation,
+    required this.data,
+  });
+
+  final int page;
+  final PdfImageKind kind;
+  final int width;
+  final int height;
+
+  /// 0, 90, 180 ou 270 degrés, dans le sens horaire.
+  final int rotation;
+  final Uint8List data;
+}
+
+class PdfScan {
+  const PdfScan({required this.pages, required this.images, required this.missing, required this.skipped});
+
+  final int pages;
+  final List<PdfPageImage> images;
+
+  /// Pages lues sans image exploitable (pas d'image, compression non prise en charge, image trop grande).
+  final List<int> missing;
+
+  /// Pages au-delà de [PdfScanLimits.maxPages], non lues.
+  final int skipped;
+}
+
+class _Candidate {
+  const _Candidate(this.stream, this.ctm, this.resources, this.area);
+  final _Stream stream;
+  final _Matrix ctm;
+  final _Dict? resources;
+  final double area;
+}
+
+class _ColorSpace {
+  const _ColorSpace(this.n, [this.palette]);
+  final int n;
+  final Uint8List? palette;
+}
+
+/// Niveau de gris d'une couleur RVB (formule entière, identique sur le Web).
+int _grayOf(int r, int g, int b) => (299 * r + 587 * g + 114 * b + 500) ~/ 1000;
+
+int _cmykGray(int c, int m, int y, int k) => _grayOf(
+  ((255 - c) * (255 - k) + 127) ~/ 255,
+  ((255 - m) * (255 - k) + 127) ~/ 255,
+  ((255 - y) * (255 - k) + 127) ~/ 255,
+);
+
+const _imageScale = {1: 255, 2: 85, 4: 17, 8: 1};
+
+/// Orientation de l'image dans l'espace de la page (sens horaire), déduite du vecteur « haut » de la matrice.
+int _orientation(_Matrix m) {
+  final c = m[2];
+  final d = m[3];
+  if (d.abs() >= c.abs()) return d >= 0 ? 0 : 180;
+  return c > 0 ? 90 : 270;
+}
+
+(Uint8List, int, int) _rotateGray(Uint8List data, int w, int h, int rotation) {
+  if (rotation == 0) return (data, w, h);
+  final out = Uint8List(w * h);
+  if (rotation == 180) {
+    for (var i = 0; i < w * h; i++) {
+      out[i] = data[w * h - 1 - i];
+    }
+    return (out, w, h);
+  }
+  // 90 : la colonne de gauche (lue de bas en haut) devient la première ligne ; 270 : l'inverse.
+  for (var y2 = 0; y2 < w; y2++) {
+    for (var x2 = 0; x2 < h; x2++) {
+      out[y2 * h + x2] = rotation == 90 ? data[(h - 1 - x2) * w + y2] : data[x2 * w + (w - 1 - y2)];
+    }
+  }
+  return (out, h, w);
+}
+
+Uint8List _runLength(Uint8List data, _Budget budget) {
+  final out = BytesBuilder(copy: false);
+  for (var i = 0; i < data.length;) {
+    final n = data[i++];
+    if (n == 128) break;
+    if (n < 128) {
+      final end = math.min(data.length, i + n + 1);
+      out.add(Uint8List.sublistView(data, i, end));
+      i = end;
+    } else if (i < data.length) {
+      out.add(Uint8List(257 - n)..fillRange(0, 257 - n, data[i++]));
+    }
+    if (out.length > PdfLimits.maxStreamBytes) throw const PdfError(PdfErrorKind.tooLarge);
+  }
+  budget.add(out.length);
+  return out.takeBytes();
+}
+
+/// Prédicteurs TIFF (2, 8 bits) et PNG (10 à 15) d'un flux Flate ; null si non pris en charge.
+Uint8List? _unpredict(Uint8List data, num predictor, num colors, num bpc, num columns) {
+  if (!_isInt(colors) || colors < 1 || colors > 4 || !const [1, 2, 4, 8, 16].contains(bpc) || !_isInt(columns)) {
+    return null;
+  }
+  if (columns < 1) return null;
+  final nColors = colors.toInt();
+  final nBpc = bpc.toInt();
+  final nColumns = columns.toInt();
+  if (predictor == 2) {
+    if (nBpc != 8) return null;
+    final row = nColumns * nColors;
+    final out = Uint8List.fromList(data);
+    for (var r = 0; r + row <= out.length; r += row) {
+      for (var i = nColors; i < row; i++) {
+        out[r + i] = (out[r + i] + out[r + i - nColors]) & 0xff;
+      }
+    }
+    return out;
+  }
+  if (predictor < 10) return null;
+  final bpp = math.max(1, (nColors * nBpc + 7) ~/ 8);
+  final row = (nColumns * nColors * nBpc + 7) ~/ 8;
+  final rows = data.length ~/ (row + 1);
+  final out = Uint8List(rows * row);
+  for (var r = 0; r < rows; r++) {
+    final type = data[r * (row + 1)];
+    final src = r * (row + 1) + 1;
+    final cur = r * row;
+    final prev = cur - row;
+    for (var i = 0; i < row; i++) {
+      final left = i >= bpp ? out[cur + i - bpp] : 0;
+      final up = r > 0 ? out[prev + i] : 0;
+      final upLeft = r > 0 && i >= bpp ? out[prev + i - bpp] : 0;
+      final int pred;
+      switch (type) {
+        case 0:
+          pred = 0;
+        case 1:
+          pred = left;
+        case 2:
+          pred = up;
+        case 3:
+          pred = (left + up) >> 1;
+        case 4:
+          final p = left + up - upLeft;
+          final pa = (p - left).abs();
+          final pb = (p - up).abs();
+          final pc = (p - upLeft).abs();
+          pred = pa <= pb && pa <= pc ? left : (pb <= pc ? up : upLeft);
+        default:
+          return null;
+      }
+      out[cur + i] = (data[src + i] + pred) & 0xff;
+    }
+  }
+  return out;
+}
+
+/// Données d'une image : JPEG (non décodé, premier élément vrai) ou échantillons bruts ; null si un filtre n'est pas
+/// pris en charge.
+(bool, Uint8List)? _decodeImage(_Doc doc, _Stream s) {
+  final f = doc.resolve(s.dict.v['Filter']);
+  final filters = f == null ? const <Object?>[] : (f is List<Object?> ? [for (final x in f) doc.resolve(x)] : [f]);
+  final parms = doc.resolve(s.dict.v['DecodeParms']);
+  final parmList = parms is List<Object?> ? [for (final x in parms) doc.dict(x)] : [doc.dict(parms)];
+  var data = s.raw;
+  for (var i = 0; i < filters.length; i++) {
+    final name = _nameOf(filters[i]);
+    final p = i < parmList.length ? parmList[i] : null;
+    if (name == 'DCTDecode' || name == 'DCT') return i == filters.length - 1 ? (true, data) : null;
+    if (name == 'FlateDecode' || name == 'Fl') {
+      data = _inflate(data, doc.budget);
+      final predictor = doc.number(p?.v['Predictor']) ?? 1;
+      if (predictor > 1) {
+        final out = _unpredict(
+          data,
+          predictor,
+          doc.number(p?.v['Colors']) ?? 1,
+          doc.number(p?.v['BitsPerComponent']) ?? 8,
+          doc.number(p?.v['Columns']) ?? 1,
+        );
+        if (out == null) return null;
+        data = out;
+      }
+    } else if (name == 'ASCIIHexDecode' || name == 'AHx') {
+      data = _asciiHex(data);
+    } else if (name == 'ASCII85Decode' || name == 'A85') {
+      data = _ascii85(data);
+    } else if (name == 'RunLengthDecode' || name == 'RL') {
+      data = _runLength(data, doc.budget);
+    } else {
+      return null;
+    }
+  }
+  return (false, data);
+}
+
+_ColorSpace? _colorSpace(_Doc doc, Object? o, _Dict? resources, [int depth = 0]) {
+  final cs = doc.resolve(o);
+  if (depth > 4) return null;
+  if (cs is _Name) {
+    switch (cs.v) {
+      case 'DeviceGray' || 'G' || 'CalGray':
+        return const _ColorSpace(1);
+      case 'DeviceRGB' || 'RGB' || 'CalRGB':
+        return const _ColorSpace(3);
+      case 'DeviceCMYK' || 'CMYK':
+        return const _ColorSpace(4);
+      default:
+        return _colorSpace(doc, doc.dict(resources?.v['ColorSpace'])?.v[cs.v], resources, depth + 1);
+    }
+  }
+  if (cs is! List<Object?> || cs.isEmpty) return null;
+  final head = _nameOf(doc.resolve(cs[0]));
+  if (head == 'ICCBased') {
+    final n = doc.number(doc.dict(cs.length > 1 ? cs[1] : null)?.v['N']);
+    return n == 1 || n == 3 || n == 4 ? _ColorSpace(n!.toInt()) : null;
+  }
+  if (head == 'CalGray') return const _ColorSpace(1);
+  if (head == 'CalRGB') return const _ColorSpace(3);
+  if ((head == 'Indexed' || head == 'I') && cs.length >= 4) {
+    final base = _colorSpace(doc, cs[1], resources, depth + 1);
+    final hival = doc.number(cs[2]);
+    if (base == null || base.palette != null || hival == null || !_isInt(hival) || hival < 0 || hival > 255) {
+      return null;
+    }
+    final h = hival.toInt();
+    final table = doc.resolve(cs[3]);
+    final lookup = table is _Str ? table.v : (table is _Stream ? doc.decode(table) : null);
+    if (lookup == null || lookup.length < (h + 1) * base.n) return null;
+    final palette = Uint8List(h + 1);
+    for (var i = 0; i <= h; i++) {
+      final o2 = i * base.n;
+      palette[i] = switch (base.n) {
+        1 => lookup[o2],
+        3 => _grayOf(lookup[o2], lookup[o2 + 1], lookup[o2 + 2]),
+        _ => _cmykGray(lookup[o2], lookup[o2 + 1], lookup[o2 + 2], lookup[o2 + 3]),
+      };
+    }
+    return _ColorSpace(1, palette);
+  }
+  return null;
+}
+
+/// Échantillons bruts → niveaux de gris (une valeur par pixel) ; null si la forme n'est pas prise en charge.
+Uint8List? _toGray(Uint8List raw, int w, int h, int bpc, _ColorSpace cs, bool invert) {
+  final comps = cs.n;
+  if (comps == 1 ? !_imageScale.containsKey(bpc) : bpc != 8) return null;
+  final rowBytes = (w * comps * bpc + 7) ~/ 8;
+  if (raw.length < rowBytes * h) return null;
+  final out = Uint8List(w * h);
+  final mask = (1 << bpc) - 1;
+  final scale = _imageScale[bpc] ?? 1;
+  final palette = cs.palette;
+  for (var y = 0; y < h; y++) {
+    final row = y * rowBytes;
+    for (var x = 0; x < w; x++) {
+      int v;
+      if (comps == 1) {
+        final bit = x * bpc;
+        final sample = (raw[row + (bit >> 3)] >> (8 - bpc - (bit & 7))) & mask;
+        if (palette != null) {
+          v = palette[math.min(sample, palette.length - 1)];
+        } else {
+          v = sample * scale;
+          if (invert) v = 255 - v;
+        }
+      } else if (comps == 3) {
+        final o = row + x * 3;
+        v = _grayOf(raw[o], raw[o + 1], raw[o + 2]);
+      } else {
+        final o = row + x * 4;
+        v = _cmykGray(raw[o], raw[o + 1], raw[o + 2], raw[o + 3]);
+      }
+      out[y * w + x] = v;
+    }
+  }
+  return out;
+}
+
+(PdfImageKind, int, int, Uint8List)? _convertImage(_Doc doc, _Candidate c) {
+  final d = c.stream.dict;
+  final w = doc.number(d.v['Width']);
+  final h = doc.number(d.v['Height']);
+  if (w == null || h == null || !_isInt(w) || !_isInt(h)) return null;
+  final width = w.toInt();
+  final height = h.toInt();
+  if (width < PdfScanLimits.minSide || height < PdfScanLimits.minSide || width * height > PdfScanLimits.maxPixels) {
+    return null;
+  }
+  final decoded = _decodeImage(doc, c.stream);
+  if (decoded == null) return null;
+  if (decoded.$1) return (PdfImageKind.jpeg, width, height, decoded.$2);
+  final isMask = doc.resolve(d.v['ImageMask']) == true;
+  final bpc = isMask ? 1 : (doc.number(d.v['BitsPerComponent']) ?? 8);
+  if (!_isInt(bpc)) return null;
+  final cs = isMask ? const _ColorSpace(1) : _colorSpace(doc, d.v['ColorSpace'], c.resources);
+  if (cs == null) return null;
+  final decode = doc.array(d.v['Decode']);
+  final invert =
+      cs.palette == null &&
+      decode != null &&
+      decode.length >= 2 &&
+      (doc.number(decode[0]) ?? 0) > (doc.number(decode[1]) ?? 1);
+  final gray = _toGray(decoded.$2, width, height, bpc.toInt(), cs, invert);
+  return gray == null ? null : (PdfImageKind.gray, width, height, gray);
+}
+
+/// Images peintes par le contenu d'une page (formulaires compris), avec leur matrice.
+void _collectImages(
+  _Doc doc,
+  Uint8List data,
+  _Dict? resources,
+  _Matrix init,
+  int depth,
+  List<_Candidate> out,
+  Set<_Stream> active,
+) {
+  final lx = _Lexer(data);
+  var ctm = init;
+  final stack = <_Matrix>[];
+  var ops = <Object?>[];
+  for (var t = lx.token(); !identical(t, _eof); t = lx.token()) {
+    if (t is! _Op) {
+      ops.add(lx.value(t));
+      if (ops.length > 1024) ops = ops.sublist(ops.length - 64);
+      continue;
+    }
+    final last = ops.isEmpty ? null : ops.last;
+    switch (t.v) {
+      case 'q':
+        if (stack.length < 64) stack.add(ctm);
+      case 'Q':
+        if (stack.isNotEmpty) ctm = stack.removeLast();
+      case 'cm':
+        if (ops.length >= 6) {
+          final n = ops.sublist(ops.length - 6);
+          if (n.every((x) => x is num)) ctm = _mul([for (final x in n) (x! as num).toDouble()], ctm);
+        }
+      case 'Do':
+        final xo = last is _Name ? doc.resolve(doc.dict(resources?.v['XObject'])?.v[last.v]) : null;
+        if (xo is! _Stream) break;
+        final subtype = _nameOf(xo.dict.v['Subtype']);
+        if (subtype == 'Image' && out.length < 256) {
+          out.add(_Candidate(xo, ctm, resources, (ctm[0] * ctm[3] - ctm[1] * ctm[2]).abs()));
+        } else if (subtype == 'Form' && depth < PdfLimits.maxFormDepth && !active.contains(xo)) {
+          final content = doc.decode(xo);
+          if (content == null) break;
+          final matrix = doc.array(xo.dict.v['Matrix']);
+          final mm = matrix != null && matrix.length == 6 && matrix.every((x) => x is num)
+              ? [for (final x in matrix) (x! as num).toDouble()]
+              : _identity;
+          active.add(xo);
+          try {
+            _collectImages(
+              doc,
+              content,
+              doc.dict(xo.dict.v['Resources']) ?? resources,
+              _mul(mm, ctm),
+              depth + 1,
+              out,
+              active,
+            );
+          } finally {
+            active.remove(xo);
+          }
+        }
+      case 'BI':
+        _skipInlineImage(lx);
+      default:
+        break;
+    }
+    ops = [];
+  }
+}
+
+/// Rotation de la page (/Rotate, héritable), multiple de 90 seulement.
+int _pageRotation(_Doc doc, _Dict page) {
+  _Dict? d = page;
+  for (var i = 0; i < 32 && d != null; i++) {
+    final r = doc.number(d.v['Rotate']);
+    if (r != null) return _isInt(r) && r.toInt() % 90 == 0 ? (r.toInt() % 360 + 360) % 360 : 0;
+    d = doc.dict(d.v['Parent']);
+  }
+  return 0;
+}
+
+/// Images des pages d'un PDF scanné, pour la reconnaissance de texte (ADR-0047) : sur chacune des premières pages, la
+/// plus grande image peinte et lisible (JPEG transmis tel quel ; gris, RVB, CMJN, ICC ou indexée convertie en niveaux
+/// de gris). Aucun envoi ; lève [PdfError] si le fichier ne peut pas être lu ou si aucune page n'a d'image lisible.
+PdfScan readPdfPageImages(Uint8List bytes, {int maxPages = PdfScanLimits.maxPages}) {
+  if (bytes.length > PdfLimits.maxBytes) throw const PdfError(PdfErrorKind.tooLarge);
+  if (!_latin1(bytes, 0, math.min(1024, bytes.length)).contains('%PDF-')) {
+    throw const PdfError(PdfErrorKind.notPdf);
+  }
+  final doc = _Doc(bytes);
+  if (doc.encrypted) throw const PdfError(PdfErrorKind.encrypted);
+  final pages = doc.pages();
+  if (pages.isEmpty) throw _malformed();
+  final images = <PdfPageImage>[];
+  final missing = <int>[];
+  for (var index = 0; index < pages.length && index < maxPages; index++) {
+    final page = pages[index];
+    PdfPageImage? found;
+    try {
+      final contents = doc.resolve(page.dict.v['Contents']);
+      final streams = contents is List<Object?> ? [for (final c in contents) doc.resolve(c)] : [contents];
+      final parts = BytesBuilder(copy: false);
+      for (final s in streams) {
+        final data = s is _Stream ? doc.decode(s) : null;
+        if (data != null) {
+          parts
+            ..add(data)
+            ..addByte(0x0a);
+        }
+      }
+      final candidates = <_Candidate>[];
+      _collectImages(doc, parts.takeBytes(), page.resources, _identity, 0, candidates, Set<_Stream>.identity());
+      // Tri stable : à aire égale, la première image peinte l'emporte.
+      final ordered = [for (var i = 0; i < candidates.length; i++) (candidates[i], i)]
+        ..sort((a, b) {
+          final byArea = b.$1.area.compareTo(a.$1.area);
+          return byArea != 0 ? byArea : a.$2.compareTo(b.$2);
+        });
+      for (final (c, _) in ordered.take(PdfScanLimits.maxCandidates)) {
+        final img = _convertImage(doc, c);
+        if (img == null) continue;
+        final rotation = (_orientation(c.ctm) + _pageRotation(doc, page.dict)) % 360;
+        final (kind, width, height, data) = img;
+        if (kind == PdfImageKind.gray) {
+          final (rotated, w2, h2) = _rotateGray(data, width, height, rotation);
+          found = PdfPageImage(page: index + 1, kind: kind, width: w2, height: h2, rotation: 0, data: rotated);
+        } else {
+          found = PdfPageImage(
+            page: index + 1,
+            kind: kind,
+            width: width,
+            height: height,
+            rotation: rotation,
+            data: data,
+          );
+        }
+        break;
+      }
+    } on PdfError catch (e) {
+      if (e.kind != PdfErrorKind.malformed) rethrow;
+    } on Object {
+      found = null;
+    }
+    if (found != null) {
+      images.add(found);
+    } else {
+      missing.add(index + 1);
+    }
+  }
+  if (images.isEmpty) throw const PdfError(PdfErrorKind.noImage);
+  return PdfScan(pages: pages.length, images: images, missing: missing, skipped: math.max(0, pages.length - maxPages));
 }

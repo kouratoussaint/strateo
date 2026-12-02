@@ -14,6 +14,7 @@ import 'package:strateo_app/data/social.dart';
 import 'package:strateo_app/data/workspace_detail.dart';
 import 'package:strateo_app/data/workspaces.dart';
 import 'package:strateo_app/imports/file_source.dart';
+import 'package:strateo_app/imports/page_image.dart';
 import 'package:strateo_app/imports/pdf.dart';
 import 'package:strateo_app/offline/connectivity.dart';
 import 'package:strateo_app/offline/outbox.dart';
@@ -981,14 +982,24 @@ class FakeNetworkStatus implements NetworkStatus {
 
 /// Lecture de texte simulée (OCR, ADR-0044) : paragraphes fournis par le test.
 class FakeOcr implements OcrEngine {
-  /// Paragraphes renvoyés ; une erreur simule un échec.
+  /// Paragraphes renvoyés (ou fonction de la page) ; une erreur simule un échec.
   Object next = const <OcrBlock>[];
   final calls = <({int bytes, int page})>[];
 
+  /// Rotation demandée et signature du fichier (« PNG », JPEG « ÿØ ») pour chaque appel.
+  final rotations = <int>[];
+  final kinds = <String>[];
+
   @override
-  Future<List<OcrBlock>> recognize(Uint8List image, int page) async {
+  Future<List<OcrBlock>> recognize(Uint8List image, int page, {int rotation = 0}) async {
     calls.add((bytes: image.length, page: page));
-    final n = next;
+    rotations.add(rotation);
+    kinds.add(
+      image.length > 3 && image[1] == 0x50 && image[2] == 0x4e
+          ? 'png'
+          : (image.isNotEmpty && image[0] == 0xff ? 'jpeg' : 'autre'),
+    );
+    final n = next is Object Function(int) ? (next as Object Function(int))(page) : next;
     if (n is Exception) throw n;
     return [...(n as List<OcrBlock>)];
   }
@@ -1041,6 +1052,7 @@ class Fakes {
     themeStore: themeStore,
     decodeImage: (bytes) async => decodeImageBytes(bytes),
     readPdf: (bytes) async => readPdfText(bytes),
+    scanPdf: (bytes) async => readPdfPageFiles(bytes),
     ocr: ocr,
     prepareLogoBytes: (bytes) async => prepareLogo(
       bytes,

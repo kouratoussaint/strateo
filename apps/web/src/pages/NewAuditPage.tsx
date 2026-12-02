@@ -492,9 +492,11 @@ function Editor({
             <li>
               Profil : {draft.profile.enabled ? 'relevé' : 'non relevé'}
               {draft.profile.enabled && draft.profile.importLabel
-                ? draft.profile.importLabel.includes('capture')
-                  ? ' (bio tirée d’une capture, lue par reconnaissance de texte)'
-                  : ' (bio tirée d’un PDF)'
+                ? draft.profile.importLabel.includes('PDF scanné')
+                  ? ' (bio tirée d’un PDF scanné, lu par reconnaissance de texte)'
+                  : draft.profile.importLabel.includes('capture')
+                    ? ' (bio tirée d’une capture, lue par reconnaissance de texte)'
+                    : ' (bio tirée d’un PDF)'
                 : ''}
             </li>
             <li>Statistiques du compte : {draft.account.enabled ? 'renseignées' : 'non renseignées'}</li>

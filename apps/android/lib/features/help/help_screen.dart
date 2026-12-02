@@ -12,7 +12,8 @@ class HelpScreen extends StatelessWidget {
     'Un audit porte sur un espace (votre activité, ou celle d’un client), un réseau et une période. Choisissez le type '
         'd’audit : complet, profil, visuels, textes et légendes, performances, publicité créative ou prospect.',
     'Les données viennent de vous : saisie guidée, export CSV ou Excel de vos publications ou des statistiques du '
-        'compte, textes d’un PDF ou d’une capture d’écran (texte reconnu sur l’appareil, à vérifier), images publiées. '
+        'compte, textes d’un PDF ou d’une capture d’écran (texte des captures et des PDF scannés reconnu sur l’appareil, à '
+        'vérifier), images publiées. '
         'Stratéo ne se connecte pas à vos comptes et ne vous demande jamais le '
         'mot de passe d’un réseau social.',
     'Avant l’analyse, vous vérifiez ce qui a été lu ou saisi. L’analyse (Stratéo Core) se fait sur votre appareil, sans '

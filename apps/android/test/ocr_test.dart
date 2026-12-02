@@ -1,5 +1,7 @@
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:strateo_app/imports/ocr.dart';
+import 'package:strateo_app/imports/ocr_tesseract.dart';
 
 OcrLine line(String text, int y0, {double confidence = 90, int paragraph = 0}) =>
     OcrLine(text: '$text\n', confidence: confidence, paragraph: paragraph, x0: 10, y0: y0, x1: 400, y1: y0 + 40);
@@ -51,5 +53,55 @@ void main() {
       'y1': 4,
     });
     expect((l.text, l.confidence, l.paragraph, l.x0, l.y1), ('Bonjour', 91.0, 0, 1, 4));
+  });
+
+  group('canal natif (Tesseract4Android, MainActivity.kt)', () {
+    TestWidgetsFlutterBinding.ensureInitialized();
+    const channel = MethodChannel('test/ocr');
+    final calls = <MethodCall>[];
+    Object? Function(MethodCall call) answer = (_) => const <Object?>[];
+
+    setUp(() {
+      calls.clear();
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, (call) async {
+        calls.add(call);
+        return answer(call);
+      });
+    });
+
+    tearDown(
+      () => TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger.setMockMethodCallHandler(channel, null),
+    );
+
+    test('image, données de langue et rotation transmises ; lignes regroupées en paragraphes', () async {
+      answer = (_) => [
+        {'text': 'Pagnes tissés', 'confidence': 93, 'paragraph': 0, 'x0': 0, 'y0': 0, 'x1': 300, 'y1': 40},
+      ];
+      final ocr = TesseractOcr(channel: channel, prepare: () async => '/donnees');
+      final blocks = await ocr.recognize(Uint8List.fromList([1, 2, 3]), 2, rotation: 90);
+      expect([for (final b in blocks) (b.text, b.page)], [('Pagnes tissés', 2)]);
+      expect(calls.single.method, 'recognize');
+      final args = calls.single.arguments as Map<Object?, Object?>;
+      expect((args['dataPath'], args['rotation'], (args['image']! as Uint8List).length), ('/donnees', 90, 3));
+      await ocr.recognize(Uint8List(1), 1);
+      expect((calls.last.arguments as Map<Object?, Object?>)['rotation'], 0);
+    });
+
+    test('erreurs du canal traduites ; préparation des données en échec : module indisponible', () async {
+      final ocr = TesseractOcr(channel: channel, prepare: () async => '/donnees');
+      for (final (code, kind) in [
+        ('too_large', OcrErrorKind.tooLarge),
+        ('unavailable', OcrErrorKind.unavailable),
+        ('autre', OcrErrorKind.unreadable),
+      ]) {
+        answer = (_) => throw PlatformException(code: code);
+        await expectLater(ocr.recognize(Uint8List(1), 1), throwsA(isA<OcrError>().having((e) => e.kind, 'kind', kind)));
+      }
+      final broken = TesseractOcr(channel: channel, prepare: () async => throw StateError('stockage'));
+      await expectLater(
+        broken.recognize(Uint8List(1), 1),
+        throwsA(isA<OcrError>().having((e) => e.kind, 'kind', OcrErrorKind.unavailable)),
+      );
+    });
   });
 }

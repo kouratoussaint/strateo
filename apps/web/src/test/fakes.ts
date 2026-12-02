@@ -900,14 +900,18 @@ export class FakeLogoCodec implements LogoCodec {
 
 /** Lecture de texte simulée (OCR, ADR-0044) : paragraphes fournis par le test. */
 export class FakeOcr implements OcrEngine {
-  /** Paragraphes renvoyés ; une erreur simule un échec (module indisponible, image illisible). */
-  next: readonly OcrBlock[] | Error = [];
+  /** Paragraphes renvoyés (ou fonction de la page) ; une erreur simule un échec (module indisponible, image illisible). */
+  next: readonly OcrBlock[] | Error | ((page: number) => readonly OcrBlock[] | Error) = [];
   readonly calls: { name: string; page: number }[] = [];
+  /** Type des images reçues (JPEG ou PNG pour les pages d'un PDF scanné). */
+  readonly types: string[] = [];
 
   async recognize(image: Blob, page: number): Promise<OcrBlock[]> {
     this.calls.push({ name: image instanceof File ? image.name : 'blob', page });
-    if (this.next instanceof Error) throw this.next;
-    return [...this.next];
+    this.types.push(image.type);
+    const result = typeof this.next === 'function' ? this.next(page) : this.next;
+    if (result instanceof Error) throw result;
+    return [...result];
   }
 }
 
