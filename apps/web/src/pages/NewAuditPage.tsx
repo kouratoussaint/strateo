@@ -1,0 +1,564 @@
+import { runCoreAudit, type CoreAuditResult } from '@strateo/audit-engine';
+import { POST_FORMATS, type PostFormat } from '@strateo/analytics-engine';
+import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { useMemo, useState, type ReactNode } from 'react';
+import { Link, useNavigate, useParams } from 'react-router';
+import {
+  AUDIT_TYPE_LABELS,
+  DRAFT_AUDIT_TYPES,
+  emptyDraft,
+  emptyPost,
+  PROFILE_FLAGS,
+  PROFILE_TEXT_FIELDS,
+  toAuditData,
+  validateDraft,
+  type AuditDraft,
+  type DraftAuditType,
+  type DraftIssue,
+  type DraftSource,
+  type ProfileFlag,
+  type ProfileTextField,
+  type TriState,
+} from '../audit/draft';
+import { describeReasons } from '../audit/describe';
+import { DIMENSION_LABELS, FRAMEWORK } from '../audit/framework';
+import { PRIORITY_LABELS, PRIORITY_TONES } from '../audit/labels';
+import { toSavePayload } from '../audit/payload';
+import { addDays, todayIn } from '../audit/time';
+import { Alert, Badge, Button, Card, ErrorState, LoadingState, ScoreGauge, SelectField, TextArea, TextField } from '../components/ui';
+import { dataErrorMessage } from '../data/messages';
+import { PLATFORMS, type Platform } from '../data/social';
+import { useSaveAudit } from '../data/useAudits';
+import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
+import { canManage, type WorkspaceDetail } from '../data/workspace-detail';
+import { usePageTitle } from '../hooks/usePageTitle';
+
+const TEXT_LABELS: Readonly<Record<ProfileTextField, { label: string; help?: string; multiline?: boolean }>> = {
+  name: { label: 'Nom affiché du profil' },
+  bio: { label: 'Bio ou description', multiline: true },
+  category: { label: 'Catégorie' },
+  contactText: { label: 'Coordonnées visibles', help: 'Téléphone, WhatsApp, e-mail tels qu’ils apparaissent.' },
+  location: { label: 'Adresse ou localisation' },
+  hours: { label: 'Horaires' },
+  links: { label: 'Liens du profil', help: 'Un lien par ligne ou séparés par des espaces.', multiline: true },
+};
+
+const FLAG_LABELS: Readonly<Record<ProfileFlag, string>> = {
+  photoPresent: 'Photo de profil',
+  coverPresent: 'Photo de couverture',
+  servicesDescribed: 'Produits ou services décrits',
+  catalogPresent: 'Catalogue ou boutique',
+  reviewsPresent: 'Avis clients visibles',
+  faqPresent: 'Questions fréquentes ou réponses rapides',
+  conversionPathPresent: 'Moyen de commander ou réserver',
+};
+
+const FORMAT_LABELS: Readonly<Record<PostFormat, string>> = {
+  image: 'Image',
+  carousel: 'Carrousel',
+  video: 'Vidéo',
+  reel: 'Reel ou vidéo courte',
+  story: 'Story',
+  text: 'Texte',
+  link: 'Lien',
+  other: 'Autre',
+};
+
+const TRI_LABELS: Readonly<Record<TriState, string>> = { yes: 'Oui', no: 'Non', unknown: 'Non relevé' };
+
+function Step({ title, children }: { title: string; children: ReactNode }) {
+  return (
+    <Card className="flex flex-col gap-4 p-6">
+      <h2 className="text-h3 font-semibold text-fg">{title}</h2>
+      {children}
+    </Card>
+  );
+}
+
+function issueFor(issues: readonly DraftIssue[], field: string): string | undefined {
+  return issues.find((i) => i.field === field)?.message;
+}
+
+let postSeq = 0;
+
+function Editor({
+  w,
+  initial,
+  onDone,
+}: {
+  w: WorkspaceDetail;
+  initial: AuditDraft | null;
+  onDone: (draft: AuditDraft, result: CoreAuditResult, sources: DraftSource[]) => void;
+}) {
+  const tz = w.profile?.timezone ?? 'Africa/Ouagadougou';
+  const today = todayIn(tz);
+  const [draft, setDraft] = useState<AuditDraft>(
+    () =>
+      initial ??
+      emptyDraft({
+      type: w.type === 'prospect' ? 'prospect' : 'full',
+      platform: w.socialAccounts[0]?.platform ?? '',
+      periodStart: addDays(today, -29),
+      periodEnd: today,
+      }),
+  );
+  const [step, setStep] = useState<1 | 2 | 3>(initial ? 2 : 1);
+  const [issues, setIssues] = useState<DraftIssue[]>([]);
+  const [engineError, setEngineError] = useState<string | null>(null);
+  const update = (patch: Partial<AuditDraft>) => setDraft((d) => ({ ...d, ...patch }));
+  const accounts = w.socialAccounts.filter((a) => draft.platform === '' || a.platform === draft.platform);
+
+  const analyse = () => {
+    const found = validateDraft(draft);
+    setIssues(found);
+    if (found.length > 0) return;
+    try {
+      const { data, sources } = toAuditData(draft, {
+        sector: w.profile?.sectorId ?? null,
+        timezone: tz,
+        newId: () => crypto.randomUUID(),
+        nowIso: new Date().toISOString(),
+      });
+      onDone(draft, runCoreAudit(FRAMEWORK, data), sources);
+    } catch {
+      setEngineError('Les données saisies n’ont pas pu être analysées. Vérifiez les valeurs puis réessayez.');
+    }
+  };
+
+  const setText = (f: ProfileTextField, patch: Partial<{ value: string; absent: boolean }>) =>
+    update({ profile: { ...draft.profile, text: { ...draft.profile.text, [f]: { ...draft.profile.text[f], ...patch } } } });
+
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="text-secondary text-fg-muted">Étape {step} sur 4</p>
+      {step === 1 ? (
+        <Step title="Paramètres de l’audit">
+          <SelectField
+            label="Type d’audit"
+            value={draft.type}
+            onChange={(e) => update({ type: e.target.value as DraftAuditType })}
+            options={DRAFT_AUDIT_TYPES.map((t) => ({ value: t, label: AUDIT_TYPE_LABELS[t] }))}
+            help={draft.type === 'prospect' ? 'Uniquement des données professionnelles publiques et autorisées.' : undefined}
+          />
+          <SelectField
+            label="Réseau"
+            value={draft.platform}
+            onChange={(e) => update({ platform: e.target.value as Platform | '', accountId: null })}
+            options={[{ value: '', label: 'Non précisé (pondération générale)' }, ...PLATFORMS.map((p) => ({ value: p, label: p }))]}
+          />
+          {accounts.length > 0 ? (
+            <SelectField
+              label="Profil analysé"
+              value={draft.accountId ?? ''}
+              onChange={(e) => update({ accountId: e.target.value || null })}
+              options={[{ value: '', label: 'Non lié à un profil enregistré' }, ...accounts.map((a) => ({ value: a.id, label: `${a.platform} · ${a.handle ?? a.profileUrl}` }))]}
+            />
+          ) : null}
+          <div className="grid gap-4 sm:grid-cols-2">
+            <TextField label="Début de la période" type="date" required value={draft.periodStart} onChange={(e) => update({ periodStart: e.target.value })} />
+            <TextField
+              label="Fin de la période"
+              type="date"
+              required
+              value={draft.periodEnd}
+              onChange={(e) => update({ periodEnd: e.target.value })}
+              error={issueFor(issues, 'period')}
+            />
+          </div>
+          <div className="flex justify-end">
+            <Button onClick={() => setStep(2)}>Continuer</Button>
+          </div>
+        </Step>
+      ) : null}
+
+      {step === 2 ? (
+        <>
+          <Step title="Profil">
+            <label className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                className="size-5 accent-(--st-primary)"
+                checked={draft.profile.enabled}
+                onChange={(e) => update({ profile: { ...draft.profile, enabled: e.target.checked } })}
+              />
+              <span className="text-fg">J’ai relevé le profil</span>
+            </label>
+            {draft.profile.enabled ? (
+              <>
+                <p className="text-secondary text-fg-muted">
+                  Laissez vide ce que vous n’avez pas relevé (N/D, jamais compté comme 0). Cochez « Absent du profil » si l’élément manque
+                  vraiment.
+                </p>
+                <SelectField
+                  label="Origine des informations"
+                  value={draft.profile.source}
+                  onChange={(e) => update({ profile: { ...draft.profile, source: e.target.value as 'manual_entry' | 'screenshot' } })}
+                  options={[
+                    { value: 'manual_entry', label: 'Saisie à partir du profil' },
+                    { value: 'screenshot', label: 'Relevé sur une capture d’écran' },
+                  ]}
+                />
+                {PROFILE_TEXT_FIELDS.map((f) => {
+                  const cfg = TEXT_LABELS[f];
+                  const c = draft.profile.text[f];
+                  const Field = cfg.multiline ? TextArea : TextField;
+                  return (
+                    <div key={f} className="flex flex-col gap-2">
+                      <Field
+                        label={cfg.label}
+                        help={cfg.help}
+                        value={c.value}
+                        disabled={c.absent}
+                        rows={cfg.multiline ? 3 : undefined}
+                        onChange={(e: { target: { value: string } }) => setText(f, { value: e.target.value })}
+                      />
+                      <label className="flex items-center gap-2 text-secondary text-fg">
+                        <input type="checkbox" className="size-5 accent-(--st-primary)" checked={c.absent} onChange={(e) => setText(f, { absent: e.target.checked })} />
+                        {cfg.label} : absent du profil
+                      </label>
+                    </div>
+                  );
+                })}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {PROFILE_FLAGS.map((f) => (
+                    <SelectField
+                      key={f}
+                      label={FLAG_LABELS[f]}
+                      value={draft.profile.flags[f]}
+                      onChange={(e) => update({ profile: { ...draft.profile, flags: { ...draft.profile.flags, [f]: e.target.value as TriState } } })}
+                      options={(['unknown', 'yes', 'no'] as const).map((t) => ({ value: t, label: TRI_LABELS[t] }))}
+                    />
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </Step>
+
+          <Step title="Statistiques du compte sur la période">
+            <label className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                className="size-5 accent-(--st-primary)"
+                checked={draft.account.enabled}
+                onChange={(e) => update({ account: { ...draft.account, enabled: e.target.checked } })}
+              />
+              <span className="text-fg">J’ai les statistiques du compte</span>
+            </label>
+            {draft.account.enabled ? (
+              <>
+                <SelectField
+                  label="Origine des statistiques"
+                  value={draft.account.source}
+                  onChange={(e) => update({ account: { ...draft.account, source: e.target.value as 'manual_entry' | 'export' } })}
+                  options={[
+                    { value: 'manual_entry', label: 'Recopiées depuis le tableau de bord du réseau' },
+                    { value: 'export', label: 'Export officiel du réseau' },
+                  ]}
+                />
+                <div className="grid gap-4 sm:grid-cols-2">
+                  {(
+                    [
+                      ['followersStart', 'Abonnés au début'],
+                      ['followersEnd', 'Abonnés à la fin'],
+                      ['reach', 'Portée (comptes touchés)'],
+                      ['interactions', 'Interactions totales'],
+                    ] as const
+                  ).map(([f, label]) => (
+                    <TextField
+                      key={f}
+                      label={label}
+                      inputMode="decimal"
+                      value={draft.account[f]}
+                      onChange={(e) => update({ account: { ...draft.account, [f]: e.target.value } })}
+                      error={issueFor(issues, `account.${f}`)}
+                      help="Vide = non relevé."
+                    />
+                  ))}
+                </div>
+              </>
+            ) : null}
+          </Step>
+
+          <Step title="Publications de la période">
+            <label className="flex items-center gap-3">
+              <input
+                type="checkbox"
+                className="size-5 accent-(--st-primary)"
+                checked={draft.posts.enabled}
+                onChange={(e) => update({ posts: { ...draft.posts, enabled: e.target.checked } })}
+              />
+              <span className="text-fg">Je saisis des publications</span>
+            </label>
+            {draft.posts.enabled ? (
+              <>
+                <label className="flex items-start gap-3">
+                  <input
+                    type="checkbox"
+                    className="mt-1 size-5 accent-(--st-primary)"
+                    checked={draft.posts.complete}
+                    onChange={(e) => update({ posts: { ...draft.posts, complete: e.target.checked } })}
+                  />
+                  <span className="text-fg">
+                    Toutes les publications de la période sont saisies
+                    <span className="block text-secondary text-fg-muted">
+                      Sinon, il s’agit d’un échantillon : la fréquence et la régularité restent non disponibles.
+                    </span>
+                  </span>
+                </label>
+                <ol className="flex flex-col gap-4">
+                  {draft.posts.items.map((p, i) => {
+                    const set = (patch: Partial<typeof p>) =>
+                      update({ posts: { ...draft.posts, items: draft.posts.items.map((x) => (x.key === p.key ? { ...x, ...patch } : x)) } });
+                    return (
+                      <li key={p.key} className="flex flex-col gap-3 rounded-button border border-border p-4">
+                        <div className="flex items-center justify-between">
+                          <h3 className="font-semibold text-fg">Publication {i + 1}</h3>
+                          <Button
+                            variant="ghost"
+                            size="sm"
+                            icon={<Trash2 aria-hidden className="size-5" />}
+                            aria-label={`Retirer la publication ${i + 1}`}
+                            onClick={() => update({ posts: { ...draft.posts, items: draft.posts.items.filter((x) => x.key !== p.key) } })}
+                          >
+                            Retirer
+                          </Button>
+                        </div>
+                        <div className="grid gap-3 sm:grid-cols-3">
+                          <TextField label={`Date (publication ${i + 1})`} type="date" value={p.date} onChange={(e) => set({ date: e.target.value })} error={issueFor(issues, `posts.${i}.date`)} />
+                          <TextField label={`Heure (publication ${i + 1})`} type="time" value={p.time} onChange={(e) => set({ time: e.target.value })} />
+                          <SelectField
+                            label={`Format (publication ${i + 1})`}
+                            value={p.format}
+                            onChange={(e) => set({ format: e.target.value as PostFormat })}
+                            options={POST_FORMATS.map((f) => ({ value: f, label: FORMAT_LABELS[f] }))}
+                          />
+                        </div>
+                        <TextArea label={`Légende (publication ${i + 1})`} rows={3} value={p.caption} onChange={(e) => set({ caption: e.target.value })} />
+                        <div className="grid gap-3 sm:grid-cols-5">
+                          {(
+                            [
+                              ['reactions', 'Réactions'],
+                              ['comments', 'Commentaires'],
+                              ['shares', 'Partages'],
+                              ['saves', 'Enregistrements'],
+                              ['reach', 'Portée'],
+                            ] as const
+                          ).map(([f, label]) => (
+                            <TextField
+                              key={f}
+                              label={`${label} (publication ${i + 1})`}
+                              inputMode="decimal"
+                              value={p[f]}
+                              onChange={(e) => set({ [f]: e.target.value })}
+                              error={issueFor(issues, `posts.${i}.${f}`)}
+                            />
+                          ))}
+                        </div>
+                      </li>
+                    );
+                  })}
+                </ol>
+                <div>
+                  <Button
+                    variant="secondary"
+                    icon={<Plus aria-hidden className="size-5" />}
+                    onClick={() => update({ posts: { ...draft.posts, items: [...draft.posts.items, emptyPost(`pub-${++postSeq}`)] } })}
+                  >
+                    Ajouter une publication
+                  </Button>
+                </div>
+              </>
+            ) : null}
+          </Step>
+
+          <Step title="Mots-clés métier">
+            <TextArea
+              label="Mots-clés"
+              rows={2}
+              value={draft.keywords}
+              onChange={(e) => update({ keywords: e.target.value })}
+              help="Séparés par des virgules, par exemple : pagne, couture, Ouagadougou."
+            />
+          </Step>
+          <div className="flex justify-between">
+            <Button variant="ghost" onClick={() => setStep(1)}>
+              Retour
+            </Button>
+            <Button onClick={() => setStep(3)}>Vérifier</Button>
+          </div>
+        </>
+      ) : null}
+
+      {step === 3 ? (
+        <Step title="Vérification">
+          <ul className="flex list-disc flex-col gap-1 pl-5 text-fg">
+            <li>
+              {AUDIT_TYPE_LABELS[draft.type]} · {draft.platform || 'réseau non précisé'} · du {draft.periodStart} au {draft.periodEnd}
+            </li>
+            <li>Profil : {draft.profile.enabled ? 'relevé' : 'non relevé'}</li>
+            <li>Statistiques du compte : {draft.account.enabled ? 'renseignées' : 'non renseignées'}</li>
+            <li>
+              Publications : {draft.posts.enabled ? `${draft.posts.items.length} (${draft.posts.complete ? 'liste complète' : 'échantillon'})` : 'aucune'}
+            </li>
+          </ul>
+          <label className="flex items-start gap-3">
+            <input
+              type="checkbox"
+              className="mt-1 size-5 accent-(--st-primary)"
+              checked={draft.attested}
+              onChange={(e) => update({ attested: e.target.checked })}
+            />
+            <span className="text-fg">
+              Ces données proviennent de sources que j’ai le droit d’utiliser (mon compte, un accès accordé par le client ou des informations
+              publiques). Aucun mot de passe de réseau social n’a été utilisé.
+            </span>
+          </label>
+          {issues.length > 0 ? (
+            <Alert tone="danger" title="À corriger avant l’analyse">
+              <ul className="list-disc pl-5">
+                {issues.map((i) => (
+                  <li key={`${i.field}-${i.message}`}>{i.message}</li>
+                ))}
+              </ul>
+            </Alert>
+          ) : null}
+          {engineError ? (
+            <Alert tone="danger" title="Analyse impossible">
+              {engineError}
+            </Alert>
+          ) : null}
+          <div className="flex justify-between">
+            <Button variant="ghost" onClick={() => setStep(2)}>
+              Retour
+            </Button>
+            <Button onClick={analyse}>Analyser</Button>
+          </div>
+        </Step>
+      ) : null}
+    </div>
+  );
+}
+
+function Preview({
+  w,
+  draft,
+  result,
+  sources,
+  onBack,
+}: {
+  w: WorkspaceDetail;
+  draft: AuditDraft;
+  result: CoreAuditResult;
+  sources: DraftSource[];
+  onBack: () => void;
+}) {
+  const navigate = useNavigate();
+  const save = useSaveAudit(w.id);
+  // Identifiant et date fixés une fois : un nouvel essai d'enregistrement ne crée pas de doublon.
+  const [auditId] = useState(() => crypto.randomUUID());
+  const [capturedAt] = useState(() => new Date().toISOString());
+  const payload = useMemo(
+    () => toSavePayload({ auditId, workspaceId: w.id, draft, sources, result, framework: FRAMEWORK, capturedAtIso: capturedAt }),
+    [auditId, w.id, draft, sources, result, capturedAt],
+  );
+  const s = result.score;
+  const recs = result.recommendations.recommendations;
+  return (
+    <div className="flex flex-col gap-6">
+      <p className="text-secondary text-fg-muted">Étape 4 sur 4</p>
+      <Step title="Résultat de l’analyse">
+        <ScoreGauge score={s.globalScore} coverage={s.coverage} status={s.status} reliability={s.reliability} />
+        <ul className="grid gap-2 sm:grid-cols-2">
+          {s.dimensions
+            .filter((d) => !d.excluded)
+            .map((d) => (
+              <li key={d.id} className="flex justify-between gap-2 rounded-button border border-border px-3 py-2">
+                <span className="text-fg">{DIMENSION_LABELS[d.id] ?? d.id}</span>
+                <span className="font-medium text-fg">{d.score === null ? 'N/D' : `${new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 }).format(d.score)} / 100`}</span>
+              </li>
+            ))}
+        </ul>
+        <p className="text-secondary text-fg-muted">
+          {s.evaluatedCount} critère(s) noté(s), {s.unavailableCount} non disponible(s) faute de données, {s.notApplicableCount} hors du périmètre de cet audit.
+        </p>
+      </Step>
+      <Step title={`Recommandations (${recs.length})`}>
+        {recs.length === 0 ? <p className="text-fg-muted">Aucune recommandation ne peut être justifiée par les données saisies.</p> : null}
+        <ol className="flex flex-col gap-3">
+          {recs.slice(0, 5).map((r) => (
+            <li key={r.ruleId} className="flex flex-col gap-1 rounded-button border border-border p-4">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={PRIORITY_TONES[r.priorityLevel]}>{PRIORITY_LABELS[r.priorityLevel]}</Badge>
+                <span className="font-semibold text-fg">{r.title}</span>
+              </div>
+              <p className="text-fg">{r.action}</p>
+              <p className="text-secondary text-fg-muted">Pourquoi : {describeReasons(r.reasons)}</p>
+            </li>
+          ))}
+        </ol>
+        {recs.length > 5 ? <p className="text-secondary text-fg-muted">Toutes les recommandations seront visibles après l’enregistrement.</p> : null}
+      </Step>
+      {save.isError ? (
+        <Alert tone="danger" title="Enregistrement impossible">
+          {dataErrorMessage(save.error)} Vous pouvez réessayer sans risque de doublon.
+        </Alert>
+      ) : null}
+      {!canManage(w) && w.archived ? <Alert tone="warning" title="Espace archivé : l’audit ne peut pas être enregistré." /> : null}
+      <div className="flex justify-between">
+        <Button variant="ghost" onClick={onBack} disabled={save.isPending}>
+          Modifier les données
+        </Button>
+        <Button
+          loading={save.isPending}
+          disabled={w.archived}
+          onClick={() => save.mutate(payload, { onSuccess: (id) => void navigate(`/audits/${id}`, { replace: true }) })}
+        >
+          Enregistrer l’audit
+        </Button>
+      </div>
+    </div>
+  );
+}
+
+/** Nouvel audit en mode Core : paramètres, données, vérification, analyse sur l'appareil, enregistrement. */
+export function NewAuditPage() {
+  usePageTitle('Nouvel audit');
+  const { id = '' } = useParams();
+  const detail = useWorkspaceDetail(id);
+  const [analysis, setAnalysis] = useState<{ draft: AuditDraft; result: CoreAuditResult; sources: DraftSource[] } | null>(null);
+  // Brouillon conservé quand on revient modifier les données après l'analyse.
+  const [editing, setEditing] = useState<AuditDraft | null>(null);
+
+  if (detail.isPending) return <LoadingState label="Chargement de l’espace…" />;
+  if (detail.isError) {
+    return <ErrorState titleAs="h1" title="Espace indisponible" description={dataErrorMessage(detail.error)} onRetry={() => void detail.refetch()} />;
+  }
+  const w = detail.data;
+  return (
+    <div className="mx-auto flex max-w-3xl flex-col gap-6">
+      <div className="flex flex-col gap-2">
+        <Link to={`/espaces/${w.id}`} className="inline-flex items-center gap-1 text-secondary text-primary-fg underline underline-offset-4">
+          <ArrowLeft aria-hidden className="size-4" /> {w.name}
+        </Link>
+        <h1 className="text-h1 font-bold text-fg">Nouvel audit</h1>
+        <p className="text-fg-muted">Analyse par le moteur Stratéo Core, sur cet appareil, à partir des données que vous fournissez.</p>
+      </div>
+      {w.archived ? (
+        <Alert tone="warning" title="Espace archivé">
+          Réactivez l’espace pour réaliser un audit.
+        </Alert>
+      ) : analysis ? (
+        <Preview
+          w={w}
+          {...analysis}
+          onBack={() => {
+            setEditing(analysis.draft);
+            setAnalysis(null);
+          }}
+        />
+      ) : (
+        <Editor w={w} initial={editing} onDone={(draft, result, sources) => setAnalysis({ draft, result, sources })} />
+      )}
+    </div>
+  );
+}

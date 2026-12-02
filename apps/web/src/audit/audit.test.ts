@@ -1,0 +1,153 @@
+import { runCoreAudit } from '@strateo/audit-engine';
+import { describe, expect, it } from 'vitest';
+import { describeReason } from './describe';
+import { emptyDraft, emptyPost, toAuditData, validateDraft, type AuditDraft } from './draft';
+import { FRAMEWORK } from './framework';
+import { parseFrenchNumber } from './numbers';
+import { toSavePayload } from './payload';
+import { addDays, offsetMinutesAt, todayIn, zonedToUtcMs } from './time';
+
+let n = 0;
+const ctx = (timezone = 'Africa/Ouagadougou') => ({
+  sector: 'mode',
+  timezone,
+  newId: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`,
+  nowIso: '2026-12-02T10:00:00.000Z',
+});
+
+function draft(patch: Partial<AuditDraft> = {}): AuditDraft {
+  return { ...emptyDraft({ type: 'full', platform: 'Instagram', periodStart: '2026-11-01', periodEnd: '2026-11-30' }), attested: true, ...patch };
+}
+
+describe('nombres et dates', () => {
+  it('lit les nombres saisis en français ; vide = non relevé', () => {
+    expect(parseFrenchNumber('1 500')).toBe(1500);
+    expect(parseFrenchNumber('1 234 567')).toBe(1234567);
+    expect(parseFrenchNumber('12,5')).toBe(12.5);
+    expect(parseFrenchNumber('  ')).toBeUndefined();
+    expect(parseFrenchNumber('-3')).toBeNaN();
+    expect(parseFrenchNumber('douze')).toBeNaN();
+  });
+
+  it('convertit l’heure locale d’un fuseau en instant UTC, changements d’heure compris', () => {
+    expect(zonedToUtcMs('2026-11-15', '18:30', 'Africa/Ouagadougou')).toBe(Date.UTC(2026, 10, 15, 18, 30));
+    expect(zonedToUtcMs('2026-07-01', '12:00', 'Europe/Paris')).toBe(Date.UTC(2026, 6, 1, 10, 0));
+    expect(zonedToUtcMs('2026-01-15', '12:00', 'Europe/Paris')).toBe(Date.UTC(2026, 0, 15, 11, 0));
+    expect(zonedToUtcMs('2026-02-30', '12:00', 'Africa/Dakar')).toBeNull();
+    expect(zonedToUtcMs('2026-11-15', '25:00', 'Africa/Dakar')).toBeNull();
+    expect(zonedToUtcMs('2026-11-15', '', 'Africa/Dakar')).toBe(Date.UTC(2026, 10, 15, 12, 0));
+    expect(offsetMinutesAt('America/Toronto', Date.UTC(2026, 0, 15))).toBe(-300);
+    expect(todayIn('Africa/Abidjan', Date.UTC(2026, 11, 2, 23, 30))).toBe('2026-12-02');
+    expect(addDays('2026-12-02', -29)).toBe('2026-11-03');
+  });
+});
+
+describe('saisie → données du moteur', () => {
+  it('champ vide = non relevé (N/D), absence cochée = relevé vide, présence à trois états', () => {
+    const base = draft();
+    const d = draft({
+      profile: {
+        ...base.profile,
+        text: { ...base.profile.text, name: { value: ' Maison Lysa ', absent: false }, bio: { value: '', absent: true } },
+        flags: { ...base.profile.flags, photoPresent: 'yes', reviewsPresent: 'no' },
+      },
+    });
+    const { data, sources } = toAuditData(d, ctx());
+    expect(data.profile).toMatchObject({ name: 'Maison Lysa', bio: null, photoPresent: true, reviewsPresent: false, source: 'manual_entry' });
+    expect(data.profile).not.toHaveProperty('category');
+    expect(data.profile).not.toHaveProperty('coverPresent');
+    expect(data.account).toBeUndefined();
+    expect(data.posts).toBeUndefined();
+    expect(sources).toHaveLength(1);
+    expect(sources[0]?.evidenceId).toBe(data.profile?.id);
+    expect(data.sector).toBe('mode');
+    expect(data.utcOffsetMinutes).toBe(0);
+  });
+
+  it('statistiques et publications : nombres lus, N/D omis, dates dans le fuseau de l’espace', () => {
+    const d = draft({
+      account: { enabled: true, source: 'export', followersStart: '1 000', followersEnd: '1 250', reach: '', interactions: '320' },
+      posts: {
+        enabled: true,
+        source: 'manual_entry',
+        complete: true,
+        items: [{ ...emptyPost('p1'), date: '2026-11-10', time: '19:00', format: 'reel', caption: ' Nouveau pagne ', reactions: '45', comments: '' }],
+      },
+    });
+    const { data, sources } = toAuditData(d, ctx('Europe/Paris'));
+    expect(data.account).toMatchObject({ followersStart: 1000, followersEnd: 1250, interactions: 320, source: 'export' });
+    expect(data.account).not.toHaveProperty('reach');
+    expect(data.posts?.complete).toBe(true);
+    expect(data.posts?.items[0]).toEqual({ id: 'p1', publishedAtMs: Date.UTC(2026, 10, 10, 18, 0), format: 'reel', caption: 'Nouveau pagne', metrics: { reactions: 45 } });
+    expect(data.utcOffsetMinutes).toBe(60);
+    expect(sources.map((s) => s.kind)).toEqual(['manual_entry', 'import', 'manual_entry']);
+  });
+
+  it('contrôles : période, nombres, dates hors période, données minimales, attestation', () => {
+    const issues = validateDraft({
+      ...draft({ attested: false, periodStart: '2026-11-30', periodEnd: '2026-11-01' }),
+      profile: { ...draft().profile, enabled: false },
+      account: { ...draft().account, enabled: true, reach: 'beaucoup' },
+      posts: { enabled: true, source: 'manual_entry', complete: false, items: [{ ...emptyPost('x'), date: '2026-12-15', saves: '-1' }] },
+    });
+    expect(issues.map((i) => i.field)).toEqual(['period', 'account.reach', 'posts.0.date', 'posts.0.saves', 'attested']);
+    expect(validateDraft(draft())).toEqual([]);
+    expect(validateDraft({ ...draft(), profile: { ...draft().profile, enabled: false } }).map((i) => i.field)).toEqual(['data']);
+  });
+});
+
+describe('analyse puis enregistrement', () => {
+  it('produit une charge utile cohérente avec la base (N/D sans note, preuves de l’audit)', () => {
+    const base = draft();
+    const d = draft({
+      profile: {
+        ...base.profile,
+        text: {
+          ...base.profile.text,
+          name: { value: 'Maison Lysa', absent: false },
+          bio: { value: 'Pagnes tissés à Ouagadougou', absent: false },
+          contactText: { value: '', absent: true },
+        },
+        flags: { ...base.profile.flags, photoPresent: 'yes' },
+      },
+    });
+    const { data, sources } = toAuditData(d, ctx());
+    const result = runCoreAudit(FRAMEWORK, data);
+    const payload = toSavePayload({ auditId: 'a1', workspaceId: 'w1', draft: d, sources, result, framework: FRAMEWORK, capturedAtIso: '2026-12-02T10:00:00Z' });
+    const evidenceIds = new Set((payload.evidence as { id: string }[]).map((e) => e.id));
+    const criteria = payload.criteria as { status: string; score: number | null; evidence_ids: string[]; method: string }[];
+    expect(criteria).toHaveLength(80);
+    for (const c of criteria) {
+      if (c.status === 'evaluated') {
+        expect(c.score).not.toBeNull();
+        expect(c.evidence_ids.length).toBeGreaterThan(0);
+        expect(c.method).toBe('algorithmic');
+      } else {
+        expect(c.score).toBeNull();
+      }
+      for (const id of c.evidence_ids) expect(evidenceIds.has(id)).toBe(true);
+    }
+    expect(criteria.some((c) => c.status === 'evaluated')).toBe(true);
+    expect(criteria.some((c) => c.status === 'unavailable')).toBe(true);
+    for (const r of payload.recommendations as { evidence_ids: string[]; observation: string; action: string; basis: string }[]) {
+      // Une recommandation fondée sur une donnée manquante n'a, par nature, aucune preuve.
+      if (r.basis !== 'missing_data') expect(r.evidence_ids.length).toBeGreaterThan(0);
+      for (const id of r.evidence_ids) expect(evidenceIds.has(id)).toBe(true);
+      expect(r.observation.length).toBeGreaterThan(0);
+      expect(r.action.length).toBeLessThanOrEqual(500);
+    }
+    expect(payload).toMatchObject({ id: 'a1', workspace_id: 'w1', type: 'full', platform: 'Instagram', final_status: result.finalStatus });
+    expect((payload.sources as { consent: boolean }[])[0]?.consent).toBe(true);
+    expect((payload.score as { engine_version: string }).engine_version).toMatch(/^strateo-core-/);
+  });
+
+  it('justifications lisibles, N/D affiché comme tel', () => {
+    expect(describeReason({ kind: 'fact', subject: 'x', label: 'Part des légendes avec appel à l’action', op: 'lt', threshold: 30, actual: 12.5, unit: 'percent' })).toBe(
+      'Part des légendes avec appel à l’action : 12,5 % (inférieur à 30 %)',
+    );
+    expect(describeReason({ kind: 'fact', subject: 'x', label: 'Bio', op: 'absent', threshold: null, actual: null, unit: '' })).toBe('Bio : non relevé');
+    expect(describeReason({ kind: 'fact', subject: 'x', label: 'Taux', op: 'gte', threshold: 2, actual: null, unit: 'percent' })).toBe(
+      'Taux : N/D (au moins 2 %)',
+    );
+  });
+});

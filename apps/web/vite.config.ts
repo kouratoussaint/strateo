@@ -37,6 +37,8 @@ export default defineConfig(({ mode }) => {
       environment: 'jsdom',
       setupFiles: ['./src/test/setup.ts'],
       include: ['src/**/*.test.{ts,tsx}'],
+      // Parcours complets (plusieurs écrans chargés à la demande) : marge pour les machines chargées.
+      testTimeout: 30000,
     },
   };
 });

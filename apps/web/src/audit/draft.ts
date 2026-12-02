@@ -1,0 +1,290 @@
+import type { AuditData, AuditType, ProfileData, SourceRef } from '@strateo/audit-engine';
+import type { PostFormat } from '@strateo/analytics-engine';
+import type { EvidenceSource } from '@strateo/score-engine';
+import type { Platform } from '../data/social';
+import { parseFrenchNumber } from './numbers';
+import { offsetMinutesAt, zonedToUtcMs } from './time';
+
+/** Types d'audit proposés à la saisie (V1). La publicité créative et le visuel arrivent avec les imports d'images. */
+export const DRAFT_AUDIT_TYPES = ['full', 'profile', 'text', 'performance', 'prospect'] as const;
+export type DraftAuditType = (typeof DRAFT_AUDIT_TYPES)[number] & AuditType;
+
+export const AUDIT_TYPE_LABELS: Readonly<Record<AuditType, string>> = {
+  full: 'Audit complet',
+  profile: 'Profil',
+  visual: 'Visuel',
+  text: 'Textes et légendes',
+  performance: 'Performances',
+  creative_ad: 'Publicité créative',
+  prospect: 'Prospect (données publiques)',
+};
+
+/** Présence relevée : oui, non, ou non relevée (N/D). */
+export type TriState = 'yes' | 'no' | 'unknown';
+
+/** Champ de texte du profil : valeur, ou absence constatée ; vide et non coché = non relevé. */
+export type TextCapture = { readonly value: string; readonly absent: boolean };
+
+export const PROFILE_TEXT_FIELDS = ['name', 'bio', 'category', 'contactText', 'location', 'hours', 'links'] as const;
+export type ProfileTextField = (typeof PROFILE_TEXT_FIELDS)[number];
+export const PROFILE_FLAGS = [
+  'photoPresent',
+  'coverPresent',
+  'servicesDescribed',
+  'catalogPresent',
+  'reviewsPresent',
+  'faqPresent',
+  'conversionPathPresent',
+] as const;
+export type ProfileFlag = (typeof PROFILE_FLAGS)[number];
+
+export type PostDraft = {
+  readonly key: string;
+  readonly date: string;
+  readonly time: string;
+  readonly format: PostFormat;
+  readonly caption: string;
+  readonly reactions: string;
+  readonly comments: string;
+  readonly shares: string;
+  readonly saves: string;
+  readonly reach: string;
+};
+
+export type AuditDraft = {
+  readonly type: DraftAuditType;
+  readonly platform: Platform | '';
+  readonly accountId: string | null;
+  readonly periodStart: string;
+  readonly periodEnd: string;
+  readonly keywords: string;
+  readonly profile: {
+    readonly enabled: boolean;
+    readonly source: 'manual_entry' | 'screenshot';
+    readonly text: Readonly<Record<ProfileTextField, TextCapture>>;
+    readonly flags: Readonly<Record<ProfileFlag, TriState>>;
+  };
+  readonly account: {
+    readonly enabled: boolean;
+    readonly source: 'manual_entry' | 'export';
+    readonly followersStart: string;
+    readonly followersEnd: string;
+    readonly reach: string;
+    readonly interactions: string;
+  };
+  readonly posts: {
+    readonly enabled: boolean;
+    readonly source: 'manual_entry' | 'export';
+    /** Toutes les publications de la période sont présentes (sinon : échantillon, ADR-0010). */
+    readonly complete: boolean;
+    readonly items: readonly PostDraft[];
+  };
+  /** L'utilisateur atteste que les données proviennent de sources autorisées. */
+  readonly attested: boolean;
+};
+
+const emptyText = (): Record<ProfileTextField, TextCapture> =>
+  Object.fromEntries(PROFILE_TEXT_FIELDS.map((f) => [f, { value: '', absent: false }])) as Record<ProfileTextField, TextCapture>;
+
+export function emptyDraft(params: { type: DraftAuditType; platform: Platform | ''; periodStart: string; periodEnd: string }): AuditDraft {
+  return {
+    ...params,
+    accountId: null,
+    keywords: '',
+    profile: {
+      enabled: true,
+      source: 'manual_entry',
+      text: emptyText(),
+      flags: Object.fromEntries(PROFILE_FLAGS.map((f) => [f, 'unknown'])) as Record<ProfileFlag, TriState>,
+    },
+    account: { enabled: false, source: 'manual_entry', followersStart: '', followersEnd: '', reach: '', interactions: '' },
+    posts: { enabled: false, source: 'manual_entry', complete: false, items: [] },
+    attested: false,
+  };
+}
+
+export const emptyPost = (key: string): PostDraft => ({
+  key,
+  date: '',
+  time: '',
+  format: 'image',
+  caption: '',
+  reactions: '',
+  comments: '',
+  shares: '',
+  saves: '',
+  reach: '',
+});
+
+export type DraftIssue = { readonly field: string; readonly message: string };
+
+const NUMBER_FIELDS = ['reactions', 'comments', 'shares', 'saves', 'reach'] as const;
+
+/** Contrôles avant analyse : période, nombres, dates des publications, attestation. */
+export function validateDraft(d: AuditDraft): DraftIssue[] {
+  const issues: DraftIssue[] = [];
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(d.periodStart) || !/^\d{4}-\d{2}-\d{2}$/.test(d.periodEnd)) {
+    issues.push({ field: 'period', message: 'Indiquez le début et la fin de la période analysée.' });
+  } else if (d.periodEnd < d.periodStart) {
+    issues.push({ field: 'period', message: 'La fin de la période doit suivre son début.' });
+  }
+  if (d.account.enabled) {
+    for (const f of ['followersStart', 'followersEnd', 'reach', 'interactions'] as const) {
+      if (Number.isNaN(parseFrenchNumber(d.account[f]))) issues.push({ field: `account.${f}`, message: 'Nombre entier ou décimal positif attendu.' });
+    }
+  }
+  if (d.posts.enabled) {
+    d.posts.items.forEach((p, i) => {
+      if (p.date !== '' && (p.date < d.periodStart || p.date > d.periodEnd)) {
+        issues.push({ field: `posts.${i}.date`, message: `Publication ${i + 1} : la date est hors de la période.` });
+      }
+      for (const f of NUMBER_FIELDS) {
+        if (Number.isNaN(parseFrenchNumber(p[f]))) issues.push({ field: `posts.${i}.${f}`, message: `Publication ${i + 1} : nombre attendu.` });
+      }
+    });
+  }
+  const anyData = d.profile.enabled || d.account.enabled || (d.posts.enabled && d.posts.items.length > 0);
+  if (!anyData) issues.push({ field: 'data', message: 'Renseignez au moins le profil, le compte ou une publication.' });
+  if (!d.attested) issues.push({ field: 'attested', message: 'Confirmez que les données proviennent de sources autorisées.' });
+  return issues;
+}
+
+/** Une source de données de l'audit : identifiant de preuve (UUID) partagé par le moteur et la base. */
+export type DraftSource = {
+  readonly evidenceId: string;
+  readonly sourceId: string;
+  readonly kind: 'manual_entry' | 'import';
+  readonly evidenceSource: EvidenceSource;
+  readonly provenance: string;
+  readonly excerpt: string | null;
+};
+
+export type AuditContext = {
+  readonly sector: string | null;
+  readonly timezone: string;
+  /** Générateur d'identifiants (UUID) : injecté pour les tests. */
+  readonly newId: () => string;
+  readonly nowIso: string;
+};
+
+const capture = (c: TextCapture): string | null | undefined => (c.absent ? null : c.value.trim() === '' ? undefined : c.value.trim());
+const tri = (t: TriState): boolean | undefined => (t === 'unknown' ? undefined : t === 'yes');
+
+function withDefined<T extends object>(o: T): T {
+  return Object.fromEntries(Object.entries(o).filter(([, v]) => v !== undefined)) as T;
+}
+
+/**
+ * Données du moteur d'audit construites à partir de la saisie : champ vide = non relevé (absent), jamais 0.
+ * Chaque bloc renseigné devient une source avec un identifiant de preuve UUID.
+ */
+export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData; sources: DraftSource[] } {
+  const sources: DraftSource[] = [];
+  const platformLabel = d.platform || 'réseau non précisé';
+  const date = ctx.nowIso.slice(0, 10);
+  const ref = (
+    source: EvidenceSource,
+    kind: DraftSource['kind'],
+    provenance: string,
+    excerpt: string | null,
+  ): SourceRef => {
+    const evidenceId = ctx.newId();
+    sources.push({ evidenceId, sourceId: ctx.newId(), kind, evidenceSource: source, provenance, excerpt });
+    return { id: evidenceId, source };
+  };
+
+  let profile: ProfileData | undefined;
+  if (d.profile.enabled) {
+    const t = d.profile.text;
+    const links = capture(t.links);
+    const bio = capture(t.bio);
+    profile = withDefined({
+      ...ref(
+        d.profile.source,
+        d.profile.source === 'screenshot' ? 'import' : 'manual_entry',
+        `Profil ${platformLabel} relevé le ${date} (${d.profile.source === 'screenshot' ? 'capture' : 'saisie'})`,
+        bio ? `Bio : ${bio.slice(0, 900)}` : null,
+      ),
+      name: capture(t.name),
+      bio,
+      category: capture(t.category),
+      contactText: capture(t.contactText),
+      location: capture(t.location),
+      hours: capture(t.hours),
+      links:
+        links === undefined
+          ? undefined
+          : links === null
+            ? null
+            : links
+                .split(/\s+/)
+                .map((l) => l.trim())
+                .filter(Boolean),
+      ...Object.fromEntries(PROFILE_FLAGS.map((f) => [f, tri(d.profile.flags[f])])),
+    }) as ProfileData;
+  }
+
+  const account = d.account.enabled
+    ? withDefined({
+        ...ref(
+          d.account.source,
+          d.account.source === 'export' ? 'import' : 'manual_entry',
+          `Statistiques du compte ${platformLabel}, ${d.periodStart} → ${d.periodEnd} (${d.account.source === 'export' ? 'export' : 'saisie'})`,
+          null,
+        ),
+        followersStart: parseFrenchNumber(d.account.followersStart),
+        followersEnd: parseFrenchNumber(d.account.followersEnd),
+        reach: parseFrenchNumber(d.account.reach),
+        interactions: parseFrenchNumber(d.account.interactions),
+      })
+    : undefined;
+
+  const posts =
+    d.posts.enabled && d.posts.items.length > 0
+      ? {
+          ...ref(
+            d.posts.source,
+            d.posts.source === 'export' ? 'import' : 'manual_entry',
+            `${d.posts.items.length} publication(s) ${platformLabel}, ${d.posts.complete ? 'liste complète' : 'échantillon'} de la période`,
+            null,
+          ),
+          complete: d.posts.complete,
+          items: d.posts.items.map((p) => {
+            const metrics = withDefined({
+              reactions: parseFrenchNumber(p.reactions),
+              comments: parseFrenchNumber(p.comments),
+              shares: parseFrenchNumber(p.shares),
+              saves: parseFrenchNumber(p.saves),
+              reach: parseFrenchNumber(p.reach),
+            });
+            return withDefined({
+              id: p.key,
+              publishedAtMs: p.date === '' ? null : zonedToUtcMs(p.date, p.time, ctx.timezone),
+              format: p.format,
+              caption: p.caption.trim() === '' ? undefined : p.caption.trim(),
+              ...(Object.keys(metrics).length > 0 ? { metrics } : {}),
+            });
+          }),
+        }
+      : undefined;
+
+  const keywords = d.keywords
+    .split(/[,;\n]/)
+    .map((k) => k.trim())
+    .filter(Boolean)
+    .slice(0, 30);
+  const startMs = zonedToUtcMs(d.periodStart, '12:00', ctx.timezone) ?? Date.parse(`${d.periodStart}T12:00:00Z`);
+
+  const data: AuditData = withDefined({
+    type: d.type,
+    platform: d.platform || null,
+    sector: ctx.sector,
+    period: { start: d.periodStart, end: d.periodEnd },
+    utcOffsetMinutes: offsetMinutesAt(ctx.timezone, startMs),
+    keywords,
+    profile,
+    account,
+    posts,
+  }) as AuditData;
+  return { data, sources };
+}

@@ -25,6 +25,8 @@ const DesignSystemPage = lazy(() => import('./pages/DesignSystemPage').then((m) 
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
 const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
 const WorkspacePage = lazy(() => import('./pages/WorkspacePage').then((m) => ({ default: m.WorkspacePage })));
+const NewAuditPage = lazy(() => import('./pages/NewAuditPage').then((m) => ({ default: m.NewAuditPage })));
+const AuditPage = lazy(() => import('./pages/AuditPage').then((m) => ({ default: m.AuditPage })));
 
 const page = (node: ReactNode) => <Suspense fallback={<LoadingState label="Chargement de la page…" />}>{node}</Suspense>;
 
@@ -107,6 +109,8 @@ function AppRoutes() {
         <Route path="profil" element={<ProfilePage />} />
         <Route path="clients" element={page(<ClientsPage />)} />
         <Route path="espaces/:id" element={page(<WorkspacePage />)} />
+        <Route path="espaces/:id/audits/nouveau" element={page(<NewAuditPage />)} />
+        <Route path="audits/:id" element={page(<AuditPage />)} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

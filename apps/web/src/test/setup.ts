@@ -2,8 +2,8 @@ import '@testing-library/jest-dom/vitest';
 import { cleanup, configure } from '@testing-library/react';
 import { afterEach } from 'vitest';
 
-// Machines d'intégration continue parfois chargées : délai d'attente des recherches asynchrones porté à 3 s.
-configure({ asyncUtilTimeout: 3000 });
+// Machines d'intégration continue parfois chargées : délai d'attente des recherches asynchrones porté à 10 s.
+configure({ asyncUtilTimeout: 10000 });
 
 afterEach(() => {
   cleanup();

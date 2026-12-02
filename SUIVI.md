@@ -14,7 +14,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 6 | Base de données | ✅ | Schéma V1, RLS, stockage, 115 tests pgTAP (ADR-0009, ADR-0013) ; **projet distant en service** (`tyqkdufxzhvjuvlsfssc`) |
 | 7 | Design System | ✅ | Web et Android (composants miroirs, galeries, contrastes mesurés, goldens) ; **symbole vectoriel validé** (`design/branding/vectoriel/`), icônes Android adaptatives et thématiques, favicon, icônes PWA |
 | 8 | Moteur Stratéo Core | ✅ | Critères de fin atteints (parité Dart/TS, 164 règles testées, mode dégradé sans IA). Six moteurs TS + Dart à parité : score, statistiques, éditorial, visuel, recommandations (164 règles), **audit Core** (faits, notation de 46 critères sans IA, périmètres, pipeline) ; **passerelle IA** prête et désactivée (contrat strict, consentement, quotas, cache) |
-| 9 | Modules fonctionnels | 🟡 | **Authentification complète Web et Android** (ADR-0017, ADR-0018) ; projet distant configuré (règles du mot de passe, URL de redirection) ; **premier accueil Web et Android** (ADR-0019) ; **portefeuille de clients et fiche d'espace (Web et Android)** (ADR-0020). Autres modules à suivre. |
+| 9 | Modules fonctionnels | 🟡 | **Authentification complète Web et Android** (ADR-0017, ADR-0018) ; projet distant configuré (règles du mot de passe, URL de redirection) ; **premier accueil Web et Android** (ADR-0019) ; **portefeuille de clients et fiche d'espace (Web et Android)** (ADR-0020) ; **audit Core de bout en bout (Web)** : saisie, analyse sur l'appareil, enregistrement atomique, résultats (ADR-0021). Autres modules à suivre. |
 | 10–15 | Interfaces, motion, recette, APK, Web, versions | ⏳ | Voir PLAN.md |
 
 ## Ce qui fonctionne et est testé
@@ -38,6 +38,8 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
   - 58 tests Node (16 réponses de référence, concordance validateur/schéma, injection, 13 scénarios de passerelle) ; vérification Deno des types et analyse statique en CI.
 - **Authentification Web** (ADR-0017) : inscription (règles du mot de passe affichées, conditions), confirmation par lien PKCE à usage unique, connexion (renvoi de l'e-mail de confirmation), mot de passe oublié et réinitialisation, réponses neutres (pas d'énumération des comptes), garde des pages connectées sans redirection ouverte, déconnexion locale avec vidage du cache, configuration publique vérifiée (clé secrète refusée, absente du build), page de confidentialité factuelle ; coque (en-tête, barre latérale, barre inférieure mobile, seuls les modules livrés), accueil et profil (nom affiché, thème).
   - 100 tests Web de plus : parcours complets avec doubles en mémoire et mode strict, traduction des erreurs Supabase, politique de mot de passe, configuration, axe-core sur chaque écran.
+- **Audit Core de bout en bout (Web)** (ADR-0021) : nouvel audit depuis la fiche d'espace (paramètres, profil, statistiques, publications, mots-clés), champ vide = N/D et absence explicite, attestation des sources, analyse sur l'appareil, aperçu, enregistrement par `save_core_audit` (une transaction suivant le pipeline, idempotent, preuves UUID), page de résultat (score, dimensions, recommandations priorisées, critères, sources et méthode), liste des audits de l'espace.
+  - 12 tests Web (fuseaux et nombres, saisie → moteur, charge utile cohérente avec la base, parcours complet avec reprise sans doublon, conservation de la saisie, erreurs, axe-core) ; 16 assertions pgTAP (pipeline, N/D, idempotence, résultats figés, atomicité, isolation).
 - **Portefeuille et fiche d'espace (Web et Android)** (ADR-0020) : entrée Clients pour les modes SMM et agence, filtre actifs/archivés, ajout sans doublon ; fiche avec identité, profil d'activité (contact professionnel), objectifs (cible vide = N/D), profils sociaux (URL HTTPS du domaine officiel, nettoyée, jamais consultée par le serveur), conversion prospect → client, archivage en lecture seule ; pages chargées à la demande.
   - 30 tests Web et 8 tests Android (parcours complets, contrôles des champs, doublons, droits, accessibilité, URL de profils).
 - **Premier accueil (Web et Android)** (ADR-0019) : choix du mode (entreprise, créateur, SMM, agence simplifiée) puis premier espace ou premier client/prospect (secteur du référentiel, pays, ville, fuseau) ; fonction SQL `setup_workspace` atomique et idempotente (nouvelle tentative sans doublon) ; accueil listant les espaces réels ; mode affiché dans le profil.
@@ -47,14 +49,14 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 - **Web** : React/Vite/TS + Tailwind 4 branché sur les tokens, composants du Design System (boutons, champs, cartes, badges, messages, états vide/erreur/chargement, jauge du Stratéo Score, progression d'audit), galerie `/#/design-system` ; 24 tests dont audit axe-core et contrastes ; build 279 Ko JS (88 Ko gzip).
 - **Laboratoire des moteurs** (`#/laboratoire`, ADR-0015) : outil interne pour essayer les moteurs sur ses propres données (texte, images, statistiques, score, recommandations), calculs dans le navigateur, absent des builds de production sauf `VITE_LABORATOIRE=1` ; faits repris des mesures seulement s'ils correspondent exactement au catalogue. 42 tests (lecture des saisies, faits établis à la main, parcours complets, axe-core).
 - **Android** : Flutter Material 3, thèmes issus des tokens, composants du Design System miroirs du Web (dont jauge du score et progression d'audit), galerie ; 23 tests : comportements, contraste du texte rendu en clair et sombre, cibles tactiles, goldens, réduction du mouvement.
-- **Base de données** (`supabase/`) : 10 migrations (41 tables, RLS partout, anonymes sans accès), clés composites anti-références croisées, pipeline d'audit à transitions contrôlées, résultats figés après la fin d'un audit, quotas IA atomiques, bucket privé par espace. 106 assertions pgTAP (isolation/IDOR, escalade de rôle, références croisées, N/D ≠ 0, stockage, quotas, suppression) ; tests de mutation : les failles introduites sont détectées.
+- **Base de données** (`supabase/`) : 11 migrations (41 tables, RLS partout, anonymes sans accès), clés composites anti-références croisées, pipeline d'audit à transitions contrôlées, résultats figés après la fin d'un audit, quotas IA atomiques, bucket privé par espace. 106 assertions pgTAP (isolation/IDOR, escalade de rôle, références croisées, N/D ≠ 0, stockage, quotas, suppression) ; tests de mutation : les failles introduites sont détectées.
 - **Sécurité** : aucun secret détecté (gitleaks), `pnpm audit` sans vulnérabilité, actions GitHub épinglées par SHA, permissions minimales.
 
 ## Mesures
 
 | Indicateur | Objectif | Mesure |
 |---|---|---|
-| Tests automatisés | 100 % verts | 1044 tests verts (368 TS moteurs, 58 passerelle IA, 214 Web, 177 Dart moteurs, 95 Android, 132 pgTAP) |
+| Tests automatisés | 100 % verts | 1072 tests verts (368 TS moteurs, 58 passerelle IA, 226 Web, 177 Dart moteurs, 95 Android, 148 pgTAP) |
 | Taille APK | < 50 Mo | Mesurée par `android-ci` (résumé du job) |
 | Démarrage, score, PDF | < 3 s, < 1 s, < 5 s | Non mesuré (phases 9–12) |
 
@@ -77,6 +79,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
 | 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0015) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-02 | Phase 9 : audit Core de bout en bout (Web) et fonction `save_core_audit`, ADR-0021. |
 | 2026-12-02 | Phase 9 : portefeuille de clients et fiche d'espace (Web puis Android), ADR-0020. |
 | 2026-12-02 | Phase 9 : premier accueil Android (parité Web) ; migration `creation_espace` appliquée en production ; cache Gradle et nouvelles tentatives contre les refus 429 de Maven Central. |
 | 2026-12-02 | Phase 9 : premier accueil Web (mode, premier espace ou client), fonction `setup_workspace` idempotente, ADR-0019. |
