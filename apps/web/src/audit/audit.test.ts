@@ -1,7 +1,7 @@
 import { runCoreAudit } from '@strateo/audit-engine';
 import { describe, expect, it } from 'vitest';
 import { describeReason } from './describe';
-import { emptyDraft, emptyPost, toAuditData, validateDraft, type AuditDraft } from './draft';
+import { emptyDraft, emptyPost, toAuditData, validateDraft, type AuditDraft, type ImageDraft } from './draft';
 import { FRAMEWORK } from './framework';
 import { parseFrenchNumber } from './numbers';
 import { toSavePayload } from './payload';
@@ -93,6 +93,56 @@ describe('saisie → données du moteur', () => {
     expect(issues.map((i) => i.field)).toEqual(['period', 'account.reach', 'posts.0.date', 'posts.0.saves', 'attested']);
     expect(validateDraft(draft())).toEqual([]);
     expect(validateDraft({ ...draft(), profile: { ...draft().profile, enabled: false } }).map((i) => i.field)).toEqual(['data']);
+  });
+});
+
+describe('visuels publiés et kit de marque (ADR-0035)', () => {
+  const image = (i: number, extra: Partial<ImageDraft> = {}): ImageDraft => ({
+    key: `v${i}`,
+    name: `visuel-${i}.jpg`,
+    sha256: String(i).repeat(64).slice(0, 64),
+    width: 1080,
+    height: 1080,
+    brandCoverage: 80,
+    darkClipping: 0,
+    lightClipping: 0,
+    formats: [{ platform: 'Instagram', meetsRecommendedSize: true }],
+    ...extra,
+  });
+
+  it('visuels → mesures du moteur (capture par prudence), kit de marque → couleurs et polices ; critères visuels notés', () => {
+    const d = draft({
+      type: 'visual',
+      profile: { ...emptyDraft({ type: 'visual', platform: '', periodStart: '', periodEnd: '' }).profile, enabled: false },
+      images: { enabled: true, items: [image(1), image(2, { brandCoverage: 60, width: 500, height: 500 })] },
+    });
+    const { data, sources } = toAuditData(d, { ...ctx(), brand: { name: 'Maison Lysa', colors: ['#041B3D'], fonts: [] } });
+    expect(data.images).toHaveLength(2);
+    expect(data.images?.[0]).toMatchObject({ source: 'screenshot', brandCoverage: 80, formats: [{ platform: 'Instagram', meetsRecommendedSize: true }] });
+    expect(data.brand).toMatchObject({ source: 'manual_entry', name: 'Maison Lysa', colors: ['#041B3D'] });
+    // Liste de polices vide : non renseignée (N/D), jamais « absente ».
+    expect(data.brand?.fonts).toBeUndefined();
+    expect(sources.filter((s) => s.kind === 'import' && s.provenance.startsWith('Visuel « visuel-1.jpg », 1080 × 1080 px'))).toHaveLength(1);
+    expect(sources.every((s) => !/[0-9a-f]{64}/.test(s.provenance))).toBe(true);
+
+    const result = runCoreAudit(FRAMEWORK, data);
+    const status = (id: string) => result.criteria.find((c) => c.criterionId === id);
+    expect(status('VISUAL_009')).toMatchObject({ status: 'evaluated', score: 100 });
+    expect(status('VISUAL_001')).toMatchObject({ status: 'evaluated', score: 75 });
+    expect(status('VISUAL_003')?.status).toBe('evaluated');
+  });
+
+  it('kit vide ou absent : aucun contexte de marque ; visuels ignorés hors périmètre visuel ; visuels seuls suffisent', () => {
+    const empty = toAuditData(draft(), { ...ctx(), brand: { name: 'Maison Lysa', colors: [], fonts: [] } });
+    expect(empty.data.brand).toBeUndefined();
+    const textOnly = toAuditData(draft({ type: 'text', images: { enabled: true, items: [image(1)] } }), ctx());
+    expect(textOnly.data.images).toBeUndefined();
+    const onlyImages = draft({
+      type: 'visual',
+      profile: { ...draft().profile, enabled: false },
+      images: { enabled: true, items: [image(1)] },
+    });
+    expect(validateDraft(onlyImages)).toEqual([]);
   });
 });
 

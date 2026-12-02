@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import { axeViolations } from '../test/axe';
-import { fakeServices, onboard, type FakeSpace } from '../test/fakes';
+import { fakeServices, halfImage, onboard, type FakeSpace } from '../test/fakes';
 import { location, renderApp } from '../test/render-app';
 
 const label = (text: string) => new RegExp(`^${text.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}( \\*)?$`);
@@ -83,6 +83,48 @@ describe('nouvel audit', () => {
     await heading('Maison Lysa');
     const list = await screen.findByRole('link', { name: /Audit complet · Instagram|Audit complet · réseau non précisé/ });
     expect(list).toHaveAttribute('href', `/audits/${saved?.id as string}`);
+  });
+
+  it('audit visuel : visuels analysés sur l’appareil avec le kit de marque, critères visuels notés (ADR-0035)', async () => {
+    const { services, ws, audits, brand, imageDecoder } = setup();
+    brand.kits.set(ws.id, { palette: ['#041B3D', '#FFFFFF'], fonts: ['Inter'], notes: null, logo: null });
+    const { container } = renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    fireEvent.change(screen.getByLabelText(label('Type d’audit')), { target: { value: 'visual' } });
+    type('Début de la période', '2026-11-01');
+    type('Fin de la période', '2026-11-30');
+    click('Continuer');
+    await screen.findByRole('heading', { level: 2, name: 'Visuels publiés' });
+    const input = screen.getByLabelText(/^Visuels publiés \(0 sur 20 au plus\)$/);
+    fireEvent.change(input, { target: { files: [new File([Uint8Array.of(1)], 'carre.jpg'), new File([Uint8Array.of(2)], 'illisible.png')] } });
+    // Deuxième fichier : décodage refusé (le premier est déjà analysé).
+    imageDecoder.next = halfImage(1080, 1080, [4, 27, 61], [255, 255, 255]);
+    const original = imageDecoder.decode.bind(imageDecoder);
+    let calls = 0;
+    imageDecoder.decode = async () => {
+      calls += 1;
+      if (calls === 2) throw new (await import('../lab/decode-image')).ImageDecodeError('Image illisible.');
+      return original();
+    };
+    expect(await screen.findByText('carre.jpg')).toBeInTheDocument();
+    expect(screen.getByText(/« illisible\.png » : Image illisible\./)).toBeInTheDocument();
+    expect(screen.getByText('Format et taille recommandés')).toBeInTheDocument();
+    expect(screen.getByText(/couleurs de marque : 100\s%/)).toBeInTheDocument();
+    expect(await axeViolations(container)).toEqual([]);
+
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    expect(screen.getByText(/Visuels : 1 analysé sur cet appareil · kit de marque pris en compte/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /sources que j’ai le droit d’utiliser/ }));
+    click('Analyser');
+    expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
+    click('Enregistrer l’audit');
+    await heading('Visuel');
+    const saved = audits.saveCalls[0] as unknown as { type: string; sources: { provenance: string; kind: string }[] };
+    expect(saved.type).toBe('visual');
+    expect(saved.sources.map((x) => x.provenance)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^Visuel « carre\.jpg », 1080 × 1080 px/), 'Kit de marque de l’espace (couleurs et polices renseignées)']),
+    );
   });
 
   it('revenir modifier les données conserve la saisie', async () => {
