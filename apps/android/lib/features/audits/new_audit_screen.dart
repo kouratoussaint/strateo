@@ -17,6 +17,7 @@ import '../imports/pdf_texts.dart';
 import 'audit_images.dart';
 import '../../audit/framework.dart';
 import '../../audit/payload.dart';
+import '../../audit/text_regions.dart';
 import '../../audit/time.dart';
 import '../../data/ids.dart';
 import '../../data/profiles.dart';
@@ -106,6 +107,14 @@ class _Wizard extends ConsumerStatefulWidget {
 }
 
 class _WizardState extends ConsumerState<_Wizard> {
+  /// Zones de texte mesurées (ADR-0043) pour la vérification : rien si aucune n'est indiquée (parité Web).
+  String _zonesLine() {
+    final (:measured, :low) = regionsSummary([for (final i in _d.images) i.textRegions]);
+    if (measured == 0) return '';
+    final s = measured > 1 ? 's' : '';
+    return ' · $measured zone$s de texte mesurée$s, dont $low sous 4,5:1';
+  }
+
   late final String _tz = widget.w.profile?.timezone ?? 'Africa/Ouagadougou';
   late final AuditDraft _d = () {
     final today = todayIn(_tz);
@@ -677,6 +686,7 @@ class _WizardState extends ConsumerState<_Wizard> {
       if (visualAuditTypes.contains(_d.type))
         Text(
           'Visuels : ${_d.images.isEmpty ? 'aucun' : '${_d.images.length} analysé${_d.images.length > 1 ? 's' : ''} sur cet appareil'}'
+          '${_zonesLine()}'
           '${_brand != null && (_brand!.palette.isNotEmpty || _brand!.fonts.isNotEmpty) ? ' · kit de marque pris en compte' : ''}',
         ),
       const SizedBox(height: 8),

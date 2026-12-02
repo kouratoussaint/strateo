@@ -1,6 +1,6 @@
 # ADR-0043 — Contraste du texte des visuels (VISUAL_007) : zones indiquées par l'utilisateur, mesurées sur l'appareil
 
-- Statut : Acceptée (Web) ; Android à suivre
+- Statut : Acceptée (Web et Android)
 - Date : 2026-12-02
 - Contexte : ADR-0035 (« À suivre : zones de texte des visuels (contraste, VISUAL_007) et OCR »). Le moteur visuel mesure déjà le contraste WCAG d'une zone (`regionContrast` : seuil d'Otsu, rapport entre les couleurs moyennes des deux classes) et le moteur d'audit attend des zones mesurées (`TextRegionData`), qui donnent `visual.low_text_contrast_share` (VISUAL_007, base « norme » : 4,5:1). Il manquait le moyen de **désigner** ces zones. Une détection automatique demanderait une bibliothèque d'OCR (décision du propriétaire en attente : taille de l'application, licence).
 
@@ -15,4 +15,5 @@
 ## Conséquences
 
 - VISUAL_007 devient notable sans IA ni OCR ; l'OCR, s'il est retenu, pourra proposer des zones que l'utilisateur confirme.
+- Android à parité : tracé au doigt sur l'aperçu ou saisie, octets du fichier gardés en mémoire le temps de la saisie, décodage dans un isolat, mêmes règles, messages et provenances ; mêmes cas de test que le Web.
 - Limite assumée : la mesure dépend de la zone choisie (une zone qui déborde du texte sur un fond varié peut fausser le rapport) ; l'aide à la saisie le rappelle.

@@ -4,6 +4,7 @@ import 'package:strateo_score_engine/strateo_score_engine.dart' as sc;
 
 import '../data/social.dart';
 import 'numbers.dart';
+import 'text_regions.dart';
 import 'time.dart';
 
 /// Types d'audit proposés à la saisie (V1), parité avec apps/web/src/audit/draft.ts.
@@ -33,6 +34,7 @@ class ImageDraft {
     required this.darkClipping,
     required this.lightClipping,
     required this.formats,
+    this.textRegions = const [],
   });
 
   final String key;
@@ -46,6 +48,22 @@ class ImageDraft {
   final double darkClipping;
   final double lightClipping;
   final List<({String platform, bool meetsRecommendedSize})> formats;
+
+  /// Zones de texte indiquées et mesurées sur l'appareil (ADR-0043).
+  final List<TextRegionDraft> textRegions;
+
+  ImageDraft withTextRegions(List<TextRegionDraft> regions) => ImageDraft(
+    key: key,
+    name: name,
+    sha256: sha256,
+    width: width,
+    height: height,
+    brandCoverage: brandCoverage,
+    darkClipping: darkClipping,
+    lightClipping: lightClipping,
+    formats: formats,
+    textRegions: List.unmodifiable(regions),
+  );
 }
 
 /// Kit de marque de l'espace (ADR-0033) : seules les listes non vides sont transmises (vide = non renseigné, N/D).
@@ -537,6 +555,25 @@ bool? _tri(TriState t) => switch (t) {
     }
   }
 
+  // Zones de texte des visuels : indiquées par l'utilisateur, contraste mesuré sur l'appareil (VISUAL_007, ADR-0043).
+  final textRegions = !d.imagesUsed
+      ? const <TextRegionData>[]
+      : [
+          for (final i in d.images)
+            for (final (n, r) in i.textRegions.indexed)
+              TextRegionData(
+                ref(
+                  sc.EvidenceSource.screenshot,
+                  'import',
+                  'Zone de texte ${n + 1} du visuel « ${i.name.length > 200 ? i.name.substring(0, 200) : i.name} » '
+                      '(${r.width} × ${r.height} px à ${r.x}, ${r.y}), contraste mesuré sur l’appareil',
+                  null,
+                ),
+                ratio: r.ratio,
+                separable: r.separable,
+              ),
+        ];
+
   final startMs = zonedToUtcMs(d.periodStart, '12:00', ctx.timezone) ?? 0;
   return (
     data: AuditData(
@@ -551,6 +588,7 @@ bool? _tri(TriState t) => switch (t) {
       account: account,
       posts: posts,
       images: images,
+      textRegions: textRegions,
       objectives: objectives,
     ),
     sources: sources,
