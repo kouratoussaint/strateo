@@ -1,0 +1,257 @@
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+import 'profiles.dart';
+
+class AuditSummary {
+  const AuditSummary({
+    required this.id,
+    required this.workspaceId,
+    required this.type,
+    required this.platform,
+    required this.periodStart,
+    required this.periodEnd,
+    required this.status,
+    this.completedAt,
+    this.scoreStatus,
+    this.globalScore,
+    this.coverage,
+  });
+
+  final String id;
+  final String workspaceId;
+  final String type;
+  final String? platform;
+  final String periodStart;
+  final String periodEnd;
+  final String status;
+  final String? completedAt;
+  final String? scoreStatus;
+
+  /// Score global non arrondi ; null s'il n'est pas publiable (jamais 0 par défaut).
+  final double? globalScore;
+  final double? coverage;
+}
+
+class StoredCriterion {
+  const StoredCriterion({required this.criterionId, required this.status, this.score, this.justification});
+
+  final String criterionId;
+  final String status;
+  final double? score;
+  final String? justification;
+}
+
+class StoredDimension {
+  const StoredDimension({required this.dimensionId, required this.excluded, this.score, this.coverage});
+
+  final String dimensionId;
+  final bool excluded;
+  final double? score;
+  final double? coverage;
+}
+
+class StoredRecommendation {
+  const StoredRecommendation({
+    required this.id,
+    required this.observation,
+    required this.action,
+    this.criterionId,
+    this.priority,
+    this.priorityLevel,
+    this.costFcfa,
+    this.effort,
+    this.kpi,
+    this.basis,
+  });
+
+  final String id;
+  final String? criterionId;
+  final String observation;
+  final String action;
+  final double? priority;
+  final String? priorityLevel;
+  final double? costFcfa;
+  final String? effort;
+  final String? kpi;
+  final String? basis;
+}
+
+class StoredEvidence {
+  const StoredEvidence({required this.id, required this.source, required this.provenance, this.excerpt});
+
+  final String id;
+  final String source;
+  final String provenance;
+  final String? excerpt;
+}
+
+class AuditDetail {
+  const AuditDetail({
+    required this.summary,
+    required this.frameworkVersion,
+    required this.reliability,
+    required this.engineVersion,
+    required this.dimensions,
+    required this.criteria,
+    required this.recommendations,
+    required this.evidence,
+  });
+
+  final AuditSummary summary;
+  final String frameworkVersion;
+  final double? reliability;
+  final String? engineVersion;
+  final List<StoredDimension> dimensions;
+  final List<StoredCriterion> criteria;
+  final List<StoredRecommendation> recommendations;
+  final List<StoredEvidence> evidence;
+}
+
+abstract interface class AuditRepository {
+  Future<String> save(Map<String, Object?> payload);
+  Future<List<AuditSummary>> listForWorkspace(String workspaceId);
+  Future<AuditDetail> get(String auditId);
+}
+
+double? _num(Object? v) => switch (v) {
+  final num n => n.toDouble(),
+  final String s => double.tryParse(s),
+  _ => null,
+};
+
+Map<String, Object?>? _one(Object? v) => switch (v) {
+  final Map<String, Object?> m => m,
+  final List<Object?> l when l.isNotEmpty => l.first as Map<String, Object?>?,
+  _ => null,
+};
+
+const _priorityOrder = {'very_high': 0, 'high': 1, 'medium': 2, 'low': 3};
+
+AuditSummary auditSummaryFromRow(Map<String, Object?> row) {
+  final score = _one(row['audit_scores']);
+  return AuditSummary(
+    id: row['id']! as String,
+    workspaceId: row['workspace_id']! as String,
+    type: row['type']! as String,
+    platform: row['platform'] as String?,
+    periodStart: row['period_start']! as String,
+    periodEnd: row['period_end']! as String,
+    status: row['status']! as String,
+    completedAt: row['completed_at'] as String?,
+    scoreStatus: score?['status'] as String?,
+    globalScore: _num(score?['global_score']),
+    coverage: _num(score?['coverage']),
+  );
+}
+
+/// Recommandations triées par niveau de priorité puis par priorité décroissante.
+List<StoredRecommendation> sortRecommendations(List<StoredRecommendation> list) => [...list]
+  ..sort((a, b) {
+    final byLevel = (_priorityOrder[a.priorityLevel] ?? 9).compareTo(_priorityOrder[b.priorityLevel] ?? 9);
+    return byLevel != 0 ? byLevel : (b.priority ?? -1).compareTo(a.priority ?? -1);
+  });
+
+AuditDetail auditDetailFromRow(Map<String, Object?> row) {
+  final score = _one(row['audit_scores']);
+  List<Map<String, Object?>> list(String key) => (row[key] as List<Object?>? ?? const []).cast<Map<String, Object?>>();
+  return AuditDetail(
+    summary: auditSummaryFromRow(row),
+    frameworkVersion: row['framework_version']! as String,
+    reliability: _num(score?['reliability']),
+    engineVersion: score?['engine_version'] as String?,
+    dimensions: [
+      for (final d in list('dimension_results'))
+        StoredDimension(
+          dimensionId: d['dimension_id']! as String,
+          excluded: d['excluded'] == true,
+          score: _num(d['score']),
+          coverage: _num(d['coverage']),
+        ),
+    ],
+    criteria: [
+      for (final c in list('criterion_results'))
+        StoredCriterion(
+          criterionId: c['criterion_id']! as String,
+          status: c['status']! as String,
+          score: _num(c['score']),
+          justification: c['justification'] as String?,
+        ),
+    ],
+    recommendations: sortRecommendations([
+      for (final r in list('recommendations'))
+        StoredRecommendation(
+          id: r['id']! as String,
+          criterionId: r['criterion_id'] as String?,
+          observation: r['observation']! as String,
+          action: r['action']! as String,
+          priority: _num(r['priority']),
+          priorityLevel: r['priority_level'] as String?,
+          costFcfa: _num(r['cost_fcfa']),
+          effort: r['effort'] as String?,
+          kpi: r['kpi'] as String?,
+          basis: r['basis'] as String?,
+        ),
+    ]),
+    evidence: [
+      for (final e in list('audit_evidence'))
+        StoredEvidence(
+          id: e['id']! as String,
+          source: e['evidence_source']! as String,
+          provenance: (_one(e['audit_sources'])?['provenance'] as String?) ?? 'Source non décrite',
+          excerpt: e['excerpt'] as String?,
+        ),
+    ],
+  );
+}
+
+class SupabaseAuditRepository implements AuditRepository {
+  SupabaseAuditRepository(this._client);
+
+  final sb.SupabaseClient _client;
+
+  Future<T> _run<T>(Future<T> Function() action) async {
+    try {
+      return await action();
+    } on DataError {
+      rethrow;
+    } on Object catch (e) {
+      throw classifyDataError(e);
+    }
+  }
+
+  @override
+  Future<String> save(Map<String, Object?> payload) =>
+      _run(() => _client.rpc<String>('save_core_audit', params: {'p_audit': payload}));
+
+  @override
+  Future<List<AuditSummary>> listForWorkspace(String workspaceId) => _run(() async {
+    final rows = await _client
+        .from('audits')
+        .select(
+          'id, workspace_id, type, platform, period_start, period_end, status, completed_at, '
+          'audit_scores(status, global_score, coverage)',
+        )
+        .eq('workspace_id', workspaceId)
+        .order('created_at', ascending: false)
+        .limit(100);
+    return [for (final r in rows) auditSummaryFromRow(r)];
+  });
+
+  @override
+  Future<AuditDetail> get(String auditId) => _run(() async {
+    final row = await _client
+        .from('audits')
+        .select(
+          'id, workspace_id, type, platform, period_start, period_end, status, completed_at, framework_version, '
+          'audit_scores(status, global_score, score_level, coverage, coverage_level, reliability, engine_version), '
+          'dimension_results(dimension_id, excluded, score, coverage), '
+          'criterion_results(criterion_id, status, score, justification), '
+          'recommendations(id, criterion_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis), '
+          'audit_evidence(id, evidence_source, excerpt, audit_sources(provenance))',
+        )
+        .eq('id', auditId)
+        .maybeSingle();
+    if (row == null) throw const DataError(DataErrorKind.notFound);
+    return auditDetailFromRow(row);
+  });
+}

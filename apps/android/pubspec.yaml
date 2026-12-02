@@ -11,6 +11,12 @@ dependencies:
     sdk: flutter
   material_ui: ^1.12.0
   lucide_icons_flutter: ^4.0.5
+  strateo_analytics_engine:
+    path: ../../packages/analytics-engine/dart
+  strateo_audit_engine:
+    path: ../../packages/audit-engine/dart
+  strateo_recommendation_engine:
+    path: ../../packages/recommendation-engine/dart
   strateo_score_engine:
     path: ../../packages/score-engine/dart
   supabase_flutter: 2.18.3
@@ -29,6 +35,7 @@ flutter:
   assets:
     - assets/brand/logo_horizontal_fond_sombre.png
     - assets/brand/symbole.png
+    - assets/frameworks/reference.json
   fonts:
     - family: Inter
       fonts:

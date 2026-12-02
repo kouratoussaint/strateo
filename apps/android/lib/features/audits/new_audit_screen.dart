@@ -1,0 +1,630 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+import 'package:strateo_analytics_engine/strateo_analytics_engine.dart' as an;
+import 'package:strateo_audit_engine/strateo_audit_engine.dart';
+import 'package:strateo_score_engine/strateo_score_engine.dart' as sc;
+
+import '../../app/auth_controller.dart';
+import '../../app/services.dart';
+import '../../audit/describe.dart';
+import '../../audit/draft.dart';
+import '../../audit/framework.dart';
+import '../../audit/payload.dart';
+import '../../audit/time.dart';
+import '../../data/ids.dart';
+import '../../data/profiles.dart';
+import '../../data/social.dart';
+import '../../data/workspace_detail.dart';
+import '../../data/workspaces.dart';
+import '../../design/components.dart';
+import '../../design/tokens.g.dart';
+import '../auth/auth_scaffold.dart';
+import 'audit_labels.dart';
+
+const _textLabels = {
+  'name': ('Nom affiché du profil', null, false),
+  'bio': ('Bio ou description', null, true),
+  'category': ('Catégorie', null, false),
+  'contactText': ('Coordonnées visibles', 'Téléphone, WhatsApp, e-mail tels qu’ils apparaissent.', false),
+  'location': ('Adresse ou localisation', null, false),
+  'hours': ('Horaires', null, false),
+  'links': ('Liens du profil', 'Un lien par ligne ou séparés par des espaces.', true),
+};
+
+const _flagLabels = {
+  'photoPresent': 'Photo de profil',
+  'coverPresent': 'Photo de couverture',
+  'servicesDescribed': 'Produits ou services décrits',
+  'catalogPresent': 'Catalogue ou boutique',
+  'reviewsPresent': 'Avis clients visibles',
+  'faqPresent': 'Questions fréquentes ou réponses rapides',
+  'conversionPathPresent': 'Moyen de commander ou réserver',
+};
+
+const _formatLabels = {
+  an.PostFormat.image: 'Image',
+  an.PostFormat.carousel: 'Carrousel',
+  an.PostFormat.video: 'Vidéo',
+  an.PostFormat.reel: 'Reel ou vidéo courte',
+  an.PostFormat.story: 'Story',
+  an.PostFormat.text: 'Texte',
+  an.PostFormat.link: 'Lien',
+  an.PostFormat.other: 'Autre',
+};
+
+/// Nouvel audit en mode Core (parité avec le Web, ADR-0021) : paramètres, données, vérification,
+/// analyse sur l'appareil, enregistrement atomique et idempotent.
+class NewAuditScreen extends ConsumerWidget {
+  const NewAuditScreen({super.key, required this.workspaceId});
+
+  final String workspaceId;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final detail = ref.watch(workspaceDetailProvider(workspaceId));
+    final framework = ref.watch(frameworkProvider);
+    return switch ((detail, framework)) {
+      (AsyncValue(value: final w?), AsyncValue(value: final f?)) =>
+        w.archived
+            ? const Padding(
+                padding: EdgeInsets.all(StSpace.screenMargin),
+                child: StAlert(
+                  tone: StTone.warning,
+                  title: 'Espace archivé',
+                  message: 'Réactivez l’espace pour réaliser un audit.',
+                ),
+              )
+            : _Wizard(w: w, framework: f),
+      (AsyncValue(hasError: true), _) || (_, AsyncValue(hasError: true)) => StErrorState(
+        title: 'Espace indisponible',
+        message: dataErrorMessage(detail.error ?? framework.error),
+        onRetry: () => ref.invalidate(workspaceDetailProvider(workspaceId)),
+      ),
+      _ => const StLoadingState(label: 'Chargement de l’espace…'),
+    };
+  }
+}
+
+class _Wizard extends ConsumerStatefulWidget {
+  const _Wizard({required this.w, required this.framework});
+
+  final WorkspaceDetail w;
+  final sc.Framework framework;
+
+  @override
+  ConsumerState<_Wizard> createState() => _WizardState();
+}
+
+class _WizardState extends ConsumerState<_Wizard> {
+  late final String _tz = widget.w.profile?.timezone ?? 'Africa/Ouagadougou';
+  late final AuditDraft _d = () {
+    final today = todayIn(_tz);
+    return AuditDraft(
+      type: widget.w.type == WorkspaceType.prospect ? 'prospect' : 'full',
+      platform: widget.w.socialAccounts.firstOrNull?.platform,
+      periodStart: addDays(today, -29),
+      periodEnd: today,
+    );
+  }();
+  int _step = 1;
+  var _issues = <DraftIssue>[];
+  String? _engineError;
+  CoreAuditResult? _result;
+  List<DraftSource> _sources = const [];
+  // Identifiant et date fixés : un nouvel essai d'enregistrement ne crée pas de doublon.
+  final _auditId = uuidV4();
+  final _capturedAt = DateTime.now().toUtc().toIso8601String();
+  bool _saving = false;
+  Object? _saveError;
+  var _postSeq = 0;
+  // Contrôleurs conservés entre les reconstructions (curseur et saisie intacts), libérés à la fermeture.
+  final _controllers = <String, TextEditingController>{};
+
+  TextEditingController _ctrl(String key, String initial) =>
+      _controllers.putIfAbsent(key, () => TextEditingController(text: initial));
+
+  @override
+  void dispose() {
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
+    super.dispose();
+  }
+
+  String? _issue(String field) => _issues.where((i) => i.field == field).firstOrNull?.message;
+
+  void _analyse() {
+    final found = validateDraft(_d);
+    setState(() {
+      _issues = found;
+      _engineError = null;
+    });
+    if (found.isNotEmpty) return;
+    try {
+      final built = toAuditData(
+        _d,
+        AuditContext(
+          sector: widget.w.profile?.sectorId,
+          timezone: _tz,
+          newId: uuidV4,
+          nowIso: DateTime.now().toUtc().toIso8601String(),
+        ),
+      );
+      setState(() {
+        _result = runCoreAudit(widget.framework, built.data);
+        _sources = built.sources;
+        _step = 4;
+      });
+    } on Object {
+      setState(
+        () => _engineError = 'Les données saisies n’ont pas pu être analysées. Vérifiez les valeurs puis réessayez.',
+      );
+    }
+  }
+
+  Future<void> _save() async {
+    final result = _result;
+    if (result == null) return;
+    setState(() {
+      _saving = true;
+      _saveError = null;
+    });
+    try {
+      final id = await ref
+          .read(servicesProvider)
+          .audits
+          .save(
+            toSavePayload(
+              auditId: _auditId,
+              workspaceId: widget.w.id,
+              draft: _d,
+              sources: _sources,
+              result: result,
+              framework: widget.framework,
+              capturedAtIso: _capturedAt,
+            ),
+          );
+      ref.invalidate(workspaceAuditsProvider(widget.w.id));
+      if (mounted) context.pushReplacement('/audits/$id');
+    } on Object catch (e) {
+      if (mounted) setState(() => _saveError = e);
+    } finally {
+      if (mounted) setState(() => _saving = false);
+    }
+  }
+
+  Widget _card(String title, List<Widget> children) => Card(
+    child: Padding(
+      padding: const EdgeInsets.all(StSpace.cardPadding),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Semantics(header: true, child: Text(title, style: Theme.of(context).textTheme.titleLarge)),
+          const SizedBox(height: 12),
+          ...children,
+        ],
+      ),
+    ),
+  );
+
+  Widget _field(
+    String label,
+    String initial,
+    ValueChanged<String> onChanged, {
+    String? error,
+    String? help,
+    bool number = false,
+    int lines = 1,
+    bool enabled = true,
+    String? id,
+  }) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: StTextField(
+      key: ValueKey('champ-$label'),
+      label: label,
+      controller: _ctrl(id ?? label, initial),
+      keyboardType: number ? const TextInputType.numberWithOptions(decimal: true) : null,
+      error: error,
+      help: help,
+      maxLines: lines,
+      enabled: enabled,
+      onChanged: onChanged,
+    ),
+  );
+
+  Widget _check(String label, bool value, ValueChanged<bool> onChanged, {String? subtitle}) => CheckboxListTile(
+    value: value,
+    contentPadding: EdgeInsets.zero,
+    controlAffinity: ListTileControlAffinity.leading,
+    title: Text(label),
+    subtitle: subtitle == null ? null : Text(subtitle),
+    onChanged: (v) => setState(() => onChanged(v ?? false)),
+  );
+
+  Widget _dropdown<T>(String label, T value, List<(T, String)> items, ValueChanged<T> onChanged) => Padding(
+    padding: const EdgeInsets.only(bottom: 12),
+    child: DropdownButtonFormField<T>(
+      key: ValueKey('liste-$label-$value'),
+      initialValue: value,
+      isExpanded: true,
+      decoration: InputDecoration(labelText: label),
+      items: [for (final (v, l) in items) DropdownMenuItem(value: v, child: Text(l))],
+      onChanged: (v) {
+        if (v != null) setState(() => onChanged(v));
+      },
+    ),
+  );
+
+  List<Widget> _stepParams() {
+    final accounts = widget.w.socialAccounts.where((a) => _d.platform == null || a.platform == _d.platform).toList();
+    return [
+      _card('Paramètres de l’audit', [
+        _dropdown('Type d’audit', _d.type, [
+          for (final t in draftAuditTypes) (t, auditTypeLabels[t]!),
+        ], (v) => _d.type = v),
+        _dropdown<Platform?>(
+          'Réseau',
+          _d.platform,
+          [(null, 'Non précisé (pondération générale)'), for (final p in Platform.values) (p, p.label)],
+          (v) {
+            _d.platform = v;
+            _d.accountId = null;
+          },
+        ),
+        if (accounts.isNotEmpty)
+          _dropdown<String?>('Profil analysé', _d.accountId, [
+            (null, 'Non lié à un profil enregistré'),
+            for (final a in accounts) (a.id, '${a.platform.label} · ${a.handle ?? a.profileUrl}'),
+          ], (v) => _d.accountId = v),
+        _field('Début de la période (AAAA-MM-JJ)', _d.periodStart, (v) => _d.periodStart = v.trim()),
+        _field('Fin de la période (AAAA-MM-JJ)', _d.periodEnd, (v) => _d.periodEnd = v.trim(), error: _issue('period')),
+        Align(
+          alignment: Alignment.centerRight,
+          child: StButton(label: 'Continuer', onPressed: () => setState(() => _step = 2)),
+        ),
+      ]),
+    ];
+  }
+
+  List<Widget> _stepData() => [
+    _card('Profil', [
+      _check('J’ai relevé le profil', _d.profileEnabled, (v) => _d.profileEnabled = v),
+      if (_d.profileEnabled) ...[
+        Text(
+          'Laissez vide ce que vous n’avez pas relevé (N/D, jamais compté comme 0). Cochez « absent du profil » si l’élément manque vraiment.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 12),
+        _dropdown('Origine des informations', _d.profileSource, const [
+          (sc.EvidenceSource.manualEntry, 'Saisie à partir du profil'),
+          (sc.EvidenceSource.screenshot, 'Relevé sur une capture d’écran'),
+        ], (v) => _d.profileSource = v),
+        for (final f in profileTextFields) ...[
+          _field(
+            _textLabels[f]!.$1,
+            _d.profileText[f]!.value,
+            (v) => _d.profileText[f]!.value = v,
+            help: _textLabels[f]!.$2,
+            lines: _textLabels[f]!.$3 ? 3 : 1,
+            enabled: !_d.profileText[f]!.absent,
+          ),
+          _check(
+            '${_textLabels[f]!.$1} : absent du profil',
+            _d.profileText[f]!.absent,
+            (v) => _d.profileText[f]!.absent = v,
+          ),
+        ],
+        for (final f in profileFlags)
+          _dropdown(_flagLabels[f]!, _d.profileFlagValues[f]!, [
+            for (final t in TriState.values) (t, t.label),
+          ], (v) => _d.profileFlagValues[f] = v),
+      ],
+    ]),
+    const SizedBox(height: 16),
+    _card('Statistiques du compte sur la période', [
+      _check('J’ai les statistiques du compte', _d.accountEnabled, (v) => _d.accountEnabled = v),
+      if (_d.accountEnabled) ...[
+        _dropdown('Origine des statistiques', _d.accountSource, const [
+          (sc.EvidenceSource.manualEntry, 'Recopiées depuis le tableau de bord du réseau'),
+          (sc.EvidenceSource.export, 'Export officiel du réseau'),
+        ], (v) => _d.accountSource = v),
+        _field(
+          'Abonnés au début',
+          _d.followersStart,
+          (v) => _d.followersStart = v,
+          number: true,
+          error: _issue('account.followersStart'),
+          help: 'Vide = non relevé.',
+        ),
+        _field(
+          'Abonnés à la fin',
+          _d.followersEnd,
+          (v) => _d.followersEnd = v,
+          number: true,
+          error: _issue('account.followersEnd'),
+          help: 'Vide = non relevé.',
+        ),
+        _field(
+          'Portée (comptes touchés)',
+          _d.accountReach,
+          (v) => _d.accountReach = v,
+          number: true,
+          error: _issue('account.reach'),
+          help: 'Vide = non relevé.',
+        ),
+        _field(
+          'Interactions totales',
+          _d.interactions,
+          (v) => _d.interactions = v,
+          number: true,
+          error: _issue('account.interactions'),
+          help: 'Vide = non relevé.',
+        ),
+      ],
+    ]),
+    const SizedBox(height: 16),
+    _card('Publications de la période', [
+      _check('Je saisis des publications', _d.postsEnabled, (v) => _d.postsEnabled = v),
+      if (_d.postsEnabled) ...[
+        _check(
+          'Toutes les publications de la période sont saisies',
+          _d.postsComplete,
+          (v) => _d.postsComplete = v,
+          subtitle: 'Sinon, il s’agit d’un échantillon : la fréquence et la régularité restent non disponibles.',
+        ),
+        for (final (i, p) in _d.posts.indexed)
+          Container(
+            key: ValueKey(p.key),
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              border: Border.all(color: Theme.of(context).colorScheme.outlineVariant),
+              borderRadius: BorderRadius.circular(StRadius.button),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Row(
+                  children: [
+                    Expanded(child: Text('Publication ${i + 1}', style: Theme.of(context).textTheme.bodyLarge)),
+                    IconButton(
+                      tooltip: 'Retirer la publication ${i + 1}',
+                      constraints: const BoxConstraints(minWidth: 48, minHeight: 48),
+                      icon: Icon(LucideIcons.trash2, semanticLabel: 'Retirer la publication ${i + 1}'),
+                      onPressed: () => setState(() => _d.posts.removeAt(i)),
+                    ),
+                  ],
+                ),
+                _field(
+                  'Date (publication ${i + 1}, AAAA-MM-JJ)',
+                  p.date,
+                  (v) => p.date = v.trim(),
+                  id: '${p.key}-date',
+                  error: _issue('posts.$i.date'),
+                ),
+                _field('Heure (publication ${i + 1}, HH:MM)', p.time, (v) => p.time = v.trim(), id: '${p.key}-time'),
+                _dropdown('Format (publication ${i + 1})', p.format, [
+                  for (final f in an.PostFormat.values) (f, _formatLabels[f]!),
+                ], (v) => p.format = v),
+                _field(
+                  'Légende (publication ${i + 1})',
+                  p.caption,
+                  (v) => p.caption = v,
+                  id: '${p.key}-caption',
+                  lines: 3,
+                ),
+                _field(
+                  'Réactions (publication ${i + 1})',
+                  p.reactions,
+                  (v) => p.reactions = v,
+                  id: '${p.key}-reactions',
+                  number: true,
+                  error: _issue('posts.$i.reactions'),
+                ),
+                _field(
+                  'Commentaires (publication ${i + 1})',
+                  p.comments,
+                  (v) => p.comments = v,
+                  id: '${p.key}-comments',
+                  number: true,
+                  error: _issue('posts.$i.comments'),
+                ),
+                _field(
+                  'Partages (publication ${i + 1})',
+                  p.shares,
+                  (v) => p.shares = v,
+                  id: '${p.key}-shares',
+                  number: true,
+                  error: _issue('posts.$i.shares'),
+                ),
+                _field(
+                  'Enregistrements (publication ${i + 1})',
+                  p.saves,
+                  (v) => p.saves = v,
+                  id: '${p.key}-saves',
+                  number: true,
+                  error: _issue('posts.$i.saves'),
+                ),
+                _field(
+                  'Portée (publication ${i + 1})',
+                  p.reach,
+                  (v) => p.reach = v,
+                  id: '${p.key}-reach',
+                  number: true,
+                  error: _issue('posts.$i.reach'),
+                ),
+              ],
+            ),
+          ),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: StButton(
+            label: 'Ajouter une publication',
+            icon: LucideIcons.plus,
+            variant: StButtonVariant.secondary,
+            onPressed: () => setState(() => _d.posts.add(PostDraft('pub-${++_postSeq}'))),
+          ),
+        ),
+      ],
+    ]),
+    const SizedBox(height: 16),
+    _card('Mots-clés métier', [
+      _field(
+        'Mots-clés',
+        _d.keywords,
+        (v) => _d.keywords = v,
+        lines: 2,
+        help: 'Séparés par des virgules, par exemple : pagne, couture, Ouagadougou.',
+      ),
+    ]),
+    const SizedBox(height: 16),
+    Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 12,
+      runSpacing: 12,
+      children: [
+        StButton(label: 'Retour', variant: StButtonVariant.ghost, onPressed: () => setState(() => _step = 1)),
+        StButton(label: 'Vérifier', onPressed: () => setState(() => _step = 3)),
+      ],
+    ),
+  ];
+
+  List<Widget> _stepCheck() => [
+    _card('Vérification', [
+      Text(
+        '${auditTypeLabels[_d.type]} · ${_d.platform?.label ?? 'réseau non précisé'} · du ${_d.periodStart} au ${_d.periodEnd}',
+      ),
+      Text('Profil : ${_d.profileEnabled ? 'relevé' : 'non relevé'}'),
+      Text('Statistiques du compte : ${_d.accountEnabled ? 'renseignées' : 'non renseignées'}'),
+      Text(
+        'Publications : ${_d.postsEnabled ? '${_d.posts.length} (${_d.postsComplete ? 'liste complète' : 'échantillon'})' : 'aucune'}',
+      ),
+      const SizedBox(height: 8),
+      _check(
+        'Ces données proviennent de sources que j’ai le droit d’utiliser',
+        _d.attested,
+        (v) => _d.attested = v,
+        subtitle: 'Mon compte, un accès accordé par le client ou des informations publiques. Aucun mot de passe de réseau social.',
+      ),
+      if (_issues.isNotEmpty) ...[
+        const SizedBox(height: 8),
+        StAlert(
+          tone: StTone.danger,
+          title: 'À corriger avant l’analyse',
+          message: _issues.map((i) => '• ${i.message}').join('\n'),
+        ),
+      ],
+      if (_engineError != null) ...[
+        const SizedBox(height: 8),
+        StAlert(tone: StTone.danger, title: 'Analyse impossible', message: _engineError),
+      ],
+      const SizedBox(height: 12),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          StButton(label: 'Retour', variant: StButtonVariant.ghost, onPressed: () => setState(() => _step = 2)),
+          StButton(label: 'Analyser', onPressed: _analyse),
+        ],
+      ),
+    ]),
+  ];
+
+  List<Widget> _stepResult(CoreAuditResult r) {
+    final s = r.score;
+    final recs = r.recommendations.recommendations;
+    return [
+      _card('Résultat de l’analyse', [
+        StScoreGauge(score: s.globalScore, coverage: s.coverage, status: s.status, reliability: s.reliability),
+        const SizedBox(height: 12),
+        for (final d in s.dimensions.where((d) => !d.excluded))
+          Padding(
+            padding: const EdgeInsets.symmetric(vertical: 4),
+            child: Row(
+              children: [
+                Expanded(child: Text(dimensionLabels[d.id] ?? d.id)),
+                Text(formatScore(d.score)),
+              ],
+            ),
+          ),
+        const SizedBox(height: 8),
+        Text(
+          '${s.evaluatedCount} critère(s) noté(s), ${s.unavailableCount} non disponible(s) faute de données, ${s.notApplicableCount} hors du périmètre de cet audit.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+      ]),
+      const SizedBox(height: 16),
+      _card('Recommandations (${recs.length})', [
+        if (recs.isEmpty) const Text('Aucune recommandation ne peut être justifiée par les données saisies.'),
+        for (final rec in recs.take(5))
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                StBadge(
+                  label: priorityLabels[rec.priorityLevel] ?? rec.priorityLevel,
+                  tone: priorityTones[rec.priorityLevel] ?? StTone.neutral,
+                ),
+                const SizedBox(height: 4),
+                Text(rec.title, style: Theme.of(context).textTheme.bodyLarge),
+                Text(rec.action),
+                Text('Pourquoi : ${describeReasons(rec.reasons)}', style: Theme.of(context).textTheme.bodyMedium),
+              ],
+            ),
+          ),
+      ]),
+      if (_saveError != null) ...[
+        const SizedBox(height: 16),
+        StAlert(
+          tone: StTone.danger,
+          title: 'Enregistrement impossible',
+          message: '${dataErrorMessage(_saveError)} Vous pouvez réessayer sans risque de doublon.',
+        ),
+      ],
+      const SizedBox(height: 16),
+      Wrap(
+        alignment: WrapAlignment.spaceBetween,
+        spacing: 12,
+        runSpacing: 12,
+        children: [
+          StButton(
+            label: 'Modifier les données',
+            variant: StButtonVariant.ghost,
+            onPressed: _saving ? null : () => setState(() => _step = 2),
+          ),
+          StButton(label: 'Enregistrer l’audit', loading: _saving, onPressed: _save),
+        ],
+      ),
+    ];
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final result = _result;
+    return ListView(
+      padding: const EdgeInsets.all(StSpace.screenMargin),
+      children: [
+        Semantics(header: true, child: Text('Nouvel audit', style: theme.textTheme.headlineLarge)),
+        const SizedBox(height: 4),
+        Text(
+          'Analyse par le moteur Stratéo Core, sur cet appareil, à partir des données que vous fournissez.',
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 8),
+        Text('Étape $_step sur 4', style: theme.textTheme.bodyMedium),
+        formGap,
+        ...switch (_step) {
+          1 => _stepParams(),
+          2 => _stepData(),
+          3 => _stepCheck(),
+          _ => result == null ? _stepCheck() : _stepResult(result),
+        },
+      ],
+    );
+  }
+}

@@ -2,6 +2,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../features/audits/audit_screen.dart';
+import '../features/audits/new_audit_screen.dart';
 import '../features/auth/forgot_password_screen.dart';
 import '../features/clients/clients_screen.dart';
 import '../features/auth/new_password_screen.dart';
@@ -75,6 +77,14 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/espaces/:id',
             builder: (_, state) => WorkspaceScreen(workspaceId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/espaces/:id/audits/nouveau',
+            builder: (_, state) => NewAuditScreen(workspaceId: state.pathParameters['id']!),
+          ),
+          GoRoute(
+            path: '/audits/:id',
+            builder: (_, state) => AuditScreen(auditId: state.pathParameters['id']!),
           ),
         ],
       ),

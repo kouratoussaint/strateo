@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:strateo_app/app/services.dart';
 import 'package:strateo_app/app/theme_store.dart';
 import 'package:strateo_app/auth/auth_types.dart';
+import 'package:strateo_app/data/audits.dart';
 import 'package:strateo_app/data/profiles.dart';
 import 'package:strateo_app/data/social.dart';
 import 'package:strateo_app/data/workspace_detail.dart';
@@ -387,17 +388,80 @@ class FakeWorkspaceDetail implements WorkspaceDetailRepository {
       _visible(workspaceId).update(archived: archived);
 }
 
+/// Double des audits : conserve la charge utile de save_core_audit et la relit comme la base (idempotent).
+class FakeAudits implements AuditRepository {
+  FakeAudits(this.auth, this.store);
+
+  final FakeAuth auth;
+  final FakeWorkspaces store;
+  final saved = <String, Map<String, Object?>>{};
+  final saveCalls = <Map<String, Object?>>[];
+  DataErrorKind? failNext;
+
+  bool _mine(Object? workspaceId) =>
+      store.rows.any((w) => w.summary.id == workspaceId && w.ownerId == auth.currentUser?.id);
+
+  @override
+  Future<String> save(Map<String, Object?> payload) async {
+    saveCalls.add(payload);
+    final kind = failNext;
+    if (kind != null) {
+      failNext = null;
+      throw DataError(kind);
+    }
+    if (!_mine(payload['workspace_id'])) throw const DataError(DataErrorKind.forbidden);
+    final id = payload['id']! as String;
+    saved.putIfAbsent(id, () => payload);
+    return id;
+  }
+
+  /// Ligne relue comme PostgREST la renverrait (champs imbriqués).
+  Map<String, Object?> _row(Map<String, Object?> p) {
+    final sources = {for (final s in (p['sources']! as List).cast<Map<String, Object?>>()) s['id']: s};
+    return {
+      ...p,
+      'status': p['final_status'],
+      'completed_at': '2026-12-02T10:00:00Z',
+      'audit_scores': p['score'],
+      'dimension_results': p['dimensions'],
+      'criterion_results': p['criteria'],
+      'recommendations': [
+        for (final (i, r) in (p['recommendations']! as List).cast<Map<String, Object?>>().indexed) {...r, 'id': 'r$i'},
+      ],
+      'audit_evidence': [
+        for (final e in (p['evidence']! as List).cast<Map<String, Object?>>())
+          {...e, 'audit_sources': sources[e['source_id']]},
+      ],
+    };
+  }
+
+  @override
+  Future<List<AuditSummary>> listForWorkspace(String workspaceId) async => [
+    for (final p in saved.values.toList().reversed)
+      if (p['workspace_id'] == workspaceId && _mine(workspaceId)) auditSummaryFromRow(_row(p)),
+  ];
+
+  @override
+  Future<AuditDetail> get(String auditId) async {
+    final p = saved[auditId];
+    if (p == null || !_mine(p['workspace_id'])) throw const DataError(DataErrorKind.notFound);
+    return auditDetailFromRow(_row(p));
+  }
+}
+
 class Fakes {
   Fakes() : auth = FakeAuth(), themeStore = MemoryThemeStore() {
     profiles = FakeProfiles(auth);
     workspaces = FakeWorkspaces(auth);
     workspaceDetail = FakeWorkspaceDetail(auth, workspaces);
+    audits = FakeAudits(auth, workspaces);
   }
 
   final FakeAuth auth;
   late final FakeProfiles profiles;
   late final FakeWorkspaces workspaces;
   late final FakeWorkspaceDetail workspaceDetail;
+  late final FakeAudits audits;
   final MemoryThemeStore themeStore;
 
   AppServices get services => AppServices(
@@ -405,6 +469,7 @@ class Fakes {
     profiles: profiles,
     workspaces: workspaces,
     workspaceDetail: workspaceDetail,
+    audits: audits,
     themeStore: themeStore,
   );
 

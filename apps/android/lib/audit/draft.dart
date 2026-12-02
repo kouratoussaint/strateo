@@ -1,0 +1,307 @@
+import 'package:strateo_analytics_engine/strateo_analytics_engine.dart' as an;
+import 'package:strateo_audit_engine/strateo_audit_engine.dart';
+import 'package:strateo_score_engine/strateo_score_engine.dart' as sc;
+
+import '../data/social.dart';
+import 'numbers.dart';
+import 'time.dart';
+
+/// Types d'audit proposés à la saisie (V1), parité avec apps/web/src/audit/draft.ts.
+const draftAuditTypes = ['full', 'profile', 'text', 'performance', 'prospect'];
+
+const auditTypeLabels = {
+  'full': 'Audit complet',
+  'profile': 'Profil',
+  'visual': 'Visuel',
+  'text': 'Textes et légendes',
+  'performance': 'Performances',
+  'creative_ad': 'Publicité créative',
+  'prospect': 'Prospect (données publiques)',
+};
+
+/// Présence relevée : oui, non, ou non relevée (N/D).
+enum TriState {
+  unknown('Non relevé'),
+  yes('Oui'),
+  no('Non');
+
+  const TriState(this.label);
+  final String label;
+}
+
+/// Champ de texte du profil : valeur, ou absence constatée ; vide et non coché = non relevé.
+class TextCapture {
+  String value = '';
+  bool absent = false;
+}
+
+const profileTextFields = ['name', 'bio', 'category', 'contactText', 'location', 'hours', 'links'];
+const profileFlags = [
+  'photoPresent',
+  'coverPresent',
+  'servicesDescribed',
+  'catalogPresent',
+  'reviewsPresent',
+  'faqPresent',
+  'conversionPathPresent',
+];
+
+class PostDraft {
+  PostDraft(this.key);
+
+  final String key;
+  String date = '';
+  String time = '';
+  an.PostFormat format = an.PostFormat.image;
+  String caption = '';
+  String reactions = '';
+  String comments = '';
+  String shares = '';
+  String saves = '';
+  String reach = '';
+}
+
+/// Brouillon d'audit (formulaire) ; champ vide = non relevé (N/D), jamais 0 (ADR-0021).
+class AuditDraft {
+  AuditDraft({required this.type, required this.platform, required this.periodStart, required this.periodEnd});
+
+  String type;
+  Platform? platform;
+  String? accountId;
+  String periodStart;
+  String periodEnd;
+  String keywords = '';
+
+  bool profileEnabled = true;
+  sc.EvidenceSource profileSource = sc.EvidenceSource.manualEntry;
+  final Map<String, TextCapture> profileText = {for (final f in profileTextFields) f: TextCapture()};
+  final Map<String, TriState> profileFlagValues = {for (final f in profileFlags) f: TriState.unknown};
+
+  bool accountEnabled = false;
+  sc.EvidenceSource accountSource = sc.EvidenceSource.manualEntry;
+  String followersStart = '';
+  String followersEnd = '';
+  String accountReach = '';
+  String interactions = '';
+
+  bool postsEnabled = false;
+  sc.EvidenceSource postsSource = sc.EvidenceSource.manualEntry;
+  bool postsComplete = false;
+  final List<PostDraft> posts = [];
+
+  bool attested = false;
+}
+
+class DraftIssue {
+  const DraftIssue(this.field, this.message);
+
+  final String field;
+  final String message;
+}
+
+final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// Contrôles avant analyse : période, nombres, dates des publications, données minimales, attestation.
+List<DraftIssue> validateDraft(AuditDraft d) {
+  final issues = <DraftIssue>[];
+  if (!_isoDate.hasMatch(d.periodStart) || !_isoDate.hasMatch(d.periodEnd)) {
+    issues.add(const DraftIssue('period', 'Indiquez le début et la fin de la période analysée.'));
+  } else if (d.periodEnd.compareTo(d.periodStart) < 0) {
+    issues.add(const DraftIssue('period', 'La fin de la période doit suivre son début.'));
+  }
+  if (d.accountEnabled) {
+    for (final (f, v) in [
+      ('followersStart', d.followersStart),
+      ('followersEnd', d.followersEnd),
+      ('reach', d.accountReach),
+      ('interactions', d.interactions),
+    ]) {
+      if (isInvalidNumber(v)) issues.add(DraftIssue('account.$f', 'Nombre entier ou décimal positif attendu.'));
+    }
+  }
+  if (d.postsEnabled) {
+    for (var i = 0; i < d.posts.length; i++) {
+      final p = d.posts[i];
+      if (p.date.isNotEmpty && (p.date.compareTo(d.periodStart) < 0 || p.date.compareTo(d.periodEnd) > 0)) {
+        issues.add(DraftIssue('posts.$i.date', 'Publication ${i + 1} : la date est hors de la période.'));
+      }
+      for (final (f, v) in [
+        ('reactions', p.reactions),
+        ('comments', p.comments),
+        ('shares', p.shares),
+        ('saves', p.saves),
+        ('reach', p.reach),
+      ]) {
+        if (isInvalidNumber(v)) issues.add(DraftIssue('posts.$i.$f', 'Publication ${i + 1} : nombre attendu.'));
+      }
+    }
+  }
+  final anyData = d.profileEnabled || d.accountEnabled || (d.postsEnabled && d.posts.isNotEmpty);
+  if (!anyData) issues.add(const DraftIssue('data', 'Renseignez au moins le profil, le compte ou une publication.'));
+  if (!d.attested) {
+    issues.add(const DraftIssue('attested', 'Confirmez que les données proviennent de sources autorisées.'));
+  }
+  return issues;
+}
+
+/// Une source de l'audit : identifiant de preuve (UUID) partagé par le moteur et la base.
+class DraftSource {
+  const DraftSource({
+    required this.evidenceId,
+    required this.sourceId,
+    required this.kind,
+    required this.evidenceSource,
+    required this.provenance,
+    this.excerpt,
+  });
+
+  final String evidenceId;
+  final String sourceId;
+  final String kind;
+  final sc.EvidenceSource evidenceSource;
+  final String provenance;
+  final String? excerpt;
+}
+
+class AuditContext {
+  const AuditContext({required this.sector, required this.timezone, required this.newId, required this.nowIso});
+
+  final String? sector;
+  final String timezone;
+  final String Function() newId;
+  final String nowIso;
+}
+
+Field<String> _capture(TextCapture c) =>
+    c.absent ? const Field.of(null) : (c.value.trim().isEmpty ? const Field.absent() : Field.of(c.value.trim()));
+
+bool? _tri(TriState t) => switch (t) {
+  TriState.unknown => null,
+  TriState.yes => true,
+  TriState.no => false,
+};
+
+/// Données du moteur d'audit construites à partir de la saisie (parité avec toAuditData en TypeScript).
+({AuditData data, List<DraftSource> sources}) toAuditData(AuditDraft d, AuditContext ctx) {
+  final sources = <DraftSource>[];
+  final platformLabel = d.platform?.label ?? 'réseau non précisé';
+  final date = ctx.nowIso.substring(0, 10);
+
+  SourceRef ref(sc.EvidenceSource source, String kind, String provenance, String? excerpt) {
+    final evidenceId = ctx.newId();
+    sources.add(
+      DraftSource(
+        evidenceId: evidenceId,
+        sourceId: ctx.newId(),
+        kind: kind,
+        evidenceSource: source,
+        provenance: provenance,
+        excerpt: excerpt,
+      ),
+    );
+    return SourceRef(evidenceId, source);
+  }
+
+  ProfileData? profile;
+  if (d.profileEnabled) {
+    final t = d.profileText;
+    final bio = _capture(t['bio']!);
+    final links = _capture(t['links']!);
+    final screenshot = d.profileSource == sc.EvidenceSource.screenshot;
+    profile = ProfileData(
+      ref(
+        d.profileSource,
+        screenshot ? 'import' : 'manual_entry',
+        'Profil $platformLabel relevé le $date (${screenshot ? 'capture' : 'saisie'})',
+        bio.value != null ? 'Bio : ${bio.value!.length > 900 ? bio.value!.substring(0, 900) : bio.value!}' : null,
+      ),
+      name: _capture(t['name']!),
+      bio: bio,
+      category: _capture(t['category']!),
+      contactText: _capture(t['contactText']!),
+      location: _capture(t['location']!),
+      hours: _capture(t['hours']!),
+      links: !links.present
+          ? const Field.absent()
+          : Field.of(links.value?.split(RegExp(r'\s+')).where((l) => l.isNotEmpty).toList()),
+      photoPresent: _tri(d.profileFlagValues['photoPresent']!),
+      coverPresent: _tri(d.profileFlagValues['coverPresent']!),
+      servicesDescribed: _tri(d.profileFlagValues['servicesDescribed']!),
+      catalogPresent: _tri(d.profileFlagValues['catalogPresent']!),
+      reviewsPresent: _tri(d.profileFlagValues['reviewsPresent']!),
+      faqPresent: _tri(d.profileFlagValues['faqPresent']!),
+      conversionPathPresent: _tri(d.profileFlagValues['conversionPathPresent']!),
+    );
+  }
+
+  AccountData? account;
+  if (d.accountEnabled) {
+    final export = d.accountSource == sc.EvidenceSource.export;
+    account = AccountData(
+      ref(
+        d.accountSource,
+        export ? 'import' : 'manual_entry',
+        'Statistiques du compte $platformLabel, ${d.periodStart} → ${d.periodEnd} (${export ? 'export' : 'saisie'})',
+        null,
+      ),
+      followersStart: parseFrenchNumber(d.followersStart),
+      followersEnd: parseFrenchNumber(d.followersEnd),
+      reach: parseFrenchNumber(d.accountReach),
+      interactions: parseFrenchNumber(d.interactions),
+    );
+  }
+
+  PostsData? posts;
+  if (d.postsEnabled && d.posts.isNotEmpty) {
+    final export = d.postsSource == sc.EvidenceSource.export;
+    posts = PostsData(
+      ref(
+        d.postsSource,
+        export ? 'import' : 'manual_entry',
+        '${d.posts.length} publication(s) $platformLabel, ${d.postsComplete ? 'liste complète' : 'échantillon'} de la période',
+        null,
+      ),
+      complete: d.postsComplete,
+      items: [
+        for (final p in d.posts)
+          PostRecord(
+            an.PostInput(
+              id: p.key,
+              publishedAtMs: p.date.isEmpty ? null : zonedToUtcMs(p.date, p.time, ctx.timezone),
+              format: p.format,
+              metrics: an.PostMetrics(
+                reactions: parseFrenchNumber(p.reactions),
+                comments: parseFrenchNumber(p.comments),
+                shares: parseFrenchNumber(p.shares),
+                saves: parseFrenchNumber(p.saves),
+                reach: parseFrenchNumber(p.reach),
+              ),
+            ),
+            caption: p.caption.trim().isEmpty ? null : p.caption.trim(),
+          ),
+      ],
+    );
+  }
+
+  final keywords = d.keywords
+      .split(RegExp(r'[,;\n]'))
+      .map((k) => k.trim())
+      .where((k) => k.isNotEmpty)
+      .take(30)
+      .toList();
+  final startMs = zonedToUtcMs(d.periodStart, '12:00', ctx.timezone) ?? 0;
+  return (
+    data: AuditData(
+      type: d.type,
+      platform: d.platform?.label,
+      sector: ctx.sector,
+      period: an.Period(start: d.periodStart, end: d.periodEnd),
+      utcOffsetMinutes: offsetMinutesAt(ctx.timezone, startMs),
+      keywords: keywords,
+      profile: profile,
+      account: account,
+      posts: posts,
+    ),
+    sources: sources,
+  );
+}

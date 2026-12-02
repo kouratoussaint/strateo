@@ -1,7 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../auth/auth_types.dart';
+import '../audit/framework.dart';
+import '../data/audits.dart';
 import '../data/workspace_detail.dart';
+
+import 'package:strateo_score_engine/strateo_score_engine.dart' as sc;
+
 import '../data/workspaces.dart';
 import 'services.dart';
 
@@ -78,3 +83,16 @@ final workspaceDetailProvider = FutureProvider.family<WorkspaceDetail, String>((
   if (userId == null) throw StateError('Aucun utilisateur connecté');
   return ref.watch(servicesProvider).workspaceDetail.get(workspaceId, userId);
 });
+
+/// Audits d'un espace (les plus récents d'abord).
+final workspaceAuditsProvider = FutureProvider.family<List<AuditSummary>, String>(
+  (ref, workspaceId) => ref.watch(servicesProvider).audits.listForWorkspace(workspaceId),
+);
+
+/// Audit enregistré.
+final auditProvider = FutureProvider.family<AuditDetail, String>(
+  (ref, auditId) => ref.watch(servicesProvider).audits.get(auditId),
+);
+
+/// Référentiel embarqué (copie de frameworks/reference.json).
+final frameworkProvider = FutureProvider<sc.Framework>((ref) => loadFramework());

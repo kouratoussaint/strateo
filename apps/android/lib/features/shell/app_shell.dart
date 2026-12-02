@@ -28,14 +28,13 @@ class AppShell extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final destinations = navDestinations(ref.watch(profileProvider).value?.accountMode);
     // Sous-écrans (fiche d'espace) : onglet parent sélectionné.
-    final current = location.startsWith('/espaces/')
-        ? (destinations.any((d) => d.path == '/clients') ? '/clients' : '/')
-        : location;
+    final sub = location.startsWith('/espaces/') || location.startsWith('/audits/');
+    final current = sub ? (destinations.any((d) => d.path == '/clients') ? '/clients' : '/') : location;
     final index = destinations.indexWhere((d) => d.path == current);
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: location.startsWith('/espaces/') ? 0 : 20,
-        leading: location.startsWith('/espaces/') && context.canPop()
+        titleSpacing: sub ? 0 : 20,
+        leading: sub && context.canPop()
             ? IconButton(
                 tooltip: 'Retour',
                 icon: const Icon(LucideIcons.arrowLeft, semanticLabel: 'Retour'),
