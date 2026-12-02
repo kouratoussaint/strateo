@@ -1,23 +1,27 @@
-import { readdirSync, readFileSync } from 'node:fs';
-import { resolve } from 'node:path';
 import fontkit from '@pdf-lib/fontkit';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import regularUrl from '../../public/pdf/Inter-Regular.ttf?inline';
+import expectedJson from '../../../../tests/fixtures/imports/pdf/expected.json';
 import { glyphToUnicode, macRomanTable, standardTable, winAnsiTable } from './pdf-encodings';
 import { PDF_ERROR_MESSAGES, PDF_LIMITS, PdfError, readPdfText, type PdfErrorKind } from './pdf';
 
-// Tests lancés depuis apps/web (Vitest) : jeux d'essai à la racine du dépôt.
-const FIXTURES = resolve(process.cwd(), '../../tests/fixtures/imports/pdf') + '/';
+/** Jeux d'essai communs avec Android (tests/fixtures/imports/pdf), intégrés par Vite en URL data: (base64). */
+const FILES = import.meta.glob<string>('../../../../tests/fixtures/imports/pdf/*.pdf', { eager: true, query: '?inline', import: 'default' });
 const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0));
-const fixture = (name: string) => new Uint8Array(readFileSync(FIXTURES + name));
+const fixtureName = (path: string) => path.slice(path.lastIndexOf('/') + 1);
+const fixture = (name: string) => {
+  const entry = Object.entries(FILES).find(([path]) => fixtureName(path) === name);
+  if (!entry) throw new Error(`jeu d’essai absent : ${name}`);
+  return bytesOf(entry[1]);
+};
 
 type Expected =
   | { pages: number; blocks: [number, string][]; incomplete: boolean; truncated: boolean }
   | { error: PdfErrorKind }
   | { summary: { pages: number; blocks: number; chars: number; truncated: boolean; lastEnd: string } };
 
-const expected = JSON.parse(readFileSync(FIXTURES + 'expected.json', 'utf-8')) as Record<string, Expected>;
+const expected = expectedJson as unknown as Record<string, Expected>;
 
 function errorOf(fn: () => unknown): PdfErrorKind | null {
   try {
@@ -31,8 +35,7 @@ function errorOf(fn: () => unknown): PdfErrorKind | null {
 
 describe('lecteur de PDF textuel : jeux d’essai communs avec Android (ADR-0036)', () => {
   it('chaque fichier du dossier a un résultat attendu', () => {
-    const files = readdirSync(FIXTURES).filter((f) => f.endsWith('.pdf'));
-    expect(files.sort()).toEqual(Object.keys(expected).sort());
+    expect(Object.keys(FILES).map(fixtureName).sort()).toEqual(Object.keys(expected).sort());
   });
 
   for (const [name, want] of Object.entries(expected)) {
