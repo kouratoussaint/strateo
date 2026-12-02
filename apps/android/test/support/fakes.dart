@@ -579,6 +579,39 @@ class FakePlans implements PlanRepository {
   bool _mine(Object? workspaceId) =>
       store.rows.any((w) => w.summary.id == workspaceId && w.ownerId == auth.currentUser?.id && !w.summary.archived);
 
+  /// Nombre de lectures en échec (réseau) des tâches de l'accueil.
+  int failOpenTasks = 0;
+
+  @override
+  Future<List<OpenTask>> openTasks() async {
+    if (failOpenTasks > 0) {
+      failOpenTasks--;
+      throw const DataError(DataErrorKind.network);
+    }
+    final out = <OpenTask>[];
+    for (final plan in plans.values) {
+      final w = store.rows.where((r) => r.summary.id == plan.workspaceId && r.ownerId == auth.currentUser?.id);
+      if (w.isEmpty || w.first.summary.archived) continue;
+      for (final t in plan.tasks) {
+        if (t.status != 'todo' && t.status != 'in_progress') continue;
+        out.add(
+          OpenTask(
+            id: t.id,
+            title: t.title,
+            status: t.status,
+            priorityLevel: t.priorityLevel,
+            dueAt: t.dueAt,
+            workspaceId: plan.workspaceId,
+            workspaceName: w.first.summary.name,
+            auditId: plan.auditId,
+          ),
+        );
+      }
+    }
+    out.sort((a, b) => (a.dueAt ?? '9999').compareTo(b.dueAt ?? '9999'));
+    return out.take(openTasksMax).toList();
+  }
+
   @override
   Future<String> create(Map<String, Object?> plan) async {
     createCalls.add(plan);

@@ -63,7 +63,90 @@ class ActionPlan {
   final List<ActionTask> tasks;
 }
 
+/// Tâche ouverte d'un plan, avec son espace et l'audit du plan (accueil, ADR-0042).
+class OpenTask {
+  const OpenTask({
+    required this.id,
+    required this.title,
+    required this.status,
+    required this.workspaceId,
+    required this.workspaceName,
+    this.priorityLevel,
+    this.dueAt,
+    this.auditId,
+  });
+
+  final String id;
+  final String title;
+
+  /// todo ou in_progress.
+  final String status;
+  final String? priorityLevel;
+  final String? dueAt;
+  final String workspaceId;
+  final String workspaceName;
+  final String? auditId;
+}
+
+/// Tâches ouvertes lues pour l'accueil (les plus proches de leur échéance).
+const openTasksMax = 20;
+
+Map<String, Object?>? _one(Object? v) => switch (v) {
+  final Map<String, Object?> m => m,
+  final List<Object?> l when l.isNotEmpty => l.first as Map<String, Object?>?,
+  _ => null,
+};
+
+/// Ligne lue (espace et plan imbriqués) ; null pour un espace archivé (écarté de l'accueil).
+OpenTask? openTaskFromRow(Map<String, Object?> t) {
+  final w = _one(t['workspaces']);
+  if (w == null || w['status'] == 'archived') return null;
+  return OpenTask(
+    id: t['id']! as String,
+    title: t['title']! as String,
+    status: t['status']! as String,
+    priorityLevel: t['priority_level'] as String?,
+    dueAt: t['due_at'] as String?,
+    workspaceId: t['workspace_id']! as String,
+    workspaceName: w['name']! as String,
+    auditId: _one(t['action_plans'])?['audit_id'] as String?,
+  );
+}
+
+// Mois en toutes lettres, comme les autres dates de l'application Android.
+const _months = [
+  'janvier',
+  'février',
+  'mars',
+  'avril',
+  'mai',
+  'juin',
+  'juillet',
+  'août',
+  'septembre',
+  'octobre',
+  'novembre',
+  'décembre',
+];
+
+String _day(DateTime d) => '${d.day} ${_months[d.month - 1]} ${d.year}';
+
+/// Échéance d'une tâche (parité Web) comparée au jour UTC de [now] : « En retard » seulement à partir du lendemain ;
+/// les échéances sont fixées à midi UTC (ADR-0023).
+String dueLabel(String? dueAt, DateTime now) {
+  if (dueAt == null) return 'Sans échéance';
+  final due = DateTime.parse(dueAt).toUtc();
+  final day = due.toIso8601String().substring(0, 10);
+  final today = now.toUtc().toIso8601String().substring(0, 10);
+  if (day.compareTo(today) < 0) return 'En retard : échéance du ${_day(due)}';
+  if (day == today) return 'Échéance aujourd’hui';
+  return 'Échéance le ${_day(due)}';
+}
+
 abstract interface class PlanRepository {
+  /// Tâches à faire ou en cours des espaces actifs, échéance la plus proche d'abord, [openTasksMax] au plus.
+  Future<List<OpenTask>> openTasks();
+
   /// Création atomique et idempotente (fonction SQL create_action_plan, ADR-0023). Charge utile au format SQL.
   Future<String> create(Map<String, Object?> plan);
 
@@ -137,6 +220,24 @@ class SupabasePlanRepository implements PlanRepository {
   @override
   Future<String> create(Map<String, Object?> plan) =>
       _run(() => _client.rpc<String>('create_action_plan', params: {'p_plan': plan}));
+
+  static const _openTaskColumns =
+      'id, title, status, priority_level, due_at, workspace_id, action_plans(audit_id), workspaces(name, status)';
+
+  @override
+  Future<List<OpenTask>> openTasks() => readThrough(
+    _cache,
+    userId: _client.auth.currentUser?.id,
+    key: 'openTasks',
+    shape: _openTaskColumns,
+    fetch: () => _client
+        .from('action_tasks')
+        .select(_openTaskColumns)
+        .inFilter('status', ['todo', 'in_progress'])
+        .order('due_at', ascending: true, nullsFirst: false)
+        .limit(openTasksMax),
+    map: (raw) => [for (final r in rowsOf(raw)) ?openTaskFromRow(r)],
+  );
 
   @override
   Future<ActionPlan?> forAudit(String auditId) => readThrough(
