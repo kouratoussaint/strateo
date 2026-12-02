@@ -65,8 +65,9 @@ export function HelpPage() {
           visuels, textes et légendes, performances, publicité créative ou prospect.
         </p>
         <p>
-          Les données viennent de vous : saisie guidée, export CSV ou Excel de vos publications ou des statistiques du compte, textes d’un PDF, images
-          publiées. Stratéo ne se connecte pas à vos comptes et ne vous demande jamais le mot de passe d’un réseau social.
+          Les données viennent de vous : saisie guidée, export CSV ou Excel de vos publications ou des statistiques du compte, textes d’un PDF ou
+          d’une capture d’écran (texte reconnu sur l’appareil, à vérifier), images publiées. Stratéo ne se connecte pas à vos comptes et ne vous
+          demande jamais le mot de passe d’un réseau social.
         </p>
         <p>
           Avant l’analyse, vous vérifiez ce qui a été lu ou saisi. L’analyse (Stratéo Core) se fait sur votre appareil, sans intelligence artificielle

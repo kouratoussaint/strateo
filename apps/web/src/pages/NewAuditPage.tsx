@@ -196,7 +196,7 @@ function Editor({
       {step === 2 ? (
         <>
           {TEXT_TYPES.has(draft.type) ? (
-            <Step title="Textes d’un PDF">
+            <Step title="Textes d’un PDF ou d’une capture">
               <ImportPdfTexts
                 periodStart={draft.periodStart}
                 periodEnd={draft.periodEnd}
@@ -491,7 +491,11 @@ function Editor({
             </li>
             <li>
               Profil : {draft.profile.enabled ? 'relevé' : 'non relevé'}
-              {draft.profile.enabled && draft.profile.importLabel ? ' (bio tirée d’un PDF)' : ''}
+              {draft.profile.enabled && draft.profile.importLabel
+                ? draft.profile.importLabel.includes('capture')
+                  ? ' (bio tirée d’une capture, lue par reconnaissance de texte)'
+                  : ' (bio tirée d’un PDF)'
+                : ''}
             </li>
             <li>Statistiques du compte : {draft.account.enabled ? 'renseignées' : 'non renseignées'}</li>
             <li>

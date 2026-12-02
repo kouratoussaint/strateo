@@ -2,6 +2,7 @@ import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { axeViolations } from '../test/axe';
+import { OcrError } from '../imports/ocr';
 import { fakeServices, halfImage, onboard, type FakeSpace } from '../test/fakes';
 import { location, renderApp } from '../test/render-app';
 
@@ -124,7 +125,10 @@ describe('nouvel audit', () => {
     const saved = audits.saveCalls[0] as unknown as { type: string; sources: { provenance: string; kind: string }[] };
     expect(saved.type).toBe('visual');
     expect(saved.sources.map((x) => x.provenance)).toEqual(
-      expect.arrayContaining([expect.stringMatching(/^Visuel « carre\.jpg », 1080 × 1080 px/), 'Kit de marque de l’espace (couleurs et polices renseignées)']),
+      expect.arrayContaining([
+        expect.stringMatching(/^Visuel « carre\.jpg », 1080 × 1080 px/),
+        'Kit de marque de l’espace (couleurs et polices renseignées)',
+      ]),
     );
   });
 
@@ -138,7 +142,9 @@ describe('nouvel audit', () => {
     type('Fin de la période', '2026-11-30');
     click('Continuer');
     await screen.findByRole('heading', { level: 2, name: 'Visuels publiés' });
-    fireEvent.change(screen.getByLabelText(/^Visuels publiés \(0 sur 20 au plus\)$/), { target: { files: [new File([Uint8Array.of(1)], 'affiche.jpg')] } });
+    fireEvent.change(screen.getByLabelText(/^Visuels publiés \(0 sur 20 au plus\)$/), {
+      target: { files: [new File([Uint8Array.of(1)], 'affiche.jpg')] },
+    });
     expect(await screen.findByText('affiche.jpg')).toBeInTheDocument();
     expect(screen.getByText('Sans zone indiquée, le contraste du texte (VISUAL_007) reste N/D.')).toBeInTheDocument();
 
@@ -200,13 +206,13 @@ describe('nouvel audit', () => {
     type('Début de la période', '2026-11-01');
     type('Fin de la période', '2026-11-30');
     click('Continuer');
-    await screen.findByRole('heading', { level: 2, name: 'Textes d’un PDF' });
+    await screen.findByRole('heading', { level: 2, name: 'Textes d’un PDF ou d’une capture' });
 
     // Fichier qui n'est pas un PDF : message clair, rien n'est ajouté.
-    fireEvent.change(screen.getByLabelText('Fichier PDF'), { target: { files: [new File(['Date;Publication'], 'export.csv')] } });
+    fireEvent.change(screen.getByLabelText('Fichier PDF ou capture'), { target: { files: [new File(['Date;Publication'], 'export.csv')] } });
     expect(await screen.findByText('Ce fichier n’est pas un PDF.')).toBeInTheDocument();
 
-    fireEvent.change(screen.getByLabelText('Fichier PDF'), { target: { files: [new File([pdf as BlobPart], 'plaquette.pdf')] } });
+    fireEvent.change(screen.getByLabelText('Fichier PDF ou capture'), { target: { files: [new File([pdf as BlobPart], 'plaquette.pdf')] } });
     expect(await screen.findByText('plaquette.pdf · 1 page · 3 paragraphes')).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText('Utilisation du paragraphe 1'), { target: { value: 'bio' } });
     fireEvent.change(screen.getByLabelText('Utilisation du paragraphe 2'), { target: { value: 'caption' } });
@@ -236,8 +242,73 @@ describe('nouvel audit', () => {
     const provenances = saved.sources.map((x) => x.provenance);
     expect(provenances).toEqual(
       expect.arrayContaining([
-        expect.stringMatching(/^Profil réseau non précisé relevé le .* \(saisie ; bio tirée du PDF « plaquette\.pdf », empreinte SHA-256 [0-9a-f]{12}\)$/),
-        expect.stringMatching(/^2 publication\(s\) réseau non précisé, échantillon de la période \(légendes tirées du PDF « plaquette\.pdf », empreinte SHA-256 [0-9a-f]{12}\)$/),
+        expect.stringMatching(
+          /^Profil réseau non précisé relevé le .* \(saisie ; bio tirée du PDF « plaquette\.pdf », empreinte SHA-256 [0-9a-f]{12}\)$/,
+        ),
+        expect.stringMatching(
+          /^2 publication\(s\) réseau non précisé, échantillon de la période \(légendes tirées du PDF « plaquette\.pdf », empreinte SHA-256 [0-9a-f]{12}\)$/,
+        ),
+      ]),
+    );
+  });
+
+  it('capture d’écran lue par reconnaissance de texte : confiance affichée, erreurs, textes vérifiés et provenance (ADR-0044)', async () => {
+    const { services, ws, audits, ocr } = setup();
+    const { container } = renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    fireEvent.change(screen.getByLabelText(label('Type d’audit')), { target: { value: 'text' } });
+    type('Début de la période', '2026-11-01');
+    type('Fin de la période', '2026-11-30');
+    click('Continuer');
+    await screen.findByRole('heading', { level: 2, name: 'Textes d’un PDF ou d’une capture' });
+    const input = () => screen.getByLabelText('Fichier PDF ou capture');
+    const capture = (name: string) => new File([Uint8Array.of(137, 80, 78, 71)], name, { type: 'image/png' });
+
+    // Module de lecture indisponible (hors connexion au premier usage), puis image sans texte.
+    ocr.next = new OcrError('unavailable');
+    fireEvent.change(input(), { target: { files: [capture('profil.png')] } });
+    expect(await screen.findByText(/Le module de lecture n’a pas pu être chargé/)).toBeInTheDocument();
+    ocr.next = [];
+    fireEvent.change(input(), { target: { files: [capture('vide.png')] } });
+    expect(await screen.findByText('Aucun texte n’a été reconnu dans cette image.')).toBeInTheDocument();
+
+    ocr.next = [
+      { text: 'Pagnes tissés à Ouagadougou.\nCommandez sur WhatsApp.', page: 1, confidence: 94, bbox: { x0: 0, y0: 0, x1: 10, y1: 10 } },
+      { text: 'Livraison offerte le samedl.', page: 1, confidence: 58, bbox: { x0: 0, y0: 20, x1: 10, y1: 30 } },
+    ];
+    fireEvent.change(input(), { target: { files: [capture('profil.png')] } });
+    expect(
+      await screen.findByText(/^profil\.png · capture lue par reconnaissance de texte, confiance moyenne \d+ % · 2 paragraphes$/),
+    ).toBeInTheDocument();
+    expect(ocr.calls.at(-1)).toEqual({ name: 'profil.png', page: 1 });
+    expect(screen.getByText('Paragraphe 1 · confiance de lecture 94 %')).toBeInTheDocument();
+    expect(screen.getByText('À vérifier attentivement')).toBeInTheDocument();
+    expect(screen.getByText('Texte reconnu automatiquement')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Utilisation du paragraphe 1'), { target: { value: 'bio' } });
+    fireEvent.change(screen.getByLabelText('Utilisation du paragraphe 2'), { target: { value: 'caption' } });
+    type('Texte du paragraphe 2', 'Livraison offerte le samedi.');
+    fireEvent.change(screen.getByLabelText(/^Date de publication \(paragraphe 2\)/), { target: { value: '2026-11-07' } });
+    fireEvent.click(screen.getByRole('checkbox', { name: 'J’ai vérifié les textes retenus' }));
+    expect(await axeViolations(container)).toEqual([]);
+    click('Utiliser les textes retenus');
+    expect(screen.getByLabelText(label('Bio ou description'))).toHaveValue('Pagnes tissés à Ouagadougou.\nCommandez sur WhatsApp.');
+    expect(screen.getByDisplayValue('Livraison offerte le samedi.')).toBeInTheDocument();
+
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    expect(screen.getByText(/Profil : relevé \(bio tirée d’une capture, lue par reconnaissance de texte\)/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /sources que j’ai le droit d’utiliser/ }));
+    click('Analyser');
+    expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
+    click('Enregistrer l’audit');
+    await heading('Textes et légendes');
+    const saved = audits.saveCalls[0] as unknown as { sources: { provenance: string }[] };
+    expect(saved.sources.map((x) => x.provenance)).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(
+          /bio tirée de la capture « profil\.png » lue sur l’appareil par reconnaissance de texte \(OCR, confiance moyenne \d+ %\), empreinte SHA-256 [0-9a-f]{12}\)$/,
+        ),
+        expect.stringMatching(/légendes tirées de la capture « profil\.png » lue sur l’appareil par reconnaissance de texte/),
       ]),
     );
   });
@@ -303,7 +374,9 @@ describe('nouvel audit', () => {
     await heading('Audit complet');
     const saved = audits.saveCalls[0] as unknown as { sources: { provenance: string }[] };
     expect(saved.sources.map((x) => x.provenance)).toEqual(
-      expect.arrayContaining([expect.stringMatching(/^Statistiques du compte .* \(export\) \(export « stats\.csv », empreinte SHA-256 [0-9a-f]{12}\)$/)]),
+      expect.arrayContaining([
+        expect.stringMatching(/^Statistiques du compte .* \(export\) \(export « stats\.csv », empreinte SHA-256 [0-9a-f]{12}\)$/),
+      ]),
     );
   });
 

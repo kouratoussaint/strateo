@@ -215,6 +215,10 @@ export type PdfTextsChoice = {
   /** Fichier d'origine pour la provenance : nom et empreinte SHA-256. */
   readonly fileName: string;
   readonly sha256: string;
+  /** PDF textuel (défaut) ou capture lue par reconnaissance de texte (OCR, ADR-0044). */
+  readonly origin?: 'pdf' | 'ocr';
+  /** Confiance moyenne de la lecture OCR (0–100). */
+  readonly confidence?: number | null;
 };
 
 /**
@@ -223,7 +227,13 @@ export type PdfTextsChoice = {
  * garantie) ; provenance : nom et empreinte du fichier.
  */
 export function applyPdfTexts(d: AuditDraft, choice: PdfTextsChoice, newKey: (index: number) => string): AuditDraft {
-  const file = `PDF « ${choice.fileName} », empreinte SHA-256 ${choice.sha256.slice(0, 12)}`;
+  const digest = `empreinte SHA-256 ${choice.sha256.slice(0, 12)}`;
+  const file =
+    choice.origin === 'ocr'
+      ? `de la capture « ${choice.fileName} » lue sur l’appareil par reconnaissance de texte (OCR${
+          choice.confidence == null ? '' : `, confiance moyenne ${Math.round(choice.confidence)} %`
+        }), ${digest}`
+      : `du PDF « ${choice.fileName} », ${digest}`;
   let next = d;
   if (choice.bio !== null && choice.bio.trim() !== '') {
     next = {
@@ -233,14 +243,14 @@ export function applyPdfTexts(d: AuditDraft, choice: PdfTextsChoice, newKey: (in
         enabled: true,
         source: 'manual_entry',
         text: { ...next.profile.text, bio: { value: choice.bio.trim(), absent: false } },
-        importLabel: `bio tirée du ${file}`,
+        importLabel: `bio tirée ${file}`,
       },
     };
   }
   const captions = choice.captions.map((c) => ({ text: c.text.trim(), date: c.date.trim() })).filter((c) => c.text !== '');
   if (captions.length > 0) {
     const posts = editedPosts(next.posts);
-    const label = `légendes tirées du ${file}`;
+    const label = `légendes tirées ${file}`;
     next = {
       ...next,
       posts: {
