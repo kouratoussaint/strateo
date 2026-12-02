@@ -24,6 +24,13 @@ class Profile {
 
 const displayNameMax = 80;
 
+const accountModeLabels = {
+  AccountMode.business: 'Entreprise',
+  AccountMode.creator: 'Créateur de contenu',
+  AccountMode.smm: 'Social Media Manager',
+  AccountMode.agency: 'Agence',
+};
+
 enum DataErrorKind { network, forbidden, notFound, invalid, unknown }
 
 class DataError implements Exception {
@@ -59,6 +66,7 @@ DataError classifyDataError(Object error) {
 abstract interface class ProfileRepository {
   Future<Profile> get(String userId);
   Future<Profile> updateDisplayName(String userId, String displayName);
+  Future<Profile> setAccountMode(String userId, AccountMode mode);
 }
 
 class SupabaseProfileRepository implements ProfileRepository {
@@ -85,6 +93,21 @@ class SupabaseProfileRepository implements ProfileRepository {
       final row = await _client
           .from('profiles')
           .update({'display_name': value})
+          .eq('id', userId)
+          .select(_columns)
+          .single();
+      return Profile.fromRow(row);
+    } on Object catch (e) {
+      throw classifyDataError(e);
+    }
+  }
+
+  @override
+  Future<Profile> setAccountMode(String userId, AccountMode mode) async {
+    try {
+      final row = await _client
+          .from('profiles')
+          .update({'account_mode': mode.name})
           .eq('id', userId)
           .select(_columns)
           .single();

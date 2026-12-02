@@ -5,14 +5,16 @@ import '../auth/auth_types.dart';
 import '../auth/supabase_auth_gateway.dart';
 import '../config/supabase_config.dart';
 import '../data/profiles.dart';
+import '../data/workspaces.dart';
 import 'theme_store.dart';
 
 /// Services de l'application, injectés pour être remplacés par des doubles dans les tests.
 class AppServices {
-  const AppServices({required this.auth, required this.profiles, required this.themeStore});
+  const AppServices({required this.auth, required this.profiles, required this.workspaces, required this.themeStore});
 
   final AuthGateway auth;
   final ProfileRepository profiles;
+  final WorkspaceRepository workspaces;
   final ThemeStore themeStore;
 
   /// Initialise Supabase (flux PKCE, session chiffrée, liens de retour détectés).
@@ -30,6 +32,7 @@ class AppServices {
     return AppServices(
       auth: SupabaseAuthGateway(client.auth),
       profiles: SupabaseProfileRepository(client),
+      workspaces: SupabaseWorkspaceRepository(client),
       themeStore: themeStore,
     );
   }
