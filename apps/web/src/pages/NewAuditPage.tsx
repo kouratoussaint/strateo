@@ -31,6 +31,7 @@ import { PLATFORMS, type Platform } from '../data/social';
 import { useSaveAudit } from '../data/useAudits';
 import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
 import { canManage, type WorkspaceDetail } from '../data/workspace-detail';
+import { ImportPosts } from '../features/imports/ImportPosts';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 const TEXT_LABELS: Readonly<Record<ProfileTextField, { label: string; help?: string; multiline?: boolean }>> = {
@@ -73,6 +74,15 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </Card>
   );
+}
+
+/**
+ * Publications importées puis modifiées à la main : la source devient la saisie (fiabilité de la saisie, plus prudente)
+ * et la provenance garde la trace du fichier d'origine.
+ */
+function edited(posts: AuditDraft['posts']): AuditDraft['posts'] {
+  if (posts.source !== 'export') return posts;
+  return { ...posts, source: 'manual_entry', importLabel: posts.importLabel ? `${posts.importLabel}, puis modifié à la saisie` : undefined };
 }
 
 function issueFor(issues: readonly DraftIssue[], field: string): string | undefined {
@@ -280,6 +290,14 @@ function Editor({
           </Step>
 
           <Step title="Publications de la période">
+            <ImportPosts
+              periodStart={draft.periodStart}
+              periodEnd={draft.periodEnd}
+              existing={draft.posts.items.length}
+              onImport={(items, label, complete) =>
+                update({ posts: { enabled: true, source: 'export', complete, items, importLabel: label } })
+              }
+            />
             <label className="flex items-center gap-3">
               <input
                 type="checkbox"
@@ -308,7 +326,7 @@ function Editor({
                 <ol className="flex flex-col gap-4">
                   {draft.posts.items.map((p, i) => {
                     const set = (patch: Partial<typeof p>) =>
-                      update({ posts: { ...draft.posts, items: draft.posts.items.map((x) => (x.key === p.key ? { ...x, ...patch } : x)) } });
+                      update({ posts: { ...edited(draft.posts), items: draft.posts.items.map((x) => (x.key === p.key ? { ...x, ...patch } : x)) } });
                     return (
                       <li key={p.key} className="flex flex-col gap-3 rounded-button border border-border p-4">
                         <div className="flex items-center justify-between">
@@ -318,7 +336,7 @@ function Editor({
                             size="sm"
                             icon={<Trash2 aria-hidden className="size-5" />}
                             aria-label={`Retirer la publication ${i + 1}`}
-                            onClick={() => update({ posts: { ...draft.posts, items: draft.posts.items.filter((x) => x.key !== p.key) } })}
+                            onClick={() => update({ posts: { ...edited(draft.posts), items: draft.posts.items.filter((x) => x.key !== p.key) } })}
                           >
                             Retirer
                           </Button>
@@ -362,7 +380,7 @@ function Editor({
                   <Button
                     variant="secondary"
                     icon={<Plus aria-hidden className="size-5" />}
-                    onClick={() => update({ posts: { ...draft.posts, items: [...draft.posts.items, emptyPost(`pub-${++postSeq}`)] } })}
+                    onClick={() => update({ posts: { ...edited(draft.posts), items: [...draft.posts.items, emptyPost(`pub-${++postSeq}`)] } })}
                   >
                     Ajouter une publication
                   </Button>

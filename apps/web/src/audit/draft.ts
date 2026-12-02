@@ -78,6 +78,8 @@ export type AuditDraft = {
     /** Toutes les publications de la période sont présentes (sinon : échantillon, ADR-0010). */
     readonly complete: boolean;
     readonly items: readonly PostDraft[];
+    /** Fichier importé (nom et empreinte), repris dans la provenance ; le fichier lui-même n'est pas conservé. */
+    readonly importLabel?: string;
   };
   /** L'utilisateur atteste que les données proviennent de sources autorisées. */
   readonly attested: boolean;
@@ -245,7 +247,8 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
           ...ref(
             d.posts.source,
             d.posts.source === 'export' ? 'import' : 'manual_entry',
-            `${d.posts.items.length} publication(s) ${platformLabel}, ${d.posts.complete ? 'liste complète' : 'échantillon'} de la période`,
+            `${d.posts.items.length} publication(s) ${platformLabel}, ${d.posts.complete ? 'liste complète' : 'échantillon'} de la période` +
+              (d.posts.importLabel ? ` (${d.posts.importLabel})` : ''),
             null,
           ),
           complete: d.posts.complete,

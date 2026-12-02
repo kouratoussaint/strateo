@@ -30,3 +30,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0023](ADR-0023-plan-action.md) | Plan d'action issu d'un audit : création atomique et idempotente, suivi des tâches | Acceptée |
 | [0024](ADR-0024-rapport-pdf.md) | Rapport PDF généré sur l'appareil (pdf-lib sur le Web, pdf/printing sur Android, Inter statique) | Acceptée |
 | [0025](ADR-0025-historique-comparaison.md) | Historique : comparaison compatible par le moteur et suppression d'un audit | Acceptée |
+| [0026](ADR-0026-imports-exports.md) | Import d'exports de publications (CSV, XLSX) lus sur l'appareil, sans envoi du fichier | Acceptée |
