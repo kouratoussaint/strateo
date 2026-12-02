@@ -1,7 +1,8 @@
 import { CircleUserRound } from 'lucide-react';
 import { Link, NavLink, Outlet } from 'react-router';
 import { cn } from '../lib/cn';
-import { NAV_ITEMS } from './navigation';
+import { useProfile } from '../data/useProfile';
+import { navItems } from './navigation';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -11,6 +12,8 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
 
 /** Coque de l'application connectée : en-tête, barre latérale (grand écran) ou barre inférieure (mobile). */
 export function AppShell() {
+  const profile = useProfile();
+  const items = navItems(profile.data?.accountMode);
   return (
     <div className="flex min-h-screen flex-col">
       <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-surface px-(--st-screen-margin)">
@@ -29,7 +32,7 @@ export function AppShell() {
       <div className="flex flex-1">
         <nav aria-label="Navigation principale" className="hidden w-60 shrink-0 border-r border-border bg-surface p-3 lg:block">
           <ul className="flex flex-col gap-1">
-            {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+            {items.map(({ to, label, icon: Icon, end }) => (
               <li key={to}>
                 <NavLink to={to} end={end} className={navLinkClass}>
                   <Icon aria-hidden className="size-5" />
@@ -45,7 +48,7 @@ export function AppShell() {
       </div>
       <nav aria-label="Navigation principale mobile" className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface lg:hidden">
         <ul className="flex justify-around">
-          {NAV_ITEMS.map(({ to, label, icon: Icon, end }) => (
+          {items.map(({ to, label, icon: Icon, end }) => (
             <li key={to} className="flex-1">
               <NavLink
                 to={to}

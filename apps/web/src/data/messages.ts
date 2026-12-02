@@ -5,6 +5,7 @@ export const DATA_ERROR_MESSAGES: Readonly<Record<DataError['kind'], string>> = 
   forbidden: 'Accès refusé. Reconnectez-vous si le problème persiste.',
   not_found: 'Élément introuvable.',
   invalid: 'Valeur refusée : vérifiez la saisie.',
+  duplicate: 'Cet élément existe déjà.',
   unknown: 'Une erreur inattendue est survenue. Réessayez dans un instant.',
 };
 

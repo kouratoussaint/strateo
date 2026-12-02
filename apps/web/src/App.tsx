@@ -9,11 +9,8 @@ import { RequireOnboarding } from './auth/RequireOnboarding';
 import { LoadingState } from './components/ui';
 import type { ConfigProblem } from './config/supabase-config';
 import { ConfigMissingPage } from './pages/ConfigMissingPage';
-import { DesignSystemPage } from './pages/DesignSystemPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { OnboardingPage } from './pages/OnboardingPage';
-import { PrivacyPage } from './pages/PrivacyPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
@@ -21,6 +18,15 @@ import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
+
+// Pages hors du chemin critique, chargées à la demande (paquet initial plus léger).
+const ClientsPage = lazy(() => import('./pages/ClientsPage').then((m) => ({ default: m.ClientsPage })));
+const DesignSystemPage = lazy(() => import('./pages/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage })));
+const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
+const PrivacyPage = lazy(() => import('./pages/PrivacyPage').then((m) => ({ default: m.PrivacyPage })));
+const WorkspacePage = lazy(() => import('./pages/WorkspacePage').then((m) => ({ default: m.WorkspacePage })));
+
+const page = (node: ReactNode) => <Suspense fallback={<LoadingState label="Chargement de la page…" />}>{node}</Suspense>;
 
 // Chargé à la demande et seulement si le laboratoire est inclus dans ce build (ADR-0015). La condition est écrite
 // ici en toutes lettres (et non importée) : Vite la remplace par une constante et le chunk n'est alors pas produit.
@@ -70,8 +76,8 @@ function DesignSystemRoute() {
 /** Pages accessibles sans serveur ni compte. */
 function publicRoutes() {
   return [
-    <Route key="ds" path="/design-system" element={<DesignSystemRoute />} />,
-    <Route key="conf" path="/confidentialite" element={<PrivacyPage />} />,
+    <Route key="ds" path="/design-system" element={page(<DesignSystemRoute />)} />,
+    <Route key="conf" path="/confidentialite" element={page(<PrivacyPage />)} />,
     LaboratoirePage !== null ? (
       <Route
         key="labo"
@@ -95,10 +101,12 @@ function AppRoutes() {
       <Route path="/mot-de-passe-oublie" element={<PublicOnly><ForgotPasswordPage /></PublicOnly>} />
       <Route path="/auth/confirmation" element={<ConfirmEmailPage />} />
       <Route path="/reinitialiser" element={<ResetPasswordPage />} />
-      <Route path="/bienvenue" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
+      <Route path="/bienvenue" element={<RequireAuth>{page(<OnboardingPage />)}</RequireAuth>} />
       <Route element={<RequireAuth><RequireOnboarding><AppShell /></RequireOnboarding></RequireAuth>}>
         <Route index element={<HomePage />} />
         <Route path="profil" element={<ProfilePage />} />
+        <Route path="clients" element={page(<ClientsPage />)} />
+        <Route path="espaces/:id" element={page(<WorkspacePage />)} />
       </Route>
       <Route path="*" element={<NotFoundPage />} />
     </Routes>

@@ -6,4 +6,5 @@ export { Card, CardDescription, CardTitle } from './card';
 export { ScoreGauge } from './score-gauge';
 export { EmptyState, ErrorState, LoadingState, Skeleton } from './states';
 export { SelectField, type SelectOption } from './select-field';
+export { TextArea } from './text-area';
 export { TextField } from './text-field';

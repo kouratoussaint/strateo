@@ -27,7 +27,7 @@ export interface ProfileRepository {
 
 export class DataError extends Error {
   constructor(
-    readonly kind: 'network' | 'forbidden' | 'not_found' | 'invalid' | 'unknown',
+    readonly kind: 'network' | 'forbidden' | 'not_found' | 'invalid' | 'duplicate' | 'unknown',
     message?: string,
   ) {
     super(message ?? kind);
@@ -50,6 +50,7 @@ export function classifyDataError(error: { code?: string; message?: string } | n
   const code = error.code ?? '';
   if (code === '42501' || code === 'PGRST301' || code === '401' || code === '403') return new DataError('forbidden');
   if (code === 'PGRST116') return new DataError('not_found');
+  if (code === '23505') return new DataError('duplicate');
   if (code.startsWith('22') || code.startsWith('23')) return new DataError('invalid');
   if (/fetch|network|Failed to fetch/i.test(error.message ?? '')) return new DataError('network');
   return new DataError('unknown');
