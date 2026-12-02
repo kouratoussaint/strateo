@@ -1,0 +1,39 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+import '../auth/auth_types.dart';
+import '../auth/supabase_auth_gateway.dart';
+import '../config/supabase_config.dart';
+import '../data/profiles.dart';
+import 'theme_store.dart';
+
+/// Services de l'application, injectés pour être remplacés par des doubles dans les tests.
+class AppServices {
+  const AppServices({required this.auth, required this.profiles, required this.themeStore});
+
+  final AuthGateway auth;
+  final ProfileRepository profiles;
+  final ThemeStore themeStore;
+
+  /// Initialise Supabase (flux PKCE, session chiffrée, liens de retour détectés).
+  static Future<AppServices> supabase(SupabasePublicConfig config, ThemeStore themeStore) async {
+    final instance = await sb.Supabase.initialize(
+      url: config.url,
+      publishableKey: config.publishableKey,
+      authOptions: const sb.FlutterAuthClientOptions(
+        authFlowType: sb.AuthFlowType.pkce,
+        localStorage: SecureSessionStorage(),
+        pkceAsyncStorage: SecurePkceStorage(),
+      ),
+    );
+    final client = instance.client;
+    return AppServices(
+      auth: SupabaseAuthGateway(client.auth),
+      profiles: SupabaseProfileRepository(client),
+      themeStore: themeStore,
+    );
+  }
+}
+
+/// Fourni par `ProviderScope(overrides: …)` au démarrage ou dans les tests.
+final servicesProvider = Provider<AppServices>((ref) => throw StateError('Services non fournis'));

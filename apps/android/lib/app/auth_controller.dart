@@ -1,0 +1,61 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+
+import '../auth/auth_types.dart';
+import 'services.dart';
+
+/// État de session partagé par le routeur et les écrans.
+class AuthState {
+  const AuthState({this.user, this.passwordRecovery = false, this.linkError});
+
+  final AuthUser? user;
+
+  /// Arrivée par un lien de réinitialisation : l'écran du nouveau mot de passe doit s'afficher.
+  final bool passwordRecovery;
+
+  /// Dernier lien reçu par e-mail inutilisable (expiré, déjà utilisé, autre appareil).
+  final AuthErrorKind? linkError;
+
+  bool get signedIn => user != null;
+
+  @override
+  bool operator ==(Object other) =>
+      other is AuthState &&
+      other.user == user &&
+      other.passwordRecovery == passwordRecovery &&
+      other.linkError == linkError;
+
+  @override
+  int get hashCode => Object.hash(user, passwordRecovery, linkError);
+}
+
+/// Source unique de l'état de session : session restaurée au démarrage puis suivie en continu.
+class AuthController extends Notifier<AuthState> {
+  @override
+  AuthState build() {
+    final gateway = ref.watch(servicesProvider).auth;
+    final sub = gateway.events.listen((event) {
+      state = AuthState(
+        user: event.user,
+        passwordRecovery: event.passwordRecovery || (state.passwordRecovery && event.user != null),
+        linkError: event.linkError,
+      );
+    });
+    ref.onDispose(sub.cancel);
+    return AuthState(user: gateway.currentUser);
+  }
+
+  /// Le nouveau mot de passe est enregistré : fin du parcours de réinitialisation.
+  void recoveryDone() => state = AuthState(user: state.user);
+
+  /// Le message sur le lien a été lu.
+  void clearLinkError() => state = AuthState(user: state.user, passwordRecovery: state.passwordRecovery);
+}
+
+final authProvider = NotifierProvider<AuthController, AuthState>(AuthController.new);
+
+/// Profil de l'utilisateur connecté (rechargé à chaque changement d'utilisateur, vidé à la déconnexion).
+final profileProvider = FutureProvider((ref) async {
+  final userId = ref.watch(authProvider.select((s) => s.user?.id));
+  if (userId == null) return null;
+  return ref.watch(servicesProvider).profiles.get(userId);
+});

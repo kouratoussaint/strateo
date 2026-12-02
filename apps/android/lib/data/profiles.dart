@@ -1,0 +1,96 @@
+import 'dart:async';
+import 'dart:io';
+
+import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+
+/// Modes de compte (profiles.account_mode) ; l'agence est simplifiée en V1.
+enum AccountMode { business, creator, smm, agency }
+
+class Profile {
+  const Profile({required this.id, this.displayName, this.accountMode});
+
+  final String id;
+  final String? displayName;
+
+  /// null tant que le mode n'a pas été choisi à l'onboarding.
+  final AccountMode? accountMode;
+
+  static Profile fromRow(Map<String, Object?> row) => Profile(
+    id: row['id']! as String,
+    displayName: row['display_name'] as String?,
+    accountMode: AccountMode.values.where((m) => m.name == row['account_mode']).firstOrNull,
+  );
+}
+
+const displayNameMax = 80;
+
+enum DataErrorKind { network, forbidden, notFound, invalid, unknown }
+
+class DataError implements Exception {
+  const DataError(this.kind);
+  final DataErrorKind kind;
+
+  @override
+  String toString() => 'DataError($kind)';
+}
+
+const dataErrorMessages = {
+  DataErrorKind.network: 'Connexion impossible. Vérifiez votre accès à Internet puis réessayez.',
+  DataErrorKind.forbidden: 'Accès refusé. Reconnectez-vous si le problème persiste.',
+  DataErrorKind.notFound: 'Élément introuvable.',
+  DataErrorKind.invalid: 'Valeur refusée : vérifiez la saisie.',
+  DataErrorKind.unknown: 'Une erreur inattendue est survenue. Réessayez dans un instant.',
+};
+
+String dataErrorMessage(Object? error) => dataErrorMessages[error is DataError ? error.kind : DataErrorKind.unknown]!;
+
+/// Erreur PostgREST ou réseau → catégorie affichable (jamais le message brut du serveur).
+DataError classifyDataError(Object error) {
+  if (error is SocketException || error is TimeoutException) return const DataError(DataErrorKind.network);
+  if (error is sb.PostgrestException) {
+    final code = error.code ?? '';
+    if (code == '42501' || code == 'PGRST301') return const DataError(DataErrorKind.forbidden);
+    if (code == 'PGRST116') return const DataError(DataErrorKind.notFound);
+    if (code.startsWith('22') || code.startsWith('23')) return const DataError(DataErrorKind.invalid);
+  }
+  return const DataError(DataErrorKind.unknown);
+}
+
+abstract interface class ProfileRepository {
+  Future<Profile> get(String userId);
+  Future<Profile> updateDisplayName(String userId, String displayName);
+}
+
+class SupabaseProfileRepository implements ProfileRepository {
+  SupabaseProfileRepository(this._client);
+
+  final sb.SupabaseClient _client;
+  static const _columns = 'id, display_name, account_mode';
+
+  @override
+  Future<Profile> get(String userId) async {
+    try {
+      final row = await _client.from('profiles').select(_columns).eq('id', userId).single();
+      return Profile.fromRow(row);
+    } on Object catch (e) {
+      throw classifyDataError(e);
+    }
+  }
+
+  @override
+  Future<Profile> updateDisplayName(String userId, String displayName) async {
+    final value = displayName.trim();
+    if (value.isEmpty || value.runes.length > displayNameMax) throw const DataError(DataErrorKind.invalid);
+    try {
+      final row = await _client
+          .from('profiles')
+          .update({'display_name': value})
+          .eq('id', userId)
+          .select(_columns)
+          .single();
+      return Profile.fromRow(row);
+    } on Object catch (e) {
+      throw classifyDataError(e);
+    }
+  }
+}

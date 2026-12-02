@@ -22,3 +22,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0015](ADR-0015-laboratoire-moteurs.md) | Laboratoire des moteurs : outil Web interne, absent des builds de production | Acceptée |
 | [0016](ADR-0016-passerelle-ia.md) | Contrat strict de réponse IA, minimisation, consentement, quotas, cache, mode dégradé | Acceptée |
 | [0017](ADR-0017-authentification-web.md) | Authentification Web (PKCE, liens à usage unique, sans énumération), navigation et coque | Acceptée |
+| [0018](ADR-0018-authentification-android.md) | Authentification Android : PKCE et liens de retour, session chiffrée, Riverpod, go_router | Acceptée |
