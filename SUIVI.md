@@ -105,12 +105,13 @@ Pré-versions Android publiées par `android-release` (ADR-0046). Liens publics,
 | `0.1.0-alpha.2` | 2026-12-02 | Lecture des PDF scannés (Web et Android, ADR-0047) ; e-mails d'authentification en français | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.2) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.2/strateo-0.1.0-alpha.2.apk) |
 | `0.1.0-alpha.1` | 2026-12-02 | Première APK de test : phases 1 à 9 et navigation de la phase 10 ; 43,7 Mo ; somme de contrôle et certificat vérifiés après publication | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.1) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.1/strateo-0.1.0-alpha.1.apk) |
 
-Lot suivant : fin de la phase 10, texte agrandi à 200 % vérifié sur tous les écrans antérieurs (Android) et zoom 200 % / largeur 320 px (Web), avec correctifs ; publié en `0.1.0-alpha.3`.
+Lot suivant (demande du propriétaire, 2026-12-02) : rechercher un profil par son nom, choisir parmi les résultats et lancer l'audit automatiquement (YouTube d'abord, ADR-0048), Web et Android ; publié en `0.1.0-alpha.3`. La fin de la phase 10 (texte agrandi sur les écrans antérieurs) suit.
 
 ## En attente du propriétaire
 
 | Sujet | Bloque | Détail |
 |---|---|---|
+| Clé YouTube Data API (`YOUTUBE_API_KEY`) | Recherche de profils (ADR-0048) | Projet Google Cloud gratuit (refuser tout essai avec carte bancaire), activer « YouTube Data API v3 », créer une clé d'API limitée à cette API, puis l'ajouter dans Supabase → Edge Functions → Secrets sous le nom `YOUTUBE_API_KEY`. |
 | Cloudflare (compte, jeton restreint Pages, ID de compte) | Phase 14 | Secrets `CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`. |
 | Activation de l'IA (facultatif) | — | Décision : fournisseur (Gemini niveau gratuit facturation désactivée, ou Ollama sur une machine autorisée), acceptation de l'usage des données du niveau gratuit, puis secrets de l'Edge Function (`GEMINI_API_KEY`, `AI_ENABLED`, limites) et déploiement. Le mode Core fonctionne sans. |
 | Client OAuth Google (facultatif) | Phase 9 | Connexion Google. |
@@ -124,6 +125,7 @@ Lot suivant : fin de la phase 10, texte agrandi à 200 % vérifié sur tous les 
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
 | 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0015) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-02 | Recherche de profils (demande du propriétaire) : Edge Function `social-search` (YouTube Data API v3 : recherche, nom exact, lecture du profil et des vidéos de la période), quotas quotidiens atomiques par personne et au total, clé serveur, données externes nettoyées (ADR-0048) ; workflow `functions-deploy`. |
 | 2026-12-02 | Phase 9 : **PDF scannés lus sur l'appareil (Web et Android)**, extraction des images de pages à parité (12 jeux d'essai communs), rotation sans rognage, lecture réelle par Tesseract en CI (ADR-0047) ; pré-version `0.1.0-alpha.2`. |
 | 2026-12-02 | **Pré-version `0.1.0-alpha.1` publiée** sur GitHub Releases (APK signé 43,7 Mo, somme de contrôle et certificat vérifiés après téléchargement) ; section « Versions publiées » ajoutée. |
 | 2026-12-02 | Pré-versions Android publiées par lancement manuel de `android-release` (choix du propriétaire, ADR-0046) : depuis `main`, version `X.Y.Z-suffixe` conforme à `pubspec.yaml`, tag créé par le workflow, jamais remplacé. |

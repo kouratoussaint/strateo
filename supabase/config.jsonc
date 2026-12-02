@@ -477,6 +477,15 @@
     }
   },
 
+  // Edge Functions déployées par le workflow functions-deploy (ADR-0048) ; ai-gateway reste non déployée (ADR-0016).
+  "functions": {
+    "social-search": {
+      "enabled": true,
+      "verify_jwt": true,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/social-search/index.ts"
+    }
+  },
   "edge_runtime": {
     "enabled": true,
     // Supported request policies: `oneshot`, `per_worker`.
