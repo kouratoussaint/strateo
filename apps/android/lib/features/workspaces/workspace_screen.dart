@@ -13,6 +13,7 @@ import '../../data/workspace_detail.dart';
 import '../../data/workspaces.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
+import '../account/delete_workspace.dart';
 import '../../audit/draft.dart';
 import '../audits/audit_labels.dart';
 import '../auth/auth_scaffold.dart';
@@ -112,6 +113,7 @@ class WorkspaceScreen extends ConsumerWidget {
           _Objectives(w: value),
           const SizedBox(height: 16),
           _Socials(w: value),
+          if (value.role == MemberRole.owner) ...[const SizedBox(height: 16), DeleteWorkspace(w: value)],
         ],
       ),
       AsyncValue(hasError: true) => StErrorState(

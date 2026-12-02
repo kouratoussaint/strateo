@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 import '../auth/auth_types.dart';
 import '../auth/supabase_auth_gateway.dart';
 import '../config/supabase_config.dart';
+import '../data/account.dart';
 import '../data/audits.dart';
 import '../data/plans.dart';
 import '../data/profiles.dart';
@@ -22,6 +23,7 @@ class AppServices {
     required this.workspaceDetail,
     required this.audits,
     required this.plans,
+    required this.account,
     required this.themeStore,
     this.reportSharer = const PrintingReportSharer(),
     this.fileSource = const SystemFileSource(),
@@ -33,6 +35,7 @@ class AppServices {
   final WorkspaceDetailRepository workspaceDetail;
   final AuditRepository audits;
   final PlanRepository plans;
+  final AccountRepository account;
   final ThemeStore themeStore;
   final ReportSharer reportSharer;
   final FileSource fileSource;
@@ -56,6 +59,7 @@ class AppServices {
       workspaceDetail: SupabaseWorkspaceDetailRepository(client),
       audits: SupabaseAuditRepository(client),
       plans: SupabasePlanRepository(client),
+      account: SupabaseAccountRepository(client),
       themeStore: themeStore,
     );
   }
