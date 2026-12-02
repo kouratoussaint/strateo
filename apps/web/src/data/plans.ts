@@ -42,7 +42,40 @@ export type NewPlan = {
   }[];
 };
 
+/** Tâche ouverte d'un plan, avec son espace et l'audit du plan (accueil). */
+export type OpenTask = {
+  readonly id: string;
+  readonly title: string;
+  readonly status: 'todo' | 'in_progress';
+  readonly priorityLevel: PriorityLevel | null;
+  readonly dueAt: string | null;
+  readonly workspaceId: string;
+  readonly workspaceName: string;
+  readonly auditId: string | null;
+};
+
+const dueDay = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
+
+/**
+ * Échéance d'une tâche pour l'accueil, comparée au jour (UTC) de `now` : « En retard » seulement à partir du
+ * lendemain de l'échéance ; les échéances sont fixées à midi UTC (ADR-0023).
+ */
+export function dueLabel(dueAt: string | null, now: Date): string {
+  if (!dueAt) return 'Sans échéance';
+  const due = new Date(dueAt);
+  const day = due.toISOString().slice(0, 10);
+  const today = now.toISOString().slice(0, 10);
+  if (day < today) return `En retard : échéance du ${dueDay.format(due)}`;
+  if (day === today) return 'Échéance aujourd’hui';
+  return `Échéance le ${dueDay.format(due)}`;
+}
+
+/** Tâches ouvertes lues pour l'accueil (les plus proches de leur échéance). */
+export const OPEN_TASKS_MAX = 20;
+
 export interface PlanRepository {
+  /** Tâches à faire ou en cours des espaces actifs, échéance la plus proche d'abord, OPEN_TASKS_MAX au plus. */
+  openTasks(): Promise<OpenTask[]>;
   /** Création atomique et idempotente (fonction SQL create_action_plan, ADR-0023). */
   create(plan: NewPlan): Promise<string>;
   /** Plan créé à partir d'un audit (le plus récent), ou null. */
@@ -66,13 +99,40 @@ const ORDER: Readonly<Record<PriorityLevel, number>> = { very_high: 0, high: 1, 
 export const sortTasks = (tasks: readonly ActionTask[]): ActionTask[] =>
   [...tasks].sort(
     (a, b) =>
-      (a.dueAt ?? '9999').localeCompare(b.dueAt ?? '9999') || (a.priorityLevel ? ORDER[a.priorityLevel] : 9) - (b.priorityLevel ? ORDER[b.priorityLevel] : 9),
+      (a.dueAt ?? '9999').localeCompare(b.dueAt ?? '9999') ||
+      (a.priorityLevel ? ORDER[a.priorityLevel] : 9) - (b.priorityLevel ? ORDER[b.priorityLevel] : 9),
   );
 
 type Row = Record<string, unknown>;
 
 export function createSupabasePlanRepository(client: SupabaseClient): PlanRepository {
   return {
+    async openTasks() {
+      const { data, error } = await client
+        .from('action_tasks')
+        .select('id, title, status, priority_level, due_at, workspace_id, action_plans(audit_id), workspaces(name, status)')
+        .in('status', ['todo', 'in_progress'])
+        .order('due_at', { ascending: true, nullsFirst: false })
+        .limit(OPEN_TASKS_MAX);
+      if (error || !data) throw classifyDataError(error);
+      const one = (v: unknown): Row | null => (Array.isArray(v) ? ((v[0] as Row | undefined) ?? null) : ((v as Row | null) ?? null));
+      return (data as Row[]).flatMap((t) => {
+        const w = one(t.workspaces);
+        if (!w || w.status === 'archived') return [];
+        return [
+          {
+            id: t.id as string,
+            title: t.title as string,
+            status: t.status as OpenTask['status'],
+            priorityLevel: (t.priority_level as PriorityLevel | null) ?? null,
+            dueAt: (t.due_at as string | null) ?? null,
+            workspaceId: t.workspace_id as string,
+            workspaceName: w.name as string,
+            auditId: (one(t.action_plans)?.audit_id as string | null | undefined) ?? null,
+          },
+        ];
+      });
+    },
     async create(plan) {
       const { data, error } = await client.rpc('create_action_plan', {
         p_plan: {
@@ -97,7 +157,9 @@ export function createSupabasePlanRepository(client: SupabaseClient): PlanReposi
     async forAudit(auditId) {
       const { data, error } = await client
         .from('action_plans')
-        .select('id, workspace_id, audit_id, title, horizon_days, action_tasks(id, recommendation_id, title, description, status, priority_level, due_at, completed_at, version)')
+        .select(
+          'id, workspace_id, audit_id, title, horizon_days, action_tasks(id, recommendation_id, title, description, status, priority_level, due_at, completed_at, version)',
+        )
         .eq('audit_id', auditId)
         .order('created_at', { ascending: false })
         .limit(1)

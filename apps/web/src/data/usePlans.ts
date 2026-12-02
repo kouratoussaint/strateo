@@ -8,6 +8,14 @@ import { auditKey } from './useAudits';
 import type { ActionPlan, ActionTask, NewPlan, TaskStatus } from './plans';
 
 export const planForAuditKey = (userId: string, auditId: string) => ['plan', userId, auditId] as const;
+export const openTasksKey = (userId: string) => ['openTasks', userId] as const;
+
+/** Tâches ouvertes des espaces actifs, échéance la plus proche d'abord (accueil). */
+export function useOpenTasks() {
+  const user = useCurrentUser();
+  const { plans } = useServices();
+  return useQuery({ queryKey: openTasksKey(user.id), queryFn: () => plans.openTasks() });
+}
 
 export const TASK_STATUS_LABELS: Readonly<Record<TaskStatus, string>> = {
   todo: 'À faire',
@@ -67,8 +75,9 @@ export function useCreatePlan(auditId: string) {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: planForAuditKey(user.id, auditId) }),
         queryClient.invalidateQueries({ queryKey: auditKey(user.id, auditId) }),
-        // Les recommandations retenues passent à « acceptée » (page Conseils).
+        // Les recommandations retenues passent à « acceptée » (page Conseils) ; nouvelles tâches à l'accueil.
         queryClient.invalidateQueries({ queryKey: ['advice', user.id] }),
+        queryClient.invalidateQueries({ queryKey: openTasksKey(user.id) }),
       ]);
     },
   });
@@ -141,7 +150,7 @@ export function useSetTaskStatus(auditId: string, workspaceId: string) {
           tasks: current.tasks.map((t) => (t.id === task.id ? { ...t, status, version } : t)),
         });
       }
-      await queryClient.invalidateQueries({ queryKey: key });
+      await Promise.all([queryClient.invalidateQueries({ queryKey: key }), queryClient.invalidateQueries({ queryKey: openTasksKey(user.id) })]);
     },
     // Conflit ou refus : la version à jour est relue.
     onError: () => queryClient.invalidateQueries({ queryKey: key }),

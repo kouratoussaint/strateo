@@ -30,7 +30,7 @@ export function OutboxSync() {
         const result = await flushOutbox(services, userId);
         if (result.sent > 0 || result.failed > 0) {
           await Promise.all(
-            (['audits', 'audit', 'plan', 'allAudits', 'advice'] as const).map((family) => queryClient.invalidateQueries({ queryKey: [family, userId] })),
+            (['audits', 'audit', 'plan', 'allAudits', 'advice', 'openTasks'] as const).map((family) => queryClient.invalidateQueries({ queryKey: [family, userId] })),
           );
           if (result.sent > 0) sound('success');
         }

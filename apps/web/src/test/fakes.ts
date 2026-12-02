@@ -22,7 +22,7 @@ import { MemoryOutboxStore } from '../offline/outbox';
 import type { ImageFormat, Logo, LogoCodec } from '../brand/logo';
 import type { RgbaImage } from '@strateo/visual-engine';
 import { EMPTY_BRAND_KIT, validateBrandKit, type BrandKit, type BrandKitPatch, type BrandRepository } from '../data/brand';
-import { sortTasks, type ActionPlan, type NewPlan, type PlanRepository, type TaskStatus } from '../data/plans';
+import { OPEN_TASKS_MAX, sortTasks, type ActionPlan, type NewPlan, type OpenTask, type PlanRepository, type TaskStatus } from '../data/plans';
 
 type Account = { id: string; email: string; password: string; confirmed: boolean; displayName: string };
 
@@ -589,6 +589,26 @@ export class FakePlans implements PlanRepository {
       for (const t of plan.tasks) if (t.recommendationId) this.audits.accepted.add(t.recommendationId);
     }
     return plan.id;
+  }
+
+  /** Nombre de lectures en échec (réseau) des tâches de l'accueil. */
+  failOpenTasks = 0;
+
+  async openTasks(): Promise<OpenTask[]> {
+    if (this.failOpenTasks > 0) {
+      this.failOpenTasks -= 1;
+      throw new DataError('network');
+    }
+    const out: OpenTask[] = [];
+    for (const plan of this.plans.values()) {
+      const w = this.store.rows.find((r) => r.id === plan.workspaceId && r.ownerId === this.auth.user?.id);
+      if (!w || w.archived) continue;
+      for (const t of plan.tasks) {
+        if (t.status !== 'todo' && t.status !== 'in_progress') continue;
+        out.push({ id: t.id, title: t.title, status: t.status, priorityLevel: t.priorityLevel, dueAt: t.dueAt, workspaceId: w.id, workspaceName: w.name, auditId: plan.auditId });
+      }
+    }
+    return out.sort((a, b) => (a.dueAt ?? '9999').localeCompare(b.dueAt ?? '9999')).slice(0, OPEN_TASKS_MAX);
   }
 
   async forAudit(auditId: string) {
