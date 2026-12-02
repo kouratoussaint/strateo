@@ -24,7 +24,7 @@
 | Score < 1 s | audit Core complet (1 000 publications, 20 visuels) : médiane 92 ms (TS), 162 ms (Dart, JIT) | tests de performance des moteurs, seuil 1 s |
 | PDF < 5 s | rapport de 24 recommandations : 336 ms (Web), 354 ms (Android) | tests existants du rapport, seuil 5 s |
 | Démarrage < 3 s, Web | build de production, cache vide, 412 px, processeur ralenti ×4, 4G (9 Mbit/s, 60 ms) : médiane 1,35 s | Playwright dans Chromium en CI, seuil 3 s |
-| Démarrage < 3 s, Android | première image de Stratéo signalée au système (`reportFullyDrawn`, « Fully drawn ») ; démarrage à froid sur émulateur API 34 | workflow manuel `android-performance`, seuil 3 s ; à confirmer sur un téléphone |
+| Démarrage < 3 s, Android | première image de Stratéo signalée au système (`reportFullyDrawn`, « Fully drawn ») ; démarrage à froid sur émulateur API 34 (rendu logiciel) : médiane 1,16 s sur 5 lancements | workflow manuel `android-performance`, seuil 3 s ; à confirmer sur un téléphone |
 
 ## Conséquences
 
