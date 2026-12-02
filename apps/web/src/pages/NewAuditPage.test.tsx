@@ -185,6 +185,36 @@ describe('nouvel audit', () => {
     );
   });
 
+  it('objectifs chiffrés : saisis, contrôlés, puis repris dans la vérification et l’enregistrement', async () => {
+    const { services, ws, audits } = setup();
+    renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    fireEvent.change(screen.getByLabelText(label('Type d’audit')), { target: { value: 'performance' } });
+    type('Début de la période', '2026-11-01');
+    type('Fin de la période', '2026-11-30');
+    click('Continuer');
+    await screen.findByRole('heading', { level: 2, name: 'Objectifs chiffrés' });
+    type('Publications par semaine visées', '0');
+    type('Taux d’engagement visé sur la portée (%)', '4');
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    expect(screen.getByText('Objectifs : 2 renseigné(s)')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /sources que j’ai le droit d’utiliser/ }));
+    click('Analyser');
+    expect(await screen.findByText('Objectif supérieur à 0 attendu.')).toBeInTheDocument();
+    click('Retour');
+    await screen.findByRole('heading', { level: 2, name: 'Objectifs chiffrés' });
+    type('Publications par semaine visées', '3');
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    click('Analyser');
+    expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
+    click('Enregistrer l’audit');
+    await heading('Performances');
+    const saved = audits.saveCalls[0] as unknown as { sources: { provenance: string }[] };
+    expect(saved.sources.map((x) => x.provenance)).toContain('Objectifs chiffrés déclarés à la saisie');
+  });
+
   it('revenir modifier les données conserve la saisie', async () => {
     const { services, ws } = setup();
     renderApp(`/espaces/${ws.id}/audits/nouveau`, services);

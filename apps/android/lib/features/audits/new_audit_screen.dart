@@ -569,6 +569,36 @@ class _WizardState extends ConsumerState<_Wizard> {
       ]),
       const SizedBox(height: 16),
     ],
+    if (objectiveAuditTypes.contains(_d.type)) ...[
+      _card('Objectifs chiffrés', [
+        Text(
+          'Facultatif. Sans objectif, la fréquence et l’engagement sont mesurés mais pas rapportés à un objectif (N/D) : '
+          'aucun repère de marché n’est inventé.',
+          style: Theme.of(context).textTheme.bodyMedium,
+        ),
+        _check('Aucun objectif chiffré n’est défini pour ce compte', _d.objectivesNone, (v) => _d.objectivesNone = v),
+        if (!_d.objectivesNone)
+          for (final (f, label, help) in const [
+            ('postsPerWeek', 'Publications par semaine visées', 'Vide = non renseigné.'),
+            (
+              'engagementRateReach',
+              'Taux d’engagement visé sur la portée (%)',
+              'Interactions ÷ comptes touchés × 100.',
+            ),
+            ('engagementRateFollowers', 'Taux d’engagement visé sur les abonnés (%)', 'Interactions ÷ abonnés × 100.'),
+          ])
+            _field(
+              label,
+              _d.objectives[f]!,
+              (v) => _d.objectives[f] = v,
+              id: 'objectives.$f',
+              number: true,
+              help: help,
+              error: _issue('objectives.$f'),
+            ),
+      ]),
+      const SizedBox(height: 16),
+    ],
     _card('Mots-clés métier', [
       _field(
         'Mots-clés',
@@ -604,6 +634,10 @@ class _WizardState extends ConsumerState<_Wizard> {
         'Publications : ${_d.postsEnabled ? '${_d.posts.length} (${_d.postsComplete ? 'liste complète' : 'échantillon'})' : 'aucune'}'
         '${undatedPosts(_d) > 0 ? ' · ${undatedPosts(_d)} sans date, non analysée${undatedPosts(_d) > 1 ? 's' : ''} : ajoutez la date de publication' : ''}',
       ),
+      if (objectiveAuditTypes.contains(_d.type))
+        Text(
+          'Objectifs : ${_d.objectivesNone ? 'aucun objectif chiffré défini' : (_d.objectives.values.where((v) => v.trim().isNotEmpty).isEmpty ? 'non renseignés' : '${_d.objectives.values.where((v) => v.trim().isNotEmpty).length} renseigné(s)')}',
+        ),
       if (visualAuditTypes.contains(_d.type))
         Text(
           'Visuels : ${_d.images.isEmpty ? 'aucun' : '${_d.images.length} analysé${_d.images.length > 1 ? 's' : ''} sur cet appareil'}'

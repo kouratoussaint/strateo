@@ -13,6 +13,8 @@ import {
   PROFILE_FLAGS,
   PROFILE_TEXT_FIELDS,
   toAuditData,
+  OBJECTIVE_FIELDS,
+  OBJECTIVE_TYPES,
   TEXT_TYPES,
   undatedPosts,
   validateDraft,
@@ -414,6 +416,45 @@ function Editor({
             </Step>
           ) : null}
 
+          {OBJECTIVE_TYPES.has(draft.type) ? (
+            <Step title="Objectifs chiffrés">
+              <p className="text-secondary text-fg-muted">
+                Facultatif. Sans objectif, la fréquence et l’engagement sont mesurés mais pas rapportés à un objectif (N/D) : aucun repère de
+                marché n’est inventé.
+              </p>
+              <label className="flex items-start gap-3">
+                <input
+                  type="checkbox"
+                  className="mt-1 size-5 accent-(--st-primary)"
+                  checked={draft.objectives.none}
+                  onChange={(e) => update({ objectives: { ...draft.objectives, none: e.target.checked } })}
+                />
+                <span className="text-fg">Aucun objectif chiffré n’est défini pour ce compte</span>
+              </label>
+              {!draft.objectives.none ? (
+                <div className="grid gap-4 sm:grid-cols-3">
+                  {(
+                    [
+                      ['postsPerWeek', 'Publications par semaine visées', undefined],
+                      ['engagementRateReach', 'Taux d’engagement visé sur la portée (%)', 'Interactions ÷ comptes touchés × 100.'],
+                      ['engagementRateFollowers', 'Taux d’engagement visé sur les abonnés (%)', 'Interactions ÷ abonnés × 100.'],
+                    ] as const
+                  ).map(([f, label, help]) => (
+                    <TextField
+                      key={f}
+                      label={label}
+                      inputMode="decimal"
+                      value={draft.objectives[f]}
+                      onChange={(e) => update({ objectives: { ...draft.objectives, [f]: e.target.value } })}
+                      error={issueFor(issues, `objectives.${f}`)}
+                      help={help ?? 'Vide = non renseigné.'}
+                    />
+                  ))}
+                </div>
+              ) : null}
+            </Step>
+          ) : null}
+
           <Step title="Mots-clés métier">
             <TextArea
               label="Mots-clés"
@@ -449,6 +490,16 @@ function Editor({
                 ? ` · ${undatedPosts(draft)} sans date, non analysée${undatedPosts(draft) > 1 ? 's' : ''} : ajoutez la date de publication`
                 : ''}
             </li>
+            {OBJECTIVE_TYPES.has(draft.type) ? (
+              <li>
+                Objectifs :{' '}
+                {draft.objectives.none
+                  ? 'aucun objectif chiffré défini'
+                  : OBJECTIVE_FIELDS.filter((f) => draft.objectives[f].trim() !== '').length > 0
+                    ? `${OBJECTIVE_FIELDS.filter((f) => draft.objectives[f].trim() !== '').length} renseigné(s)`
+                    : 'non renseignés'}
+              </li>
+            ) : null}
             {VISUAL_TYPES.has(draft.type) ? (
               <li>
                 Visuels : {draft.images.items.length > 0 ? `${draft.images.items.length} analysé${draft.images.items.length > 1 ? 's' : ''} sur cet appareil` : 'aucun'}

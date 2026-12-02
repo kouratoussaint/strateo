@@ -12,6 +12,12 @@ const draftAuditTypes = ['full', 'profile', 'visual', 'text', 'performance', 'pr
 /// Types dont le périmètre comprend la dimension visuelle (visuels publiés, kit de marque, ADR-0035).
 const visualAuditTypes = {'full', 'visual', 'prospect'};
 
+/// Types dont le périmètre comprend la régularité ou l'engagement : objectifs chiffrés proposés à la saisie.
+const objectiveAuditTypes = {'full', 'performance', 'prospect'};
+
+/// Objectifs chiffrés de la période : publications par semaine, taux d'engagement visés (%).
+const objectiveFields = ['postsPerWeek', 'engagementRateReach', 'engagementRateFollowers'];
+
 /// Types dont le périmètre comprend la bio ou les légendes : textes d'un PDF proposés à la saisie (ADR-0036).
 const textAuditTypes = {'full', 'profile', 'text', 'prospect'};
 
@@ -147,6 +153,12 @@ class AuditDraft {
   /// Visuels publiés analysés sur l'appareil (ADR-0035).
   final List<ImageDraft> images = [];
 
+  /// Objectifs chiffrés déclarés (vide = non renseigné, N/D).
+  final Map<String, String> objectives = {for (final f in objectiveFields) f: ''};
+
+  /// Aucun objectif chiffré n'est défini (constat, noté par REGULARITY_010), à ne pas confondre avec une absence de saisie.
+  bool objectivesNone = false;
+
   /// Visuels retenus : au moins un visuel et type d'audit comprenant la dimension visuelle.
   bool get imagesUsed => images.isNotEmpty && visualAuditTypes.contains(type);
 
@@ -255,6 +267,18 @@ List<DraftIssue> validateDraft(AuditDraft d) {
   final anyData = d.profileEnabled || d.accountEnabled || (d.postsEnabled && d.posts.isNotEmpty) || d.imagesUsed;
   if (!anyData) {
     issues.add(const DraftIssue('data', 'Renseignez au moins le profil, le compte, une publication ou un visuel.'));
+  }
+  if (objectiveAuditTypes.contains(d.type) && !d.objectivesNone) {
+    for (final f in objectiveFields) {
+      final raw = d.objectives[f]!;
+      if (raw.trim().isEmpty) continue;
+      final v = parseFrenchNumber(raw);
+      if (v == null || v.isNaN || v <= 0) {
+        issues.add(DraftIssue('objectives.$f', 'Objectif supérieur à 0 attendu.'));
+      } else if (f == 'postsPerWeek' && v > 100) {
+        issues.add(DraftIssue('objectives.$f', '100 publications par semaine au plus.'));
+      }
+    }
   }
   if (!d.attested) {
     issues.add(const DraftIssue('attested', 'Confirmez que les données proviennent de sources autorisées.'));
@@ -452,6 +476,29 @@ bool? _tri(TriState t) => switch (t) {
         )
       : null;
 
+  // Objectifs chiffrés : déclarés à la saisie ; « aucun » est un constat (REGULARITY_010), le vide reste N/D.
+  ObjectivesData? objectives;
+  if (objectiveAuditTypes.contains(d.type)) {
+    final values = {for (final f in objectiveFields) f: parseFrenchNumber(d.objectives[f]!)};
+    if (d.objectivesNone) {
+      objectives = ObjectivesData(
+        ref(
+          sc.EvidenceSource.manualEntry,
+          'manual_entry',
+          'Objectifs déclarés à la saisie : aucun objectif chiffré défini',
+          null,
+        ),
+      );
+    } else if (values.values.any((v) => v != null)) {
+      objectives = ObjectivesData(
+        ref(sc.EvidenceSource.manualEntry, 'manual_entry', 'Objectifs chiffrés déclarés à la saisie', null),
+        postsPerWeek: values['postsPerWeek'],
+        engagementRateReach: values['engagementRateReach'],
+        engagementRateFollowers: values['engagementRateFollowers'],
+      );
+    }
+  }
+
   final startMs = zonedToUtcMs(d.periodStart, '12:00', ctx.timezone) ?? 0;
   return (
     data: AuditData(
@@ -466,6 +513,7 @@ bool? _tri(TriState t) => switch (t) {
       account: account,
       posts: posts,
       images: images,
+      objectives: objectives,
     ),
     sources: sources,
   );
