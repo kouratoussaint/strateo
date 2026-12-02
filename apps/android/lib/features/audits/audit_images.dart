@@ -1,3 +1,5 @@
+import 'dart:typed_data';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,10 +7,16 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/services.dart';
 import '../../audit/draft.dart';
 import '../../audit/images.dart';
+import '../../audit/text_regions.dart';
 import '../../design/components.dart';
 import '../../imports/table.dart';
 import '../../tools/decode_image.dart';
 import '../tools/common.dart';
+import 'text_region_editor.dart';
+
+/// Fichiers des visuels gardés en mémoire le temps de la saisie, pour mesurer les zones de texte (ADR-0043) ; jamais
+/// envoyés ni enregistrés.
+final auditImageFiles = <String, Uint8List>{};
 
 /// Visuels publiés analysés sur l'appareil pour l'audit (parité Web, ADR-0035) ; fichiers jamais envoyés ni conservés.
 class AuditImages extends ConsumerStatefulWidget {
@@ -35,6 +43,14 @@ class _AuditImagesState extends ConsumerState<AuditImages> {
   static var _seq = 0;
   bool _busy = false;
   List<String> _problems = const [];
+  String? _editing;
+
+  void _setRegions(ImageDraft image, List<TextRegionDraft> regions) {
+    final index = widget.items.indexWhere((i) => i.key == image.key);
+    if (index < 0) return;
+    setState(() => widget.items[index] = image.withTextRegions(regions));
+    widget.onChanged();
+  }
 
   Future<void> _add() async {
     final services = ref.read(servicesProvider);
@@ -59,6 +75,7 @@ class _AuditImagesState extends ConsumerState<AuditImages> {
           errors.add('« ${file.name} » est déjà dans la liste.');
         } else {
           widget.items.add(image);
+          auditImageFiles[image.key] = file.bytes;
           widget.onChanged();
         }
       } on ImageDecodeError catch (e) {
@@ -114,9 +131,28 @@ class _AuditImagesState extends ConsumerState<AuditImages> {
             image: i,
             platform: widget.platform,
             onRemove: () {
-              setState(() => items.remove(i));
+              auditImageFiles.remove(i.key);
+              setState(() {
+                items.remove(i);
+                if (_editing == i.key) _editing = null;
+              });
               widget.onChanged();
             },
+            regions: _Regions(
+              image: i,
+              bytes: auditImageFiles[i.key],
+              editing: _editing == i.key,
+              onEdit: () => setState(() => _editing = i.key),
+              onCancel: () => setState(() => _editing = null),
+              onMeasured: (r) {
+                _editing = null;
+                _setRegions(i, [...i.textRegions, r]);
+              },
+              onRemove: (r) => _setRegions(i, [
+                for (final x in i.textRegions)
+                  if (x.key != r.key) x,
+              ]),
+            ),
           ),
         ],
       ],
@@ -125,11 +161,12 @@ class _AuditImagesState extends ConsumerState<AuditImages> {
 }
 
 class _ImageTile extends StatelessWidget {
-  const _ImageTile({required this.image, required this.platform, required this.onRemove});
+  const _ImageTile({required this.image, required this.platform, required this.onRemove, required this.regions});
 
   final ImageDraft image;
   final String? platform;
   final VoidCallback onRemove;
+  final Widget regions;
 
   @override
   Widget build(BuildContext context) {
@@ -167,8 +204,97 @@ class _ImageTile extends StatelessWidget {
               label: Text('Retirer', semanticsLabel: 'Retirer ${image.name}'),
             ),
           ),
+          regions,
         ],
       ),
+    );
+  }
+}
+
+/// Zones de texte d'un visuel : mesures, retrait, indication d'une nouvelle zone (ADR-0043).
+class _Regions extends ConsumerWidget {
+  const _Regions({
+    required this.image,
+    required this.bytes,
+    required this.editing,
+    required this.onEdit,
+    required this.onCancel,
+    required this.onMeasured,
+    required this.onRemove,
+  });
+
+  final ImageDraft image;
+  final Uint8List? bytes;
+  final bool editing;
+  final VoidCallback onEdit;
+  final VoidCallback onCancel;
+  final ValueChanged<TextRegionDraft> onMeasured;
+  final ValueChanged<TextRegionDraft> onRemove;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final regions = image.textRegions;
+    final file = bytes;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      spacing: 8,
+      children: [
+        Text('Zones de texte (${regions.length} sur $maxTextRegions au plus)', style: theme.textTheme.titleSmall),
+        if (regions.isEmpty)
+          Text('Sans zone indiquée, le contraste du texte (VISUAL_007) reste N/D.', style: theme.textTheme.bodyMedium),
+        for (final (n, r) in regions.indexed)
+          Row(
+            children: [
+              Expanded(
+                child: Wrap(
+                  spacing: 8,
+                  runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text('Zone ${n + 1} :'),
+                    StBadge(
+                      label: regionVerdict(r),
+                      tone: !r.separable
+                          ? StTone.neutral
+                          : (r.ratio >= wcagTextContrast ? StTone.success : StTone.warning),
+                    ),
+                  ],
+                ),
+              ),
+              IconButton(
+                tooltip: 'Retirer la zone ${n + 1} de ${image.name}',
+                icon: const Icon(LucideIcons.trash2),
+                onPressed: () => onRemove(r),
+              ),
+            ],
+          ),
+        if (editing && file != null)
+          TextRegionEditor(
+            bytes: file,
+            name: image.name,
+            imageWidth: image.width,
+            imageHeight: image.height,
+            decode: ref.read(servicesProvider).decodeImage,
+            onMeasured: onMeasured,
+            onCancel: onCancel,
+          )
+        else if (regions.length < maxTextRegions)
+          file == null
+              ? Text(
+                  'Pour indiquer une zone de texte, ajoutez de nouveau ce visuel (fichier plus disponible).',
+                  style: theme.textTheme.bodyMedium,
+                )
+              : Align(
+                  alignment: Alignment.centerLeft,
+                  child: StButton(
+                    label: 'Indiquer une zone de texte',
+                    icon: LucideIcons.crop,
+                    variant: StButtonVariant.secondary,
+                    onPressed: onEdit,
+                  ),
+                ),
+      ],
     );
   }
 }

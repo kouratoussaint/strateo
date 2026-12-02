@@ -12,6 +12,7 @@ import 'package:strateo_app/audit/describe.dart';
 import 'package:strateo_app/audit/draft.dart';
 import 'package:strateo_app/audit/numbers.dart';
 import 'package:strateo_app/audit/payload.dart';
+import 'package:strateo_app/audit/text_regions.dart';
 import 'package:strateo_app/audit/time.dart';
 import 'package:strateo_app/data/brand.dart';
 import 'package:strateo_app/data/profiles.dart';
@@ -310,6 +311,37 @@ void main() {
       },
     );
 
+    test('zones de texte indiquées (ADR-0043) : VISUAL_007 noté ; uniformes ignorées ; rien hors périmètre', () {
+      TextRegionDraft z(String key, double ratio, {bool separable = true}) =>
+          TextRegionDraft(key: key, x: 10, y: 20, width: 300, height: 80, ratio: ratio, separable: separable);
+      final d = draft()
+        ..type = 'visual'
+        ..profileEnabled = false;
+      d.images.addAll([
+        image(1).withTextRegions([z('a', 7.1), z('b', 3.2)]),
+        image(2).withTextRegions([z('c', 1, separable: false)]),
+        image(3),
+      ]);
+      final (:data, :sources) = toAuditData(d, ctx());
+      expect(data.textRegions, hasLength(3));
+      expect(
+        (data.textRegions[1].ref.source, data.textRegions[1].ratio, data.textRegions[1].separable),
+        (sc.EvidenceSource.screenshot, 3.2, true),
+      );
+      expect(
+        sources.map((s) => s.provenance),
+        contains('Zone de texte 2 du visuel « visuel-1.jpg » (300 × 80 px à 10, 20), contraste mesuré sur l’appareil'),
+      );
+      final result = runCoreAudit(framework(), data);
+      final visual7 = result.criteria.singleWhere((c) => c.criterionId == 'VISUAL_007');
+      // 1 zone mesurable sur 2 sous 4,5:1 (50 %) : palier 50 (parité Web).
+      expect((visual7.status, visual7.score), ('evaluated', 50));
+
+      final textOnly = draft()..type = 'text';
+      textOnly.images.add(image(1).withTextRegions([z('a', 2)]));
+      expect(toAuditData(textOnly, ctx()).data.textRegions, isEmpty);
+    });
+
     test(
       'kit vide ou absent : aucun contexte de marque ; visuels ignorés hors périmètre ; visuels seuls suffisent',
       () {
@@ -587,6 +619,64 @@ void main() {
       final provenances = [for (final s in saved['sources']! as List) (s as Map)['provenance']];
       expect(provenances.where((p) => '$p'.startsWith('Visuel « carre.jpg », 1080 × 1080 px')), hasLength(1));
       expect(provenances, contains('Kit de marque de l’espace (couleurs et polices renseignées)'));
+    });
+
+    testWidgets('zones de texte indiquées : mesure sur l’appareil, erreurs, retrait, vérification, provenances', (
+      tester,
+    ) async {
+      final f = await start(tester);
+      await tapText(tester, 'Maison Lysa');
+      await tapText(tester, 'Nouvel audit');
+      await tester.pumpAndSettle();
+      await choose(tester, 'Type d’audit', 'Visuel');
+      await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
+      await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
+      await tapText(tester, 'Continuer');
+      await reveal(tester, find.text('Visuels publiés'));
+      f.fileSource.next = PickedFile('affiche.png', squareImage());
+      await tapText(tester, 'Ajouter un visuel');
+      await reveal(tester, find.text('Sans zone indiquée, le contraste du texte (VISUAL_007) reste N/D.'));
+      expect(find.text('Zones de texte (0 sur 5 au plus)'), findsOneWidget);
+
+      await tapText(tester, 'Indiquer une zone de texte');
+      await tapText(tester, 'Mesurer la zone');
+      expect(find.text('Indiquez la position et la taille de la zone (ou tracez-la sur l’aperçu).'), findsOneWidget);
+      Future<void> zone(String left, String top, String width, String height) async {
+        await enter(tester, 'Gauche (%)', left);
+        await enter(tester, 'Haut (%)', top);
+        await enter(tester, 'Largeur (%)', width);
+        await enter(tester, 'Hauteur (%)', height);
+        await tapText(tester, 'Mesurer la zone');
+        // Décodage dans un isolat : laisser le temps réel s'écouler.
+        await tester.runAsync(() => Future<void>.delayed(const Duration(milliseconds: 300)));
+        await tester.pumpAndSettle();
+      }
+
+      await zone('10', '25', '80', '50');
+      expect(find.textContaining(RegExp(r'^Contraste [\d,]+:1 — conforme \(4,5:1 au moins\)$')), findsOneWidget);
+      await tapText(tester, 'Indiquer une zone de texte');
+      await zone('0', '0', '100', '40');
+      expect(find.text('Zone uniforme : aucun texte distinct, non mesurable'), findsOneWidget);
+      expect(find.text('Zones de texte (2 sur 5 au plus)'), findsOneWidget);
+      await tester.tap(find.byTooltip('Retirer la zone 2 de affiche.png'));
+      await tester.pumpAndSettle();
+      expect(find.text('Zone uniforme : aucun texte distinct, non mesurable'), findsNothing);
+
+      await tapText(tester, 'Vérifier');
+      expect(
+        find.text('Visuels : 1 analysé sur cet appareil · 1 zone de texte mesurée, dont 0 sous 4,5:1'),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Ces données proviennent de sources que j’ai le droit d’utiliser');
+      await tapText(tester, 'Analyser');
+      await tapText(tester, 'Enregistrer l’audit');
+      final provenances = [for (final s in f.audits.saveCalls.single['sources']! as List) (s as Map)['provenance']];
+      expect(
+        provenances,
+        contains(
+          'Zone de texte 1 du visuel « affiche.png » (864 × 540 px à 108, 270), contraste mesuré sur l’appareil',
+        ),
+      );
     });
 
     testWidgets('retirer un visuel ; sans couleurs de marque, cohérence N/D', (tester) async {
