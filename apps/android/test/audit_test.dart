@@ -255,7 +255,8 @@ void main() {
       expect(find.text('Étape 4 sur 4'), findsOneWidget);
       expect(find.text('Résultat de l’analyse'), findsOneWidget);
 
-      f.audits.failNext = DataErrorKind.network;
+      // Erreur du serveur (le réseau perdu est traité par la file d'attente, voir offline_test.dart).
+      f.audits.failNext = DataErrorKind.unknown;
       await tapText(tester, 'Enregistrer l’audit');
       expect(find.textContaining('réessayer sans risque de doublon'), findsOneWidget);
       await tapText(tester, 'Enregistrer l’audit');

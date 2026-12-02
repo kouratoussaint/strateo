@@ -13,6 +13,7 @@ import '../../data/workspace_detail.dart';
 import '../../data/workspaces.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
+import '../../offline/pending_audits.dart';
 import '../account/delete_workspace.dart';
 import '../../audit/draft.dart';
 import '../audits/audit_labels.dart';
@@ -835,6 +836,7 @@ class _Audits extends ConsumerWidget {
             ),
           ),
         const SizedBox(height: 12),
+        PendingAudits(workspaceId: w.id),
         if (audits.isLoading) const StLoadingState(label: 'Chargement des audits…'),
         if (audits.hasError)
           StAlert(tone: StTone.danger, title: 'Audits indisponibles', message: dataErrorMessage(audits.error)),

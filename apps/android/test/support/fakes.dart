@@ -13,6 +13,8 @@ import 'package:strateo_app/data/social.dart';
 import 'package:strateo_app/data/workspace_detail.dart';
 import 'package:strateo_app/data/workspaces.dart';
 import 'package:strateo_app/imports/file_source.dart';
+import 'package:strateo_app/offline/connectivity.dart';
+import 'package:strateo_app/offline/outbox.dart';
 import 'package:strateo_app/report/share.dart';
 
 class FakeAccount {
@@ -686,6 +688,23 @@ class FakeFeedbackDevice implements FeedbackDevice {
   Future<void> vibrate({bool twice = false}) async => vibrations.add(twice);
 }
 
+/// Réseau simulé : état modifiable par le test, changements diffusés comme le ferait l'appareil.
+class FakeNetworkStatus implements NetworkStatus {
+  bool online = true;
+  final _changes = StreamController<bool>.broadcast();
+
+  void set(bool value) {
+    online = value;
+    _changes.add(value);
+  }
+
+  @override
+  Future<bool> isOnline() async => online;
+
+  @override
+  Stream<bool> get changes => _changes.stream;
+}
+
 class Fakes {
   Fakes() : auth = FakeAuth(), themeStore = MemoryThemeStore() {
     profiles = FakeProfiles(auth);
@@ -707,6 +726,8 @@ class Fakes {
   final reportSharer = FakeReportSharer();
   final fileSource = FakeFileSource();
   final feedback = FakeFeedbackDevice();
+  final outbox = MemoryOutboxStore();
+  final network = FakeNetworkStatus();
   final MemoryThemeStore themeStore;
 
   AppServices get services => AppServices(
@@ -721,6 +742,8 @@ class Fakes {
     reportSharer: reportSharer,
     fileSource: fileSource,
     feedbackDevice: feedback,
+    outbox: outbox,
+    network: network,
   );
 
   /// Compte dont l'accueil est terminé : mode choisi et premier espace créé.

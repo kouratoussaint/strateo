@@ -55,6 +55,11 @@ String dataErrorMessage(Object? error) => dataErrorMessages[error is DataError ?
 /// Erreur PostgREST ou réseau → catégorie affichable (jamais le message brut du serveur).
 DataError classifyDataError(Object error) {
   if (error is SocketException || error is TimeoutException) return const DataError(DataErrorKind.network);
+  // Le client HTTP de Supabase enveloppe les erreurs de connexion (ClientException) : réseau absent ou perdu.
+  final text = error.toString();
+  if (text.contains('ClientException') || text.contains('SocketException') || text.contains('Failed host lookup')) {
+    return const DataError(DataErrorKind.network);
+  }
   if (error is sb.PostgrestException) {
     final code = error.code ?? '';
     if (code == '42501' || code == 'PGRST301') return const DataError(DataErrorKind.forbidden);
