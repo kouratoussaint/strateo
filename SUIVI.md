@@ -102,10 +102,11 @@ Pré-versions Android publiées par `android-release` (ADR-0046). Liens publics,
 
 | Version | Date | Contenu | Liens |
 |---|---|---|---|
+| `0.1.0-alpha.3` | 2026-12-02 | Audit automatique : rechercher un profil YouTube par son nom, choisir, données publiques lues par l'API officielle puis vérifiées (ADR-0048) ; actif dès que la clé YouTube est ajoutée au serveur | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.3) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.3/strateo-0.1.0-alpha.3.apk) |
 | `0.1.0-alpha.2` | 2026-12-02 | Lecture des PDF scannés (Web et Android, ADR-0047) ; e-mails d'authentification en français | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.2) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.2/strateo-0.1.0-alpha.2.apk) |
 | `0.1.0-alpha.1` | 2026-12-02 | Première APK de test : phases 1 à 9 et navigation de la phase 10 ; 43,7 Mo ; somme de contrôle et certificat vérifiés après publication | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.1) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.1/strateo-0.1.0-alpha.1.apk) |
 
-Lot suivant (demande du propriétaire, 2026-12-02) : rechercher un profil par son nom, choisir parmi les résultats et lancer l'audit automatiquement (YouTube d'abord, ADR-0048), Web et Android ; publié en `0.1.0-alpha.3`. La fin de la phase 10 (texte agrandi sur les écrans antérieurs) suit.
+Lot suivant : fin de la phase 10 (texte agrandi à 200 % vérifié sur tous les écrans antérieurs, Android ; zoom 200 % et largeur 320 px, Web), publié en `0.1.0-alpha.4`. Facebook et Instagram dans l'audit automatique dès que l'application Meta du propriétaire existe.
 
 ## En attente du propriétaire
 
@@ -125,6 +126,7 @@ Lot suivant (demande du propriétaire, 2026-12-02) : rechercher un profil par so
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
 | 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0015) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-02 | **Pré-version `0.1.0-alpha.3` publiée** (audit automatique YouTube ; somme de contrôle et certificat vérifiés après téléchargement). |
 | 2026-12-02 | **Audit automatique (Web et Android)** : rechercher un profil YouTube par son nom, @nom ou adresse, choisir, données publiques lues par l'API officielle puis vérifiées et analysées (ADR-0048) ; migration `connecteurs` et Edge Function `social-search` en production ; aide et confidentialité. |
 | 2026-12-02 | Recherche de profils (demande du propriétaire) : Edge Function `social-search` (YouTube Data API v3 : recherche, nom exact, lecture du profil et des vidéos de la période), quotas quotidiens atomiques par personne et au total, clé serveur, données externes nettoyées (ADR-0048) ; workflow `functions-deploy`. |
 | 2026-12-02 | Phase 9 : **PDF scannés lus sur l'appareil (Web et Android)**, extraction des images de pages à parité (12 jeux d'essai communs), rotation sans rognage, lecture réelle par Tesseract en CI (ADR-0047) ; pré-version `0.1.0-alpha.2`. |
