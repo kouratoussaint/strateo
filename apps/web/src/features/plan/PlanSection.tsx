@@ -5,16 +5,18 @@ import { PRIORITY_LABELS, PRIORITY_TONES } from '../../audit/labels';
 import { Alert, Badge, Button, Card, LoadingState, SelectField } from '../../components/ui';
 import type { AuditDetail } from '../../data/audits';
 import { dataErrorMessage } from '../../data/messages';
-import { planProgress, type TaskStatus } from '../../data/plans';
-import { useCreatePlan, usePlanForAudit, useSetTaskStatus } from '../../data/usePlans';
+import { planFromNew, planProgress, type TaskStatus } from '../../data/plans';
+import { DataError } from '../../data/profiles';
+import { TASK_STATUS_LABELS as STATUS_LABELS, useCreatePlan, usePlanForAudit, useSetTaskStatus } from '../../data/usePlans';
+import type { OutboxEntry } from '../../offline/outbox';
+import { usePlanOutboxActions } from '../../offline/usePlanOutbox';
+import { useOutbox } from '../../offline/useOutbox';
 import { useSound } from '../../settings/PreferencesContext';
 
-const STATUS_LABELS: Readonly<Record<TaskStatus, string>> = {
-  todo: 'À faire',
-  in_progress: 'En cours',
-  done: 'Terminée',
-  cancelled: 'Abandonnée',
-};
+type PlanEntry = Extract<OutboxEntry, { kind: 'plan.create' }>;
+type TaskEntry = Extract<OutboxEntry, { kind: 'task.status' }>;
+
+const refusal = (entry: OutboxEntry) => dataErrorMessage(new DataError((entry.error ?? 'unknown') as DataError['kind']));
 
 const dueFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
 
@@ -87,35 +89,77 @@ function CreatePlan({ audit }: { audit: AuditDetail }) {
   );
 }
 
-/** Plan d'action d'un audit : création à partir des recommandations, puis suivi des tâches. */
+/** Plan d'action d'un audit : création à partir des recommandations, puis suivi des tâches (hors connexion compris). */
 export function PlanSection({ audit, editable }: { audit: AuditDetail; editable: boolean }) {
   const plan = usePlanForAudit(audit.id);
+  const outbox = useOutbox();
   const setStatus = useSetTaskStatus(audit.id, audit.workspaceId);
+  const actions = usePlanOutboxActions(audit.id);
   const sound = useSound();
+
+  const entries = (outbox.data ?? []).filter((e) => e.workspaceId === audit.workspaceId);
+  const planEntry = entries.find((e): e is PlanEntry => e.kind === 'plan.create' && e.payload.auditId === audit.id);
+  const taskEntries = new Map(
+    entries.filter((e): e is TaskEntry => e.kind === 'task.status' && e.payload.auditId === audit.id).map((e) => [e.payload.taskId, e]),
+  );
+  const serverPlan = plan.data ?? null;
+  const planPending = serverPlan === null && planEntry !== undefined;
+  const shown = serverPlan ?? (planEntry ? planFromNew(planEntry.payload) : null);
+  // État affiché : changement en cours d'envoi, sinon changement en attente sur l'appareil, sinon état du serveur.
+  const statusOf = (taskId: string, server: TaskStatus): TaskStatus => {
+    const sending = setStatus.isPending && setStatus.variables?.task.id === taskId ? setStatus.variables.status : undefined;
+    return sending ?? taskEntries.get(taskId)?.payload.status ?? server;
+  };
+  const conflict = setStatus.error instanceof DataError && setStatus.error.kind === 'conflict';
+
   return (
     <Card className="flex flex-col gap-4 p-6">
       <h2 className="text-h3 font-semibold text-fg">Plan d’action</h2>
-      {plan.isPending ? <LoadingState label="Chargement du plan…" /> : null}
-      {plan.isLoadingError ? (
+      {plan.isPending && !planEntry ? <LoadingState label="Chargement du plan…" /> : null}
+      {plan.isLoadingError && !planEntry ? (
         <Alert tone="danger" title="Plan indisponible">
           {dataErrorMessage(plan.error)}
         </Alert>
       ) : null}
-      {plan.data === null ? (
+      {plan.data === null && !planEntry ? (
         editable ? (
           <CreatePlan audit={audit} />
         ) : (
           <p className="text-fg-muted">Aucun plan d’action pour cet audit.</p>
         )
       ) : null}
-      {plan.data ? (
+      {planPending && planEntry ? (
+        planEntry.status === 'failed' ? (
+          <Alert
+            tone="danger"
+            title="Envoi du plan refusé"
+            action={
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="secondary" onClick={() => void actions.retry(planEntry)}>
+                  Réessayer
+                </Button>
+                <Button size="sm" variant="ghost" onClick={() => void actions.abandonPlan(planEntry)}>
+                  Abandonner ce plan
+                </Button>
+              </div>
+            }
+          >
+            {refusal(planEntry)}
+          </Alert>
+        ) : (
+          <Alert tone="info" title="Plan enregistré sur cet appareil">
+            Il sera envoyé dès le retour du réseau, avec les changements d’état de ses tâches.
+          </Alert>
+        )
+      ) : null}
+      {shown ? (
         <>
           {(() => {
-            const { done, total } = planProgress(plan.data.tasks);
+            const { done, total } = planProgress(shown.tasks.map((t) => ({ ...t, status: statusOf(t.id, t.status) })));
             return (
               <div className="flex flex-col gap-2">
                 <p className="font-medium text-fg">
-                  {plan.data.title || PLAN_TITLE} : {done} tâche{done > 1 ? 's' : ''} terminée{done > 1 ? 's' : ''} sur {total}
+                  {shown.title || PLAN_TITLE} : {done} tâche{done > 1 ? 's' : ''} terminée{done > 1 ? 's' : ''} sur {total}
                 </p>
                 <progress className="h-2 w-full accent-(--st-primary)" max={Math.max(total, 1)} value={done} aria-label="Avancement du plan">
                   {done} sur {total}
@@ -124,36 +168,82 @@ export function PlanSection({ audit, editable }: { audit: AuditDetail; editable:
             );
           })()}
           {setStatus.isError ? (
-            <Alert tone="danger" title="Modification impossible">
+            <Alert tone={conflict ? 'warning' : 'danger'} title={conflict ? 'Tâche modifiée entre-temps' : 'Modification impossible'}>
               {dataErrorMessage(setStatus.error)}
+              {conflict ? ' Choisissez à nouveau son état si nécessaire.' : ''}
             </Alert>
           ) : null}
           <ol className="flex flex-col gap-3">
-            {plan.data.tasks.map((t) => (
-              <li key={t.id} className="flex flex-col gap-2 rounded-button border border-border p-4">
-                <div className="flex flex-wrap items-center gap-2">
-                  {t.priorityLevel ? <Badge tone={PRIORITY_TONES[t.priorityLevel]}>{PRIORITY_LABELS[t.priorityLevel]}</Badge> : null}
-                  <span className={t.status === 'done' ? 'font-semibold text-fg line-through' : 'font-semibold text-fg'}>{t.title}</span>
-                </div>
-                {t.description ? <p className="whitespace-pre-line text-fg">{t.description}</p> : null}
-                {t.dueAt ? <p className="text-secondary text-fg-muted">Échéance : {dueFmt.format(new Date(t.dueAt))}</p> : null}
-                {editable ? (
-                  <div className="max-w-60">
-                    <SelectField
-                      label={`État de la tâche « ${t.title.slice(0, 40)} »`}
-                      value={t.status}
-                      onChange={(e) => {
-                        const status = e.target.value as TaskStatus;
-                        setStatus.mutate({ taskId: t.id, status }, { onSuccess: () => (status === 'done' ? sound('success') : undefined) });
-                      }}
-                      options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
-                    />
+            {shown.tasks.map((t) => {
+              const status = statusOf(t.id, t.status);
+              const change = taskEntries.get(t.id);
+              return (
+                <li key={t.id} className="flex flex-col gap-2 rounded-button border border-border p-4">
+                  <div className="flex flex-wrap items-center gap-2">
+                    {t.priorityLevel ? <Badge tone={PRIORITY_TONES[t.priorityLevel]}>{PRIORITY_LABELS[t.priorityLevel]}</Badge> : null}
+                    <span className={status === 'done' ? 'font-semibold text-fg line-through' : 'font-semibold text-fg'}>{t.title}</span>
+                    {change?.status === 'pending' ? <Badge tone="warning">En attente d’envoi</Badge> : null}
                   </div>
-                ) : (
-                  <Badge>{STATUS_LABELS[t.status]}</Badge>
-                )}
-              </li>
-            ))}
+                  {t.description ? <p className="whitespace-pre-line text-fg">{t.description}</p> : null}
+                  {t.dueAt ? <p className="text-secondary text-fg-muted">Échéance : {dueFmt.format(new Date(t.dueAt))}</p> : null}
+                  {change?.status === 'failed' ? (
+                    change.error === 'conflict' ? (
+                      <Alert
+                        tone="warning"
+                        title="Modifiée ailleurs entre-temps"
+                        action={
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" variant="secondary" onClick={() => void actions.applyMine(change)}>
+                              Appliquer mon choix
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => void actions.discard(change)}>
+                              Garder l’état actuel
+                            </Button>
+                          </div>
+                        }
+                      >
+                        État actuel : {STATUS_LABELS[t.status]}. Votre choix fait sur cet appareil : {STATUS_LABELS[change.payload.status]}.
+                      </Alert>
+                    ) : (
+                      <Alert
+                        tone="danger"
+                        title="Modification refusée"
+                        action={
+                          <div className="flex flex-wrap gap-2">
+                            <Button size="sm" variant="secondary" onClick={() => void actions.retry(change)}>
+                              Réessayer
+                            </Button>
+                            <Button size="sm" variant="ghost" onClick={() => void actions.discard(change)}>
+                              Abandonner ce changement
+                            </Button>
+                          </div>
+                        }
+                      >
+                        {refusal(change)}
+                      </Alert>
+                    )
+                  ) : null}
+                  {editable ? (
+                    <div className="max-w-60">
+                      <SelectField
+                        label={`État de la tâche « ${t.title.slice(0, 40)} »`}
+                        value={status}
+                        onChange={(e) => {
+                          const next = e.target.value as TaskStatus;
+                          setStatus.mutate(
+                            { plan: shown, task: t, status: next, planPending },
+                            { onSuccess: () => (next === 'done' ? sound('success') : undefined) },
+                          );
+                        }}
+                        options={Object.entries(STATUS_LABELS).map(([value, label]) => ({ value, label }))}
+                      />
+                    </div>
+                  ) : (
+                    <Badge>{STATUS_LABELS[status]}</Badge>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         </>
       ) : null}

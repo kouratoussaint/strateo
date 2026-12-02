@@ -1,5 +1,5 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { classifyDataError } from './profiles';
+import { classifyDataError, DataError } from './profiles';
 
 export type TaskStatus = 'todo' | 'in_progress' | 'done' | 'cancelled';
 export type PriorityLevel = 'very_high' | 'high' | 'medium' | 'low';
@@ -13,6 +13,8 @@ export type ActionTask = {
   readonly priorityLevel: PriorityLevel | null;
   readonly dueAt: string | null;
   readonly completedAt: string | null;
+  /** Version de la ligne (incrémentée par le serveur à chaque modification) : détection des conflits (ADR-0032). */
+  readonly version: number;
 };
 
 export type ActionPlan = {
@@ -45,7 +47,11 @@ export interface PlanRepository {
   create(plan: NewPlan): Promise<string>;
   /** Plan créé à partir d'un audit (le plus récent), ou null. */
   forAudit(auditId: string): Promise<ActionPlan | null>;
-  setTaskStatus(workspaceId: string, taskId: string, status: TaskStatus): Promise<void>;
+  /**
+   * Nouvel état d'une tâche, seulement si elle est encore à la version lue (`expectedVersion`) ; sinon erreur
+   * « conflict » (modifiée ailleurs entre-temps). Renvoie la nouvelle version.
+   */
+  setTaskStatus(workspaceId: string, taskId: string, status: TaskStatus, expectedVersion: number): Promise<number>;
 }
 
 /** Progression réelle : tâches terminées parmi les tâches non annulées (jamais de valeur inventée). */
@@ -91,7 +97,7 @@ export function createSupabasePlanRepository(client: SupabaseClient): PlanReposi
     async forAudit(auditId) {
       const { data, error } = await client
         .from('action_plans')
-        .select('id, workspace_id, audit_id, title, horizon_days, action_tasks(id, recommendation_id, title, description, status, priority_level, due_at, completed_at)')
+        .select('id, workspace_id, audit_id, title, horizon_days, action_tasks(id, recommendation_id, title, description, status, priority_level, due_at, completed_at, version)')
         .eq('audit_id', auditId)
         .order('created_at', { ascending: false })
         .limit(1)
@@ -115,16 +121,37 @@ export function createSupabasePlanRepository(client: SupabaseClient): PlanReposi
             priorityLevel: (t.priority_level as PriorityLevel | null) ?? null,
             dueAt: (t.due_at as string | null) ?? null,
             completedAt: (t.completed_at as string | null) ?? null,
+            version: Number(t.version),
           })),
         ),
       };
     },
-    async setTaskStatus(workspaceId, taskId, status) {
-      const { error } = await client.from('action_tasks').update({ status }).eq('id', taskId).eq('workspace_id', workspaceId);
+    async setTaskStatus(workspaceId, taskId, status, expectedVersion) {
+      const { data, error } = await client
+        .from('action_tasks')
+        .update({ status })
+        .eq('id', taskId)
+        .eq('workspace_id', workspaceId)
+        .eq('version', expectedVersion)
+        .select('version');
       if (error) throw classifyDataError(error);
+      const row = (data as Row[] | null)?.[0];
+      // Aucune ligne modifiée : la tâche a changé depuis sa lecture (ou n'est plus accessible).
+      if (!row) throw new DataError('conflict');
+      return Number(row.version);
     },
   };
 }
 
 /** Délai par niveau de priorité dans un plan de 30 jours (jours après la création). */
 export const DUE_DAYS: Readonly<Record<PriorityLevel, number>> = { very_high: 7, high: 14, medium: 21, low: 30 };
+
+/** Plan pas encore envoyé (file d'attente) : affiché comme un plan dont toutes les tâches sont à faire. */
+export const planFromNew = (plan: NewPlan): ActionPlan => ({
+  id: plan.id,
+  workspaceId: plan.workspaceId,
+  auditId: plan.auditId,
+  title: plan.title,
+  horizonDays: plan.horizonDays,
+  tasks: sortTasks(plan.tasks.map((t) => ({ ...t, status: 'todo' as const, completedAt: null, version: 1 }))),
+});

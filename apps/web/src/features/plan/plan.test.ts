@@ -28,6 +28,7 @@ const task = (id: string, status: ActionTask['status'], dueAt: string | null, pr
   priorityLevel,
   dueAt,
   completedAt: null,
+  version: 1,
 });
 
 describe('plan d’action', () => {

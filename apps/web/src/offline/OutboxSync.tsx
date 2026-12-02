@@ -28,9 +28,11 @@ export function OutboxSync() {
       running.current = true;
       try {
         const result = await flushOutbox(services, userId);
-        if (result.sent > 0) {
-          await queryClient.invalidateQueries({ queryKey: ['audits', userId] });
-          sound('success');
+        if (result.sent > 0 || result.failed > 0) {
+          await Promise.all(
+            (['audits', 'audit', 'plan'] as const).map((family) => queryClient.invalidateQueries({ queryKey: [family, userId] })),
+          );
+          if (result.sent > 0) sound('success');
         }
       } finally {
         running.current = false;

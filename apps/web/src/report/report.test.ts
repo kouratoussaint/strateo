@@ -77,9 +77,9 @@ const plan: ActionPlan = {
   title: 'Plan d’action sur 30 jours',
   horizonDays: 30,
   tasks: [
-    { id: 't1', recommendationId: 'r0', title: 'Constat 0', description: 'Ajouter un lien', status: 'done', priorityLevel: 'very_high', dueAt: '2026-12-09T12:00:00Z', completedAt: '2026-12-05T08:00:00Z' },
-    { id: 't2', recommendationId: null, title: 'Publier trois fois par semaine', description: null, status: 'cancelled', priorityLevel: 'low', dueAt: '2027-01-01T12:00:00Z', completedAt: null },
-    { id: 't3', recommendationId: null, title: 'Répondre aux messages sous 24 h', description: null, status: 'todo', priorityLevel: 'medium', dueAt: '2026-12-23T12:00:00Z', completedAt: null },
+    { id: 't1', recommendationId: 'r0', title: 'Constat 0', description: 'Ajouter un lien', status: 'done', priorityLevel: 'very_high', dueAt: '2026-12-09T12:00:00Z', completedAt: '2026-12-05T08:00:00Z', version: 2 },
+    { id: 't2', recommendationId: null, title: 'Publier trois fois par semaine', description: null, status: 'cancelled', priorityLevel: 'low', dueAt: '2027-01-01T12:00:00Z', completedAt: null, version: 2 },
+    { id: 't3', recommendationId: null, title: 'Répondre aux messages sous 24 h', description: null, status: 'todo', priorityLevel: 'medium', dueAt: '2026-12-23T12:00:00Z', completedAt: null, version: 1 },
   ],
 };
 

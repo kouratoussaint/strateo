@@ -8,6 +8,14 @@ async function run(services: AppServices, entry: OutboxEntry): Promise<void> {
     case 'audit.save':
       await services.audits.save(entry.payload);
       return;
+    case 'plan.create':
+      await services.plans.create(entry.payload);
+      return;
+    case 'task.status': {
+      const { taskId, status, expectedVersion } = entry.payload;
+      await services.plans.setTaskStatus(entry.workspaceId, taskId, status, expectedVersion);
+      return;
+    }
   }
 }
 
