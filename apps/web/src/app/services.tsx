@@ -4,6 +4,7 @@ import { createSupabaseAuthGateway } from '../auth/supabase-gateway';
 import type { AuthGateway } from '../auth/types';
 import type { SupabasePublicConfig } from '../config/supabase-config';
 import { createSupabaseProfileRepository, type ProfileRepository } from '../data/profiles';
+import { createSupabaseWorkspaceDetailRepository, type WorkspaceDetailRepository } from '../data/workspace-detail';
 import { createSupabaseWorkspaceRepository, type WorkspaceRepository } from '../data/workspaces';
 
 /** Services de l'application, injectés pour pouvoir être remplacés par des doubles dans les tests. */
@@ -11,6 +12,7 @@ export type AppServices = {
   readonly auth: AuthGateway;
   readonly profiles: ProfileRepository;
   readonly workspaces: WorkspaceRepository;
+  readonly workspaceDetail: WorkspaceDetailRepository;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -27,6 +29,7 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     auth: createSupabaseAuthGateway(client),
     profiles: createSupabaseProfileRepository(client),
     workspaces: createSupabaseWorkspaceRepository(client),
+    workspaceDetail: createSupabaseWorkspaceDetailRepository(client),
   };
 }
 

@@ -24,3 +24,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0017](ADR-0017-authentification-web.md) | Authentification Web (PKCE, liens à usage unique, sans énumération), navigation et coque | Acceptée |
 | [0018](ADR-0018-authentification-android.md) | Authentification Android : PKCE et liens de retour, session chiffrée, Riverpod, go_router | Acceptée |
 | [0019](ADR-0019-premier-accueil-espaces.md) | Premier accueil (mode, premier espace) et création idempotente des espaces | Acceptée |
+| [0020](ADR-0020-fiche-espace-clients.md) | Portefeuille de clients, fiche d'espace, URL de profils sociaux (référence seule) | Acceptée |

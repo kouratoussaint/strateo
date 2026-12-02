@@ -2,6 +2,17 @@ import type { AppServices } from '../app/services';
 import type { AuthErrorKind, AuthGateway, AuthOutcome, AuthUser, SignUpInput } from '../auth/types';
 import { DataError, type AccountMode, type Profile, type ProfileRepository } from '../data/profiles';
 import type { Sector, SetupWorkspaceInput, WorkspaceRepository, WorkspaceSummary } from '../data/workspaces';
+import type {
+  BusinessProfile,
+  NewObjective,
+  NewSocialAccount,
+  Objective,
+  ObjectiveStatus,
+  SocialAccount,
+  WorkspaceDetail,
+  WorkspaceDetailRepository,
+} from '../data/workspace-detail';
+import { checkProfileUrl } from '../data/social';
 
 type Account = { id: string; email: string; password: string; confirmed: boolean; displayName: string };
 
@@ -169,8 +180,20 @@ export const FAKE_SECTORS: Sector[] = [
 ];
 
 /** Double des espaces : chaque espace appartient à un utilisateur, qui seul le voit (comme la RLS). */
+type Mutable<T> = { -readonly [K in keyof T]: T[K] };
+
+export type FakeSpace = Mutable<WorkspaceSummary> & {
+  ownerId: string;
+  timezone: string;
+  details: Pick<BusinessProfile, 'description' | 'audience' | 'contactEmail' | 'contactPhone' | 'website'>;
+  objectives: Objective[];
+  socials: SocialAccount[];
+};
+
+const emptyDetails = (): FakeSpace['details'] => ({ description: null, audience: null, contactEmail: null, contactPhone: null, website: null });
+
 export class FakeWorkspaces implements WorkspaceRepository {
-  readonly rows: (WorkspaceSummary & { ownerId: string })[] = [];
+  readonly rows: FakeSpace[] = [];
   readonly setupCalls: SetupWorkspaceInput[] = [];
   failNext: DataError['kind'] | null = null;
 
@@ -219,6 +242,10 @@ export class FakeWorkspaces implements WorkspaceRepository {
       sectorId: input.sectorId,
       country: input.country,
       city: input.city,
+      timezone: input.timezone,
+      details: emptyDetails(),
+      objectives: [],
+      socials: [],
     });
     return input.id;
   }
@@ -228,11 +255,119 @@ export class FakeWorkspaces implements WorkspaceRepository {
   }
 }
 
-export function fakeServices(): { services: AppServices; auth: FakeAuth; profiles: FakeProfiles; workspaces: FakeWorkspaces } {
+/** Double de la fiche d'espace : mêmes règles que la RLS (membre pour lire, gestion sur espace actif). */
+export class FakeWorkspaceDetail implements WorkspaceDetailRepository {
+  failNext: DataError['kind'] | null = null;
+  private seq = 0;
+
+  constructor(
+    private readonly auth: FakeAuth,
+    private readonly store: FakeWorkspaces,
+  ) {}
+
+  private visible(id: string): FakeSpace {
+    const w = this.store.rows.find((r) => r.id === id && r.ownerId === this.auth.user?.id);
+    if (!w) throw new DataError('not_found');
+    return w;
+  }
+
+  private manageable(id: string): FakeSpace {
+    const kind = this.failNext;
+    if (kind) {
+      this.failNext = null;
+      throw new DataError(kind);
+    }
+    const w = this.visible(id);
+    if (w.archived) throw new DataError('forbidden');
+    return w;
+  }
+
+  async get(workspaceId: string): Promise<WorkspaceDetail> {
+    const w = this.visible(workspaceId);
+    return {
+      id: w.id,
+      name: w.name,
+      type: w.type,
+      archived: w.archived,
+      role: 'owner',
+      profile: {
+        sectorId: w.sectorId ?? 'general',
+        country: w.country ?? 'BF',
+        city: w.city,
+        timezone: w.timezone,
+        ...w.details,
+      },
+      objectives: [...w.objectives],
+      socialAccounts: [...w.socials],
+    };
+  }
+
+  async rename(workspaceId: string, name: string) {
+    this.manageable(workspaceId).name = name.trim();
+  }
+
+  async updateProfile(workspaceId: string, p: BusinessProfile) {
+    const w = this.manageable(workspaceId);
+    Object.assign(w, { sectorId: p.sectorId, country: p.country, city: p.city, timezone: p.timezone });
+    w.details = {
+      description: p.description,
+      audience: p.audience,
+      contactEmail: p.contactEmail,
+      contactPhone: p.contactPhone,
+      website: p.website,
+    };
+  }
+
+  async addObjective(workspaceId: string, o: NewObjective) {
+    this.manageable(workspaceId).objectives.push({ id: `o${++this.seq}`, ...o, objective: o.objective.trim(), status: 'active' });
+  }
+
+  async setObjectiveStatus(workspaceId: string, objectiveId: string, status: ObjectiveStatus) {
+    const w = this.manageable(workspaceId);
+    w.objectives = w.objectives.map((o) => (o.id === objectiveId ? { ...o, status } : o));
+  }
+
+  async deleteObjective(workspaceId: string, objectiveId: string) {
+    const w = this.manageable(workspaceId);
+    w.objectives = w.objectives.filter((o) => o.id !== objectiveId);
+  }
+
+  async addSocialAccount(workspaceId: string, a: NewSocialAccount) {
+    const w = this.manageable(workspaceId);
+    const url = checkProfileUrl(a.platform, a.profileUrl);
+    if (!url.ok) throw new DataError('invalid');
+    if (w.socials.some((s) => s.platform === a.platform && s.profileUrl === url.url)) throw new DataError('duplicate');
+    w.socials.push({ id: `s${++this.seq}`, platform: a.platform, profileUrl: url.url, handle: a.handle?.trim() || null });
+  }
+
+  async deleteSocialAccount(workspaceId: string, accountId: string) {
+    const w = this.manageable(workspaceId);
+    w.socials = w.socials.filter((s) => s.id !== accountId);
+  }
+
+  async convertProspect(workspaceId: string) {
+    const w = this.visible(workspaceId);
+    if (w.type !== 'prospect') throw new DataError('invalid');
+    w.type = 'client';
+  }
+
+  async setArchived(workspaceId: string, archived: boolean) {
+    this.visible(workspaceId).archived = archived;
+  }
+}
+
+export function fakeServices(): {
+  services: AppServices;
+  auth: FakeAuth;
+  profiles: FakeProfiles;
+  workspaces: FakeWorkspaces;
+  workspaceDetail: FakeWorkspaceDetail;
+} {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
   const workspaces = new FakeWorkspaces(auth);
-  return { services: { auth, profiles, workspaces }, auth, profiles, workspaces };
+  const workspaceDetail = new FakeWorkspaceDetail(auth, workspaces);
+  return { services: { auth, profiles, workspaces, workspaceDetail }, auth, profiles, workspaces, workspaceDetail };
 }
 
 /** Compte dont l'accueil est terminé : mode choisi et premier espace créé. */
@@ -240,7 +375,7 @@ export function onboard(
   ctx: { profiles: FakeProfiles; workspaces: FakeWorkspaces },
   account: { id: string; displayName: string },
   mode: AccountMode = 'business',
-  workspace: Partial<WorkspaceSummary> = {},
+  workspace: Partial<FakeSpace> = {},
 ) {
   ctx.profiles.rows.set(account.id, { id: account.id, displayName: account.displayName || null, accountMode: mode });
   ctx.workspaces.rows.push({
@@ -252,6 +387,10 @@ export function onboard(
     sectorId: 'mode',
     country: 'BF',
     city: 'Ouagadougou',
+    timezone: 'Africa/Ouagadougou',
+    details: emptyDetails(),
+    objectives: [],
+    socials: [],
     ...workspace,
   });
 }
