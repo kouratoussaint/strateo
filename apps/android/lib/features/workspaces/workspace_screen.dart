@@ -1,4 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -7,10 +8,13 @@ import '../../app/services.dart';
 import '../../data/geo.dart';
 import '../../data/profiles.dart';
 import '../../data/social.dart';
+import '../../data/audits.dart';
 import '../../data/workspace_detail.dart';
 import '../../data/workspaces.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
+import '../../audit/draft.dart';
+import '../audits/audit_labels.dart';
 import '../auth/auth_scaffold.dart';
 
 /// Section de la fiche (titre et contenu dans une carte).
@@ -98,6 +102,8 @@ class WorkspaceScreen extends ConsumerWidget {
               message: 'Il est conservé en lecture seule. Réactivez-le pour le modifier.',
             ),
           ],
+          const SizedBox(height: 16),
+          _Audits(w: value),
           const SizedBox(height: 16),
           _Identity(key: ValueKey('id-${value.name}-${value.archived}'), w: value),
           const SizedBox(height: 16),
@@ -798,6 +804,48 @@ class _SocialsState extends ConsumerState<_Socials> {
             ),
           ),
         ],
+      ],
+    );
+  }
+}
+
+class _Audits extends ConsumerWidget {
+  const _Audits({required this.w});
+
+  final WorkspaceDetail w;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final audits = ref.watch(workspaceAuditsProvider(w.id));
+    return _Section(
+      title: 'Audits',
+      description:
+          'Analyse Stratéo Core à partir des données que vous fournissez ; chaque audit est conservé et comparable.',
+      children: [
+        if (!w.archived)
+          Align(
+            alignment: Alignment.centerLeft,
+            child: StButton(
+              label: 'Nouvel audit',
+              icon: LucideIcons.filePlus2,
+              onPressed: () => context.push('/espaces/${w.id}/audits/nouveau'),
+            ),
+          ),
+        const SizedBox(height: 12),
+        if (audits.isLoading) const StLoadingState(label: 'Chargement des audits…'),
+        if (audits.hasError)
+          StAlert(tone: StTone.danger, title: 'Audits indisponibles', message: dataErrorMessage(audits.error)),
+        if (audits.value case final list? when list.isEmpty)
+          Text('Aucun audit pour cet espace.', style: theme.textTheme.bodyMedium),
+        for (final a in audits.value ?? const <AuditSummary>[])
+          ListTile(
+            contentPadding: EdgeInsets.zero,
+            title: Text('${auditTypeLabels[a.type] ?? a.type} · ${a.platform ?? 'réseau non précisé'}'),
+            subtitle: Text('Période du ${formatIsoDate(a.periodStart)} au ${formatIsoDate(a.periodEnd)}'),
+            trailing: Text(a.globalScore == null ? 'Score non publié' : formatScore(a.globalScore)),
+            onTap: () => context.push('/audits/${a.id}'),
+          ),
       ],
     );
   }
