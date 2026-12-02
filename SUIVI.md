@@ -96,6 +96,16 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | Taille APK | < 50 Mo | **43,7 Mo** pour l'APK universel avec l'OCR (3 architectures, bibliothèques natives compressées, `android-ci` du 2026-12-02 ; 70,6 Mo auparavant sans compression) |
 | Démarrage, score, PDF | < 3 s, < 1 s, < 5 s | PDF : 0,4 s pour 4 pages (Web, mesuré et vérifié par test) ; démarrage et score non mesurés (phases 10–12) |
 
+## Versions publiées
+
+Pré-versions Android publiées par `android-release` (ADR-0046). Liens publics, sans connexion.
+
+| Version | Date | Contenu | Liens |
+|---|---|---|---|
+| `0.1.0-alpha.1` | 2026-12-02 | Première APK de test : phases 1 à 9 et navigation de la phase 10 ; 43,7 Mo ; somme de contrôle et certificat vérifiés après publication | [page](https://github.com/kouratoussaint/strateo/releases/tag/v0.1.0-alpha.1) · [APK](https://github.com/kouratoussaint/strateo/releases/download/v0.1.0-alpha.1/strateo-0.1.0-alpha.1.apk) |
+
+Lot suivant : lecture des PDF scannés (OCR des images de pages, Web et Android), publié en `0.1.0-alpha.2`.
+
 ## En attente du propriétaire
 
 | Sujet | Bloque | Détail |
@@ -113,6 +123,7 @@ Mis à jour à chaque PR. Légende : ✅ terminé et testé en CI · 🟡 en cou
 | 2026-12-01 | Audit du kit, plan, ADR 0001–0008, initialisation du monorepo, moteur de score TS/Dart à parité, squelettes Web et Android, CI. |
 | 2026-12-01 | Phase 6 : schéma PostgreSQL V1, RLS, stockage, tests pgTAP, workflow `database-tests`, ADR-0009. Règle : PR fusionnées par Claude dès CI verte. |
 | 2026-12-01 | Laboratoire des moteurs (outil Web interne, ADR-0015) : texte, images, statistiques, score et recommandations sur ses propres données. |
+| 2026-12-02 | **Pré-version `0.1.0-alpha.1` publiée** sur GitHub Releases (APK signé 43,7 Mo, somme de contrôle et certificat vérifiés après téléchargement) ; section « Versions publiées » ajoutée. |
 | 2026-12-02 | Pré-versions Android publiées par lancement manuel de `android-release` (choix du propriétaire, ADR-0046) : depuis `main`, version `X.Y.Z-suffixe` conforme à `pubspec.yaml`, tag créé par le workflow, jamais remplacé. |
 | 2026-12-02 | Secrets de signature Android créés par le propriétaire ; `android-release` durci (secrets exigés, version issue du tag, numéro croissant, certificat vérifié par `apksigner`, notes en français) ; compilation signée réussie : 43,7 Mo, signature v2, certificat de release attendu (#76). |
 | 2026-12-02 | SMTP Brevo configuré par le propriétaire (quota distant porté à 30 e-mails par heure, vérifié dans les journaux) ; modèles d'e-mails en français versionnés et vérifiés par test, garde-fou SMTP affiné (ADR-0045). |
