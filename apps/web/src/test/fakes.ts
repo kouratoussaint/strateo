@@ -887,6 +887,9 @@ export class FakeBrand implements BrandRepository {
 }
 
 /** Réduction simulée : le PNG « réduit » est fourni par le test (jsdom ne dessine pas). */
+/** En-tête JPEG minimal (APP0 puis SOF0, 37 × 23 px) : de quoi lire les dimensions sans image complète. */
+export const TINY_JPEG_HEADER = Uint8Array.of(0xff, 0xd8, 0xff, 0xe0, 0, 16, ...new Array<number>(14).fill(0), 0xff, 0xc0, 0, 17, 8, 0, 23, 0, 37, 3);
+
 export class FakeLogoCodec implements LogoCodec {
   readonly calls: { format: ImageFormat; max: number }[] = [];
   /** PNG renvoyé (1 × 1 transparent par défaut) ; une erreur simule une image illisible. */

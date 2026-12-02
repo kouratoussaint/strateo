@@ -63,3 +63,8 @@ jobs:
           size=$(stat -c %s build/app/outputs/flutter-apk/app-release.apk)
           echo "### APK" >> "$GITHUB_STEP_SUMMARY"
           echo "- app-release.apk : $((size / 1024 / 1024)) Mo ($size octets)" >> "$GITHUB_STEP_SUMMARY"
+          # Objectif mesuré de la phase 12 (ADR-0052) : la CI échoue au-delà de 50 Mo.
+          if [ "$size" -gt $((50 * 1024 * 1024)) ]; then
+            echo "::error::APK de $((size / 1024 / 1024)) Mo : l'objectif est de 50 Mo au plus."
+            exit 1
+          fi

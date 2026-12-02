@@ -1,3 +1,4 @@
+import { exceedsImageLimits, readImageHeader } from '../../lib/image-header';
 import { FileText } from 'lucide-react';
 import { useId, useState } from 'react';
 import { useServices } from '../../app/services';
@@ -90,6 +91,10 @@ export function ImportPdfTexts({
       try {
         if (file.size > OCR_LIMITS.maxBytes) throw new OcrError('too_large');
         const bytes = new Uint8Array(await file.arrayBuffer());
+        // Dimensions lues dans l'en-tête avant la lecture du texte (ADR-0052).
+        const header = readImageHeader(bytes);
+        if (header === null) throw new OcrError('unreadable');
+        if (exceedsImageLimits(header)) throw new OcrError('too_large');
         const read = await ocr.recognize(file, 1);
         if (read.length === 0) throw new OcrError('no_text');
         setLoaded({

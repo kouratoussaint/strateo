@@ -229,6 +229,7 @@ describe('PDF', () => {
     const t0 = performance.now();
     const bytes = await renderReportPdf(buildReport(big), assets, big.generatedAt);
     const elapsed = performance.now() - t0;
+    console.info(`Rapport PDF (Web) : ${Math.round(elapsed)} ms`);
     expect(elapsed).toBeLessThan(5000);
     expect(new TextDecoder().decode(bytes.slice(0, 5))).toBe('%PDF-');
 

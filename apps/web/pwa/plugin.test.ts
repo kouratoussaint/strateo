@@ -88,6 +88,7 @@ function runWorker(network: (url: string) => Promise<{ status: number; body: str
     addEventListener: (type: string, h: (event: Event) => void) => handlers.set(type, h),
   };
   const source = buildServiceWorker(template, files, options);
+  // eslint-disable-next-line no-new-func -- test seulement : exécute le service worker produit par le build.
   new Function('self', 'caches', 'fetch', source)(self, caches, fetchFn);
   const cacheName = `strateo-${versionOf(source)}`;
   const dispatch = async (type: string, request?: Event['request']) => {

@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io' as io;
 import 'dart:typed_data';
 
 import 'package:archive/archive.dart';
@@ -111,6 +112,53 @@ void main() {
       // Petit fichier (sous la limite de 10 Mo) qui se décompresserait au-delà de 50 Mo.
       expect(bomb.length, lessThan(ImportLimits.maxBytes));
       expect(kind(() => readXlsx(bomb)), ImportErrorKind.tooLarge);
+    });
+
+    test('archives hostiles (ADR-0052) : taille annoncée mensongère, chiffrement, ZIP64, méthode inconnue', () {
+      // 200 Mo de zéros compressés, annoncés comme 1 Ko : refusés dès 50 Mo décompressés, sans tout décompresser.
+      final zeros = deflateZeros(200);
+      expect(zeros.length, lessThan(2000000));
+      final watch = Stopwatch()..start();
+      expect(
+        kind(() => readXlsx(hostileZip([(name: 'xl/workbook.xml', data: zeros, method: 8, declared: 1024)]))),
+        ImportErrorKind.tooLarge,
+      );
+      expect(watch.elapsedMilliseconds, lessThan(5000));
+      // Deux entrées sous la limite chacune, au-delà ensemble : budget partagé.
+      final thirty = deflateZeros(30);
+      expect(
+        kind(
+          () => readXlsx(
+            hostileZip([
+              (name: 'xl/workbook.xml', data: thirty, method: 8, declared: 10),
+              (name: 'xl/worksheets/sheet1.xml', data: thirty, method: 8, declared: 10),
+            ]),
+          ),
+        ),
+        ImportErrorKind.tooLarge,
+      );
+      final tiny = deflateZeros(0);
+      expect(
+        kind(() => readXlsx(hostileZip([(name: 'xl/workbook.xml', data: tiny, method: 8, declared: 1)], flags: 1))),
+        ImportErrorKind.unsupported,
+      );
+      expect(
+        kind(() => readXlsx(hostileZip([(name: 'xl/workbook.xml', data: tiny, method: 12, declared: 1)]))),
+        ImportErrorKind.unsupported,
+      );
+      expect(
+        kind(
+          () => readXlsx(
+            hostileZip([
+              (name: 'xl/workbook.xml', data: tiny, method: 8, declared: 0xffffffff),
+            ], compressed: 0xffffffff),
+          ),
+        ),
+        ImportErrorKind.malformed,
+      );
+      final ok = hostileZip([(name: 'xl/workbook.xml', data: tiny, method: 8, declared: 0)]);
+      expect(kind(() => readXlsx(Uint8List.sublistView(ok, 0, ok.length - 5))), ImportErrorKind.malformed);
+      expect(kind(() => readXlsx(Uint8List(4096))), ImportErrorKind.malformed);
     });
 
     test('références de colonnes et numéros de série Excel', () {
@@ -346,4 +394,79 @@ void main() {
       await reveal(tester, find.text('Colonne de date requise'));
     });
   });
+}
+
+/// Zéros compressés (deflate brut) sans jamais tout allouer : n Mo poussés par morceaux de 1 Mo.
+Uint8List deflateZeros(int megabytes) {
+  final out = BytesBuilder(copy: false);
+  final sink = ByteConversionSink.withCallback((chunk) => out.add(chunk));
+  final conv = io.ZLibEncoder(raw: true, level: 1).startChunkedConversion(sink);
+  final mb = Uint8List(1 << 20);
+  for (var i = 0; i < megabytes; i++) {
+    conv.add(mb);
+  }
+  conv.close();
+  return out.takeBytes();
+}
+
+/// Archive ZIP écrite à la main : tailles, méthode et indicateurs choisis par le test (y compris mensongers).
+Uint8List hostileZip(
+  List<({String name, Uint8List data, int method, int declared})> entries, {
+  int flags = 0,
+  int? compressed,
+}) {
+  final out = BytesBuilder();
+  void u16(int v) => out.add([v & 0xff, (v >> 8) & 0xff]);
+  void u32(int v) => out.add([v & 0xff, (v >> 8) & 0xff, (v >> 16) & 0xff, (v >> 24) & 0xff]);
+  final offsets = <int>[];
+  for (final e in entries) {
+    final name = utf8.encode(e.name);
+    offsets.add(out.length);
+    u32(0x04034b50);
+    u16(20);
+    u16(flags);
+    u16(e.method);
+    u16(0);
+    u16(0);
+    u32(0);
+    u32(compressed ?? e.data.length);
+    u32(e.declared);
+    u16(name.length);
+    u16(0);
+    out
+      ..add(name)
+      ..add(e.data);
+  }
+  final cd = out.length;
+  for (var i = 0; i < entries.length; i++) {
+    final e = entries[i];
+    final name = utf8.encode(e.name);
+    u32(0x02014b50);
+    u16(20);
+    u16(20);
+    u16(flags);
+    u16(e.method);
+    u16(0);
+    u16(0);
+    u32(0);
+    u32(compressed ?? e.data.length);
+    u32(e.declared);
+    u16(name.length);
+    for (var k = 0; k < 4; k++) {
+      u16(0);
+    }
+    u32(0);
+    u32(offsets[i]);
+    out.add(name);
+  }
+  final cdSize = out.length - cd;
+  u32(0x06054b50);
+  u16(0);
+  u16(0);
+  u16(entries.length);
+  u16(entries.length);
+  u32(cdSize);
+  u32(cd);
+  u16(0);
+  return out.takeBytes();
 }

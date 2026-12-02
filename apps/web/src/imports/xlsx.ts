@@ -1,35 +1,22 @@
-import { unzipSync, type UnzipFileInfo } from 'fflate';
 import { finishTable, ImportError, LIMITS, type ImportedTable } from './table';
+import { inflateEntry, listZip } from './zip';
 
 /**
  * Lecture minimale d'un classeur XLSX (Office Open XML) : première feuille, valeurs affichables.
  * Pas de formules recalculées (valeur mise en cache par Excel), pas de macros, aucune ressource externe.
- * Archive contrôlée avant décompression (nombre d'entrées, taille déclarée) contre les « bombes zip ».
+ * Archive lue par zip.ts : décompression bornée au fil de l'eau, tailles annoncées jamais crues (ADR-0052).
  */
 export function readXlsx(bytes: Uint8Array): ImportedTable {
-  let entries = 0;
-  let declared = 0;
-  const wanted = (f: UnzipFileInfo) => {
-    entries += 1;
-    if (entries > LIMITS.maxZipEntries) throw new ImportError('malformed', 'archive trop fragmentée');
-    const keep =
-      f.name === 'xl/workbook.xml' ||
-      f.name === 'xl/_rels/workbook.xml.rels' ||
-      f.name === 'xl/sharedStrings.xml' ||
-      f.name === 'xl/styles.xml' ||
-      /^xl\/worksheets\/sheet\d+\.xml$/.test(f.name);
-    if (keep) {
-      declared += f.originalSize;
-      if (declared > LIMITS.maxUncompressedBytes) throw new ImportError('too_large', 'contenu décompressé trop volumineux');
-    }
-    return keep;
-  };
-  let files: Record<string, Uint8Array>;
-  try {
-    files = unzipSync(bytes, { filter: wanted });
-  } catch (e) {
-    if (e instanceof ImportError) throw e;
-    throw new ImportError('malformed');
+  const wanted = (name: string) =>
+    name === 'xl/workbook.xml' ||
+    name === 'xl/_rels/workbook.xml.rels' ||
+    name === 'xl/sharedStrings.xml' ||
+    name === 'xl/styles.xml' ||
+    /^xl\/worksheets\/sheet\d+\.xml$/.test(name);
+  const files: Record<string, Uint8Array> = {};
+  const budget = { left: LIMITS.maxUncompressedBytes };
+  for (const entry of listZip(bytes)) {
+    if (wanted(entry.name) && files[entry.name] === undefined) files[entry.name] = inflateEntry(bytes, entry, budget);
   }
   const xml = (name: string): Document | null => {
     const data = files[name];

@@ -1,47 +1,34 @@
 import 'dart:convert';
 import 'dart:typed_data';
 
-import 'package:archive/archive.dart';
 import 'package:xml/xml.dart';
 
 import 'table.dart';
+import 'zip.dart';
 
 const _relNs = 'http://schemas.openxmlformats.org/officeDocument/2006/relationships';
 
 /// Lecture minimale d'un classeur XLSX (parité Web, ADR-0026) : première feuille, valeurs affichables,
-/// aucune formule recalculée ni macro ; archive contrôlée (entrées, taille décompressée déclarée) avant lecture.
+/// aucune formule recalculée ni macro ; archive lue par zip.dart : décompression bornée au fil de l'eau, tailles
+/// annoncées jamais crues (ADR-0052).
 ImportedTable readXlsx(Uint8List bytes) {
-  final Archive archive;
-  try {
-    archive = ZipDecoder().decodeBytes(bytes);
-  } on Object {
-    throw const ImportError(ImportErrorKind.malformed);
-  }
-  if (archive.files.isEmpty) throw const ImportError(ImportErrorKind.malformed);
-  if (archive.files.length > ImportLimits.maxZipEntries) {
-    throw const ImportError(ImportErrorKind.malformed, 'archive trop fragmentée');
-  }
   bool wanted(String name) =>
       name == 'xl/workbook.xml' ||
       name == 'xl/_rels/workbook.xml.rels' ||
       name == 'xl/sharedStrings.xml' ||
       name == 'xl/styles.xml' ||
       RegExp(r'^xl/worksheets/sheet\d+\.xml$').hasMatch(name);
-  final entries = {
-    for (final f in archive.files)
-      if (f.isFile && wanted(f.name)) f.name: f,
-  };
-  final declared = entries.values.fold<int>(0, (sum, f) => sum + f.size);
-  if (declared > ImportLimits.maxUncompressedBytes) {
-    throw const ImportError(ImportErrorKind.tooLarge, 'contenu décompressé trop volumineux');
+  final files = <String, Uint8List>{};
+  final budget = InflateBudget(ImportLimits.maxUncompressedBytes);
+  for (final entry in listZip(bytes)) {
+    if (wanted(entry.name) && !files.containsKey(entry.name)) files[entry.name] = inflateEntry(bytes, entry, budget);
   }
 
   XmlDocument? xml(String name) {
-    final f = entries[name];
-    if (f == null) return null;
+    final data = files[name];
+    if (data == null) return null;
     try {
-      // Le décodeur ne produit jamais plus que la taille déclarée (vérifiée ci-dessus).
-      return XmlDocument.parse(utf8.decode(f.readBytes() ?? Uint8List(0), allowMalformed: true));
+      return XmlDocument.parse(utf8.decode(data, allowMalformed: true));
     } on Object {
       throw const ImportError(ImportErrorKind.malformed);
     }

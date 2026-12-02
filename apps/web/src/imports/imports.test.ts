@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { strToU8, zipSync } from 'fflate';
+import { Deflate, strToU8, zipSync } from 'fflate';
 import { describe, expect, it } from 'vitest';
 import { decodeText, detectDelimiter, parseCsv } from './csv';
 import { guessDateOrder, guessMapping, parseDateTime, parseFormat, parseTime, rowsToPosts, sha256Hex } from './posts';
@@ -93,6 +93,34 @@ describe('XLSX', () => {
     expect(kind(() => readXlsx(bomb))).toBe('too_large');
   });
 
+  it('archives hostiles (ADR-0052) : taille annoncée mensongère, chiffrement, ZIP64, méthode inconnue', () => {
+    // 200 Mo de zéros compressés, annoncés comme 1 Ko : refusés dès 50 Mo décompressés, sans tout décompresser.
+    const zeros = deflateZeros(200);
+    expect(zeros.length).toBeLessThan(2_000_000);
+    const started = performance.now();
+    expect(kind(() => readXlsx(hostileZip([{ name: 'xl/workbook.xml', data: zeros, method: 8, declared: 1024 }])))).toBe('too_large');
+    expect(performance.now() - started).toBeLessThan(5000);
+    // Deux entrées sous la limite chacune, au-delà ensemble : budget partagé.
+    const thirty = deflateZeros(30);
+    expect(
+      kind(() =>
+        readXlsx(
+          hostileZip([
+            { name: 'xl/workbook.xml', data: thirty, method: 8, declared: 10 },
+            { name: 'xl/worksheets/sheet1.xml', data: thirty, method: 8, declared: 10 },
+          ]),
+        ),
+      ),
+    ).toBe('too_large');
+    const tiny = deflateZeros(0);
+    expect(kind(() => readXlsx(hostileZip([{ name: 'xl/workbook.xml', data: tiny, method: 8, declared: 1, flags: 1 }])))).toBe('unsupported');
+    expect(kind(() => readXlsx(hostileZip([{ name: 'xl/workbook.xml', data: tiny, method: 12, declared: 1 }])))).toBe('unsupported');
+    expect(kind(() => readXlsx(hostileZip([{ name: 'xl/workbook.xml', data: tiny, method: 8, declared: 0xffffffff, compressed: 0xffffffff }])))).toBe('malformed');
+    const ok = hostileZip([{ name: 'xl/workbook.xml', data: tiny, method: 8, declared: 0 }]);
+    expect(kind(() => readXlsx(ok.subarray(0, ok.length - 5)))).toBe('malformed');
+    expect(kind(() => readXlsx(new Uint8Array(4096)))).toBe('malformed');
+  });
+
   it('références de colonnes et numéros de série Excel', () => {
     expect([columnIndex('A1'), columnIndex('Z9'), columnIndex('AA10'), columnIndex('x')]).toEqual([0, 25, 26, null]);
     expect(serialToIso(45658)).toBe('2025-01-01');
@@ -168,3 +196,47 @@ describe('publications importées', () => {
     expect(await sha256Hex(new TextEncoder().encode('abc'))).toBe('ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
   });
 });
+
+/** Zéros compressés (deflate brut) sans jamais tout allouer : n Mo poussés par morceaux de 1 Mo. */
+function deflateZeros(megabytes: number): Uint8Array {
+  const parts: Uint8Array[] = [];
+  const deflate = new Deflate({ level: 1 }, (chunk) => parts.push(chunk));
+  const mb = new Uint8Array(1 << 20);
+  if (megabytes === 0) deflate.push(new Uint8Array(0), true);
+  for (let i = 0; i < megabytes; i++) deflate.push(mb, i === megabytes - 1);
+  const out = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+  let o = 0;
+  for (const p of parts) {
+    out.set(p, o);
+    o += p.length;
+  }
+  return out;
+}
+
+type HostileEntry = { name: string; data: Uint8Array; method: number; declared: number; flags?: number; compressed?: number };
+
+/** Archive ZIP écrite à la main : tailles, méthode et indicateurs choisis par le test (y compris mensongers). */
+function hostileZip(entries: HostileEntry[]): Uint8Array {
+  const out: number[] = [];
+  const u16 = (v: number) => out.push(v & 0xff, (v >>> 8) & 0xff);
+  const u32 = (v: number) => out.push(v & 0xff, (v >>> 8) & 0xff, (v >>> 16) & 0xff, (v >>> 24) & 0xff);
+  const name = (n: string) => out.push(...new TextEncoder().encode(n));
+  const offsets: number[] = [];
+  for (const e of entries) {
+    offsets.push(out.length);
+    u32(0x04034b50); u16(20); u16(e.flags ?? 0); u16(e.method); u16(0); u16(0); u32(0);
+    u32(e.compressed ?? e.data.length); u32(e.declared); u16(new TextEncoder().encode(e.name).length); u16(0);
+    name(e.name);
+    for (const b of e.data) out.push(b);
+  }
+  const cd = out.length;
+  entries.forEach((e, i) => {
+    u32(0x02014b50); u16(20); u16(20); u16(e.flags ?? 0); u16(e.method); u16(0); u16(0); u32(0);
+    u32(e.compressed ?? e.data.length); u32(e.declared); u16(new TextEncoder().encode(e.name).length); u16(0); u16(0); u16(0); u16(0); u32(0);
+    u32(offsets[i] as number);
+    name(e.name);
+  });
+  const cdSize = out.length - cd;
+  u32(0x06054b50); u16(0); u16(0); u16(entries.length); u16(entries.length); u32(cdSize); u32(cd); u16(0);
+  return Uint8Array.from(out);
+}

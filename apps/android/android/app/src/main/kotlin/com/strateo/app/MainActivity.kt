@@ -12,6 +12,16 @@ class MainActivity : FlutterActivity() {
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+        // Démarrage mesuré (ADR-0052) : l'application signale sa première image utilisable au système (« Fully
+        // drawn » dans le journal Android, repris par les outils de mesure et les statistiques du Play Store).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.strateo.app/startup").setMethodCallHandler { call, result ->
+            if (call.method == "fullyDrawn") {
+                reportFullyDrawn()
+                result.success(null)
+            } else {
+                result.notImplemented()
+            }
+        }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "com.strateo.app/ocr").setMethodCallHandler { call, result ->
             if (call.method != "recognize") {
                 result.notImplemented()
