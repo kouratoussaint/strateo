@@ -1,6 +1,6 @@
 # ADR-0037 — Notifications : rappels des tâches et audits synchronisés, créés à la demande, sans service tiers
 
-- Statut : Acceptée (données ; centre de notifications Web et Android à suivre)
+- Statut : Acceptée (données en production ; centre de notifications Web ; Android à suivre)
 - Date : 2026-12-02
 - Contexte : 01-produit (« Notifications : fin audit, tâches, synchronisation ; veille V2 ») ; audit du kit (« Firebase Cloud Messaging : gratuit, facultatif ; hors MVP initial ; notifications locales d'abord ») ; la table `notifications` existe (lecture, lecture marquée et suppression par la personne ; création réservée au serveur). Offres gratuites uniquement ; données minimisées ; mode local (ADR-0029 à 0032).
 
@@ -16,4 +16,5 @@
 ## Conséquences
 
 - Migration additive `20261202160000_notifications.sql` (colonnes `dedupe_key` avec index unique et `dismissed_at`, deux fonctions) ; tests pgTAP `015-notifications.test.sql` (23 assertions) : fenêtre des échéances, tâches terminées ou sans échéance ignorées, sans doublon, lecture, échéance déplacée, rappel retiré non recréé, effacement permis, avis d'audit (terminé seulement, sans doublon), isolation entre personnes, création directe refusée, minimisation, accès anonyme refusé.
-- À suivre : centre de notifications (pastille, liste, lien vers l'espace, marquer comme lu, retirer) sur le Web et Android, appel de `record_synced_audits` après l'envoi de la file d'attente.
+- **Web** : cloche dans l'en-tête avec le nombre de non lues (rappels créés à l'ouverture puis toutes les 30 minutes), page « Notifications » (plus récentes d'abord, non lues signalées, « Ouvrir l'espace », « Marquer comme lue », « Retirer », « Tout marquer comme lu »), liste et pastille relues sans réseau ; après l'envoi de la file d'attente, avis des audits enregistrés (au mieux, sans bloquer la synchronisation). Tests : page (pastille, ordre, isolation, lecture, retrait, lien, accessibilité), liste vide, erreur puis reprise, action refusée, synchronisation.
+- À suivre : Android.

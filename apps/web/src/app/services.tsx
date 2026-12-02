@@ -1,3 +1,4 @@
+import { createSupabaseNotificationRepository, type NotificationRepository } from '../data/notifications';
 import { createClient } from '@supabase/supabase-js';
 import { createContext, useContext, type ReactNode } from 'react';
 import { createSupabaseAuthGateway, storedSessionUser } from '../auth/supabase-gateway';
@@ -31,6 +32,8 @@ export type AppServices = {
   readonly logoCodec: LogoCodec;
   /** Lecture des pixels d'une image pour l'outil visuel (canevas du navigateur ; double en test). */
   readonly imageDecoder: ImageDecoder;
+  /** Notifications : rappels des tâches et audits synchronisés (ADR-0037). */
+  readonly notifications: NotificationRepository;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -64,6 +67,7 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     account: createSupabaseAccountRepository(client),
     outbox: createOutboxStore(),
     brand: createSupabaseBrandRepository(client),
+    notifications: createSupabaseNotificationRepository(client),
     logoCodec: browserLogoCodec,
     imageDecoder: decodeImageInBrowser,
   };

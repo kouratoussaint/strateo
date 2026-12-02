@@ -1,3 +1,4 @@
+import type { AppNotification, NotificationRepository } from '../data/notifications';
 import type { AppServices } from '../app/services';
 import type { AuthErrorKind, AuthGateway, AuthOutcome, AuthUser, SignUpInput } from '../auth/types';
 import { DataError, type AccountMode, type Profile, type ProfileRepository } from '../data/profiles';
@@ -647,6 +648,71 @@ export class FakeAccount implements AccountRepository {
 }
 
 /** Kit de marque et logos en mémoire, avec les règles de la base (gestionnaires de l'espace, titulaire du logo). */
+/** Notifications en mémoire de la personne connectée ; les rappels eux-mêmes sont testés en pgTAP (ADR-0037). */
+export class FakeNotifications implements NotificationRepository {
+  readonly rows: ({ -readonly [K in keyof AppNotification]: AppNotification[K] } & { userId: string; dismissedAt: string | null })[] = [];
+  readonly synced: string[][] = [];
+  refreshCalls = 0;
+  failNext: DataError['kind'] | null = null;
+  /** Nombre de lectures de la liste à faire échouer (réseau), indépendamment des autres appels. */
+  failList = 0;
+  private seq = 0;
+
+  constructor(private readonly auth: FakeAuth) {}
+
+  private fail() {
+    const kind = this.failNext;
+    if (kind) {
+      this.failNext = null;
+      throw new DataError(kind);
+    }
+  }
+
+  private mine() {
+    const id = this.auth.user?.id;
+    return this.rows.filter((n) => n.userId === id && n.dismissedAt === null);
+  }
+
+  add(userId: string, n: Partial<AppNotification> & Pick<AppNotification, 'type' | 'title'>) {
+    const row = { id: `notif-${++this.seq}`, body: null, workspaceId: null, readAt: null, createdAt: new Date(Date.UTC(2026, 11, 2, 8, this.seq)).toISOString(), ...n, userId, dismissedAt: null };
+    this.rows.push(row);
+    return row;
+  }
+
+  async refresh() {
+    this.fail();
+    this.refreshCalls += 1;
+    return this.mine().filter((n) => n.readAt === null).length;
+  }
+
+  async list() {
+    this.fail();
+    if (this.failList > 0) {
+      this.failList -= 1;
+      throw new DataError('network');
+    }
+    return this.mine()
+      .sort((a, b) => b.createdAt.localeCompare(a.createdAt))
+      .map((n): AppNotification => ({ id: n.id, type: n.type, title: n.title, body: n.body, workspaceId: n.workspaceId, readAt: n.readAt, createdAt: n.createdAt }));
+  }
+
+  async markRead(ids: readonly string[]) {
+    this.fail();
+    for (const n of this.mine()) if (ids.includes(n.id) && n.readAt === null) n.readAt = '2026-12-02T09:00:00.000Z';
+  }
+
+  async dismiss(id: string) {
+    this.fail();
+    const n = this.mine().find((x) => x.id === id);
+    if (n) n.dismissedAt = '2026-12-02T09:00:00.000Z';
+  }
+
+  async recordSyncedAudits(auditIds: readonly string[]) {
+    this.fail();
+    this.synced.push([...auditIds]);
+  }
+}
+
 export class FakeBrand implements BrandRepository {
   readonly kits = new Map<string, BrandKit>();
   readonly logos = new Map<string, Logo>();
@@ -754,6 +820,7 @@ export function fakeServices(): {
   brand: FakeBrand;
   logoCodec: FakeLogoCodec;
   imageDecoder: FakeImageDecoder;
+  notifications: FakeNotifications;
 } {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
@@ -769,9 +836,24 @@ export function fakeServices(): {
   const brand = new FakeBrand(auth, workspaces);
   const logoCodec = new FakeLogoCodec();
   const imageDecoder = new FakeImageDecoder();
+  const notifications = new FakeNotifications(auth);
   return {
-    services: { auth, profiles, workspaces, workspaceDetail, audits, plans, account, outbox, brand, logoCodec, imageDecoder: () => imageDecoder.decode() },
+    services: {
+      auth,
+      profiles,
+      workspaces,
+      workspaceDetail,
+      audits,
+      plans,
+      account,
+      outbox,
+      brand,
+      logoCodec,
+      imageDecoder: () => imageDecoder.decode(),
+      notifications,
+    },
     imageDecoder,
+    notifications,
     outbox,
     brand,
     logoCodec,
