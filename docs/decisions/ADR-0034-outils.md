@@ -1,6 +1,6 @@
 # ADR-0034 — Outils : analyses sur l'appareil avec les moteurs des audits, sans enregistrement
 
-- Statut : Acceptée (Web ; Android à suivre)
+- Statut : Acceptée (Web et Android)
 - Date : 2026-12-02
 - Contexte : 01-produit (« Outils : visuel, texte, palette, calculateur ») et 05-ux-design (entreprise : « Accueil, Audits, Conseils, Outils, Profil » ; SMM : « outils et rapports accessibles depuis les modules » ; « pas de fonctionnalités futures visibles »). Les moteurs éditorial, visuel et de statistiques existent en TypeScript et en Dart à parité (ADR-0007, 0010 à 0012) et servent déjà aux audits et au laboratoire interne (ADR-0015, absent des builds de production).
 
@@ -18,4 +18,4 @@
 ## Conséquences
 
 - Tests : accès selon le mode, texte (signaux et part de mots-clés), visuel (décodage simulé, formats, couleurs de marque, image illisible), palette (valeur du moteur, seuils, saisie invalide, paires d'un kit), calculateur (N/D et raison, dénominateur nul, espaces de milliers, saisie invalide), accessibilité (axe).
-- À suivre : parité Android (mêmes moteurs Dart).
+- Android (parité) : mêmes quatre outils avec les moteurs Dart (`strateo_editorial_engine` et `strateo_visual_engine` ajoutés en dépendances de chemin), image décodée par la bibliothèque image dans un isolat (orientation appliquée, mêmes limites de taille), même accès selon le mode ; 7 tests.

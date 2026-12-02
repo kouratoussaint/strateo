@@ -72,11 +72,19 @@ class HomeScreen extends ConsumerWidget {
             alignment: Alignment.centerLeft,
             child: TextButton(onPressed: () => context.go('/clients'), child: const Text('Gérer mes clients')),
           ),
-        const SizedBox(height: 4),
-        Text(
-          'L’import de vos données et les premiers audits seront ouverts dans les prochaines versions de test.',
-          style: theme.textTheme.bodyMedium,
-        ),
+        if (clients) ...[
+          const SizedBox(height: 16),
+          Semantics(header: true, child: Text('Outils', style: theme.textTheme.titleLarge)),
+          const SizedBox(height: 4),
+          Text(
+            'Analyser un texte, une image ou des couleurs, calculer un taux d’engagement.',
+            style: theme.textTheme.bodyMedium,
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(onPressed: () => context.go('/outils'), child: const Text('Ouvrir les outils')),
+          ),
+        ],
       ],
     );
   }

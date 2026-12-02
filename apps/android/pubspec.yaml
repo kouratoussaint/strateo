@@ -15,10 +15,14 @@ dependencies:
     path: ../../packages/analytics-engine/dart
   strateo_audit_engine:
     path: ../../packages/audit-engine/dart
+  strateo_editorial_engine:
+    path: ../../packages/editorial-engine/dart
   strateo_recommendation_engine:
     path: ../../packages/recommendation-engine/dart
   strateo_score_engine:
     path: ../../packages/score-engine/dart
+  strateo_visual_engine:
+    path: ../../packages/visual-engine/dart
   supabase_flutter: 2.18.3
   go_router: 18.1.5
   flutter_riverpod: 3.5.0

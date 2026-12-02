@@ -11,11 +11,15 @@ import '../auth/auth_scaffold.dart';
 
 bool managesClients(AccountMode? mode) => mode == AccountMode.smm || mode == AccountMode.agency;
 
-/// Entrées de navigation selon le mode : seuls les modules livrés et testés y figurent (Audits, Conseils et
-/// Outils arriveront avec leurs modules, docs/specifications/05-ux-design.md).
+/// Entrées de navigation selon le mode : seuls les modules livrés et testés y figurent (Audits et Conseils arriveront
+/// avec leurs modules, docs/specifications/05-ux-design.md). En mode SMM ou agence, les outils sont accessibles depuis
+/// l'accueil (parité Web, ADR-0034).
 List<({String path, String label, IconData icon})> navDestinations(AccountMode? mode) => [
   (path: '/', label: 'Accueil', icon: LucideIcons.house),
-  if (managesClients(mode)) (path: '/clients', label: 'Clients', icon: LucideIcons.users),
+  if (managesClients(mode))
+    (path: '/clients', label: 'Clients', icon: LucideIcons.users)
+  else
+    (path: '/outils', label: 'Outils', icon: LucideIcons.wrench),
   (path: '/profil', label: 'Profil', icon: LucideIcons.userRound),
 ];
 

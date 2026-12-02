@@ -12,6 +12,7 @@ import '../features/auth/sign_up_screen.dart';
 import '../features/design_system/design_system_screen.dart';
 import '../features/legal/privacy_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
+import '../features/tools/tools_screen.dart';
 import '../features/shell/app_shell.dart';
 import '../features/shell/home_screen.dart';
 import '../features/shell/profile_screen.dart';
@@ -73,6 +74,10 @@ final routerProvider = Provider<GoRouter>((ref) {
           GoRoute(
             path: '/clients',
             pageBuilder: (_, _) => const NoTransitionPage(child: ClientsScreen()),
+          ),
+          GoRoute(
+            path: '/outils',
+            pageBuilder: (_, _) => const NoTransitionPage(child: ToolsScreen()),
           ),
           GoRoute(
             path: '/espaces/:id',

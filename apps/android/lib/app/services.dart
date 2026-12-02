@@ -2,6 +2,7 @@ import 'dart:isolate';
 import 'dart:typed_data';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:strateo_visual_engine/strateo_visual_engine.dart' show RgbaImage;
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
 
 import '../auth/auth_types.dart';
@@ -20,6 +21,7 @@ import '../offline/connectivity.dart';
 import '../offline/outbox.dart';
 import '../offline/read_cache.dart';
 import '../report/share.dart';
+import '../tools/decode_image.dart';
 import 'feedback.dart';
 import 'theme_store.dart';
 
@@ -42,7 +44,9 @@ class AppServices {
     NetworkStatus? network,
     ReadCache? readCache,
     Future<Logo> Function(Uint8List bytes)? prepareLogoBytes,
+    Future<RgbaImage> Function(Uint8List bytes)? decodeImage,
   }) : prepareLogoBytes = prepareLogoBytes ?? _prepareInBackground,
+       decodeImage = decodeImage ?? _decodeInBackground,
        feedbackDevice = feedbackDevice ?? SystemFeedbackDevice(),
        outbox = outbox ?? FileOutboxStore(),
        network = network ?? SystemNetworkStatus(),
@@ -61,6 +65,9 @@ class AppServices {
 
   /// Préparation d'un logo (réduction, réencodage) hors du fil de l'interface ; remplaçable en test.
   final Future<Logo> Function(Uint8List bytes) prepareLogoBytes;
+
+  /// Décodage d'une image pour l'outil visuel (pixels RGBA), hors du fil de l'interface ; remplaçable en test.
+  final Future<RgbaImage> Function(Uint8List bytes) decodeImage;
   final ThemeStore themeStore;
   final ReportSharer reportSharer;
   final FileSource fileSource;
@@ -105,6 +112,7 @@ class AppServices {
 
 /// Décodage et réduction d'une grande image : plusieurs centaines de millisecondes, hors du fil de l'interface.
 Future<Logo> _prepareInBackground(Uint8List bytes) => Isolate.run(() => prepareLogo(bytes));
+Future<RgbaImage> _decodeInBackground(Uint8List bytes) => Isolate.run(() => decodeImageBytes(bytes));
 
 /// Fourni par `ProviderScope(overrides: …)` au démarrage ou dans les tests.
 final servicesProvider = Provider<AppServices>((ref) => throw StateError('Services non fournis'));

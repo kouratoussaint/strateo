@@ -913,7 +913,7 @@ packages:
     source: path
     version: "0.1.0"
   strateo_editorial_engine:
-    dependency: transitive
+    dependency: "direct main"
     description:
       path: "../../packages/editorial-engine/dart"
       relative: true
@@ -930,6 +930,13 @@ packages:
     dependency: "direct main"
     description:
       path: "../../packages/score-engine/dart"
+      relative: true
+    source: path
+    version: "0.1.0"
+  strateo_visual_engine:
+    dependency: "direct main"
+    description:
+      path: "../../packages/visual-engine/dart"
       relative: true
     source: path
     version: "0.1.0"
