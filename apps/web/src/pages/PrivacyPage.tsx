@@ -46,6 +46,14 @@ export function PrivacyPage() {
           fournisseur d’IA sans votre consentement explicite.
         </p>
       </Section>
+      <Section title="Recherche d’un profil">
+        <p>
+          Quand vous recherchez un profil YouTube, votre recherche (ou l’identifiant de la chaîne choisie) passe par le serveur de Stratéo, qui
+          interroge l’API officielle de YouTube (Google) avec la clé de Stratéo ; vous restez connecté sans transmettre aucun mot de passe. Seules des
+          données publiques sont lues ; rien n’est conservé en dehors de l’audit que vous enregistrez. Un compteur quotidien de recherches est tenu
+          par compte, sans le texte des recherches.
+        </p>
+      </Section>
       <Section title="Images et documents importés">
         <p>
           Les visuels, PDF et captures d’écran que vous importez dans un audit sont lus sur votre appareil. Le texte d’une capture ou des pages d’un

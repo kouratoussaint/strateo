@@ -15,6 +15,8 @@ import '../../data/brand.dart';
 import '../imports/import_account_stats.dart';
 import '../imports/pdf_texts.dart';
 import 'audit_images.dart';
+import 'profile_search.dart';
+import '../../audit/social_import.dart';
 import '../../audit/framework.dart';
 import '../../audit/payload.dart';
 import '../../audit/text_regions.dart';
@@ -34,6 +36,7 @@ import 'audit_labels.dart';
 
 /// Origine de la bio importée, rappelée à la vérification (parité Web).
 String _bioOrigin(String importLabel) {
+  if (importLabel.contains('API officielle')) return ' (lu par l’API officielle du réseau)';
   if (importLabel.contains('PDF scanné')) return ' (bio tirée d’un PDF scanné, lu par reconnaissance de texte)';
   if (importLabel.contains('capture')) return ' (bio tirée d’une capture, lue par reconnaissance de texte)';
   return ' (bio tirée d’un PDF)';
@@ -133,6 +136,8 @@ class _WizardState extends ConsumerState<_Wizard> {
     );
   }();
   int _step = 1;
+  // Données lues par l'API officielle du réseau (ADR-0048), annoncées à la vérification.
+  SocialImportSummary? _imported;
   var _issues = <DraftIssue>[];
   String? _engineError;
   CoreAuditResult? _result;
@@ -325,6 +330,25 @@ class _WizardState extends ConsumerState<_Wizard> {
   List<Widget> _stepParams() {
     final accounts = widget.w.socialAccounts.where((a) => _d.platform == null || a.platform == _d.platform).toList();
     return [
+      _card('Audit automatique : trouver le profil', [
+        ProfileSearch(
+          key: ValueKey('recherche-${_d.platform?.name}'),
+          platform: _d.platform,
+          periodStart: _d.periodStart,
+          periodEnd: _d.periodEnd,
+          onRead: (read) => setState(() {
+            _imported = applySocialRead(_d, read, _tz);
+            // Champs déjà affichés : leurs contrôleurs reprennent les valeurs lues.
+            for (final c in _controllers.values) {
+              c.dispose();
+            }
+            _controllers.clear();
+            _issues = [];
+            _step = 3;
+          }),
+        ),
+      ]),
+      const SizedBox(height: 16),
       _card('Paramètres de l’audit', [
         _dropdown('Type d’audit', _d.type, [
           for (final t in draftAuditTypes) (t, auditTypeLabels[t]!),
@@ -376,29 +400,34 @@ class _WizardState extends ConsumerState<_Wizard> {
           style: Theme.of(context).textTheme.bodyMedium,
         ),
         const SizedBox(height: 12),
-        _dropdown('Origine des informations', _d.profileSource, const [
+        _dropdown('Origine des informations', _d.profileSource, [
           (sc.EvidenceSource.manualEntry, 'Saisie à partir du profil'),
           (sc.EvidenceSource.screenshot, 'Relevé sur une capture d’écran'),
+          // Profil lu par l'API officielle (ADR-0048) : proposé seulement tant que la lecture n'a pas été modifiée.
+          if (_d.profileSource == sc.EvidenceSource.api) (sc.EvidenceSource.api, 'Lu par l’API officielle du réseau'),
         ], (v) => _d.profileSource = v),
         for (final f in profileTextFields) ...[
           _field(
             _textLabels[f]!.$1,
             _d.profileText[f]!.value,
-            (v) => _d.profileText[f]!.value = v,
+            (v) {
+              _d.markProfileEdited();
+              _d.profileText[f]!.value = v;
+            },
             help: _textLabels[f]!.$2,
             lines: _textLabels[f]!.$3 ? 3 : 1,
             enabled: !_d.profileText[f]!.absent,
           ),
-          _check(
-            '${_textLabels[f]!.$1} : absent du profil',
-            _d.profileText[f]!.absent,
-            (v) => _d.profileText[f]!.absent = v,
-          ),
+          _check('${_textLabels[f]!.$1} : absent du profil', _d.profileText[f]!.absent, (v) {
+            _d.markProfileEdited();
+            _d.profileText[f]!.absent = v;
+          }),
         ],
         for (final f in profileFlags)
-          _dropdown(_flagLabels[f]!, _d.profileFlagValues[f]!, [
-            for (final t in TriState.values) (t, t.label),
-          ], (v) => _d.profileFlagValues[f] = v),
+          _dropdown(_flagLabels[f]!, _d.profileFlagValues[f]!, [for (final t in TriState.values) (t, t.label)], (v) {
+            _d.markProfileEdited();
+            _d.profileFlagValues[f] = v;
+          }),
       ],
     ]),
     const SizedBox(height: 16),
@@ -422,9 +451,11 @@ class _WizardState extends ConsumerState<_Wizard> {
       ),
       _check('J’ai les statistiques du compte', _d.accountEnabled, (v) => _d.accountEnabled = v),
       if (_d.accountEnabled) ...[
-        _dropdown('Origine des statistiques', _d.accountSource, const [
+        _dropdown('Origine des statistiques', _d.accountSource, [
           (sc.EvidenceSource.manualEntry, 'Recopiées depuis le tableau de bord du réseau'),
           (sc.EvidenceSource.export, 'Export officiel du réseau'),
+          // Abonnés lus par l'API officielle (ADR-0048) : proposé seulement tant que la lecture n'a pas été modifiée.
+          if (_d.accountSource == sc.EvidenceSource.api) (sc.EvidenceSource.api, 'Lues par l’API officielle du réseau'),
         ], (v) => _d.accountSource = v),
         _field(
           'Abonnés au début',
@@ -672,8 +703,26 @@ class _WizardState extends ConsumerState<_Wizard> {
     ),
   ];
 
+  String _importedMessage(SocialImportSummary s) {
+    final v = s.videosInPeriod;
+    return 'Profil${s.subscribersHidden || s.subscribersOutdated ? '' : ', abonnés'} et '
+        '${v == 0 ? 'aucune vidéo publiée sur la période' : '$v vidéo${v > 1 ? 's' : ''} de la période (${s.complete ? 'liste complète' : 'les plus récentes seulement'})'}. '
+        '${s.subscribersHidden ? 'Le nombre d’abonnés est masqué par la chaîne (N/D). ' : ''}'
+        '${s.subscribersOutdated ? 'La période est terminée : le nombre actuel d’abonnés n’est pas repris (N/D). ' : ''}'
+        '${v == 0 ? 'Élargissez la période pour analyser la régularité et l’engagement. ' : ''}'
+        'Vérifiez puis lancez l’analyse ; « Retour » permet de corriger ou de compléter la saisie.';
+  }
+
   List<Widget> _stepCheck() => [
     _card('Vérification', [
+      if (_imported != null) ...[
+        StAlert(
+          tone: StTone.success,
+          title: 'Données lues sur YouTube : « ${_imported!.name} »',
+          message: _importedMessage(_imported!),
+        ),
+        const SizedBox(height: 8),
+      ],
       Text(
         '${auditTypeLabels[_d.type]} · ${_d.platform?.label ?? 'réseau non précisé'} · du ${_d.periodStart} au ${_d.periodEnd}',
       ),

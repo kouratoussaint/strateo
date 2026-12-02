@@ -13,6 +13,7 @@ import 'package:strateo_app/data/profiles.dart';
 import 'package:strateo_app/data/social.dart';
 import 'package:strateo_app/data/workspace_detail.dart';
 import 'package:strateo_app/data/workspaces.dart';
+import 'package:strateo_app/data/social_search.dart';
 import 'package:strateo_app/imports/file_source.dart';
 import 'package:strateo_app/imports/page_image.dart';
 import 'package:strateo_app/imports/pdf.dart';
@@ -1005,6 +1006,30 @@ class FakeOcr implements OcrEngine {
   }
 }
 
+/// Recherche de profils simulée (ADR-0048) : résultats, lectures et erreurs fournis par le test, appels enregistrés.
+class FakeSocialSearch implements SocialSearchRepository {
+  Object results = const <SocialChannel>[];
+  final reads = <String, SocialRead>{};
+  Object? readError;
+  final calls = <String>[];
+
+  @override
+  Future<List<SocialChannel>> search(Platform platform, String query) async {
+    calls.add('search ${platform.label} $query');
+    final r = results;
+    if (r is Exception) throw r;
+    return [...(r as List<SocialChannel>)];
+  }
+
+  @override
+  Future<SocialRead> read(Platform platform, String id, String since, String until) async {
+    calls.add('read ${platform.label} $id $since $until');
+    final e = readError;
+    if (e != null) throw e;
+    return reads[id] ?? (throw const SocialSearchError(SocialSearchErrorKind.notFound));
+  }
+}
+
 class Fakes {
   Fakes() : auth = FakeAuth(), themeStore = MemoryThemeStore() {
     profiles = FakeProfiles(auth);
@@ -1031,6 +1056,7 @@ class Fakes {
   final logoFormats = <ImageFormat>[];
   final reportSharer = FakeReportSharer();
   final ocr = FakeOcr();
+  final socialSearch = FakeSocialSearch();
   final fileSource = FakeFileSource();
   final feedback = FakeFeedbackDevice();
   final outbox = MemoryOutboxStore();
@@ -1054,6 +1080,7 @@ class Fakes {
     readPdf: (bytes) async => readPdfText(bytes),
     scanPdf: (bytes) async => readPdfPageFiles(bytes),
     ocr: ocr,
+    socialSearch: socialSearch,
     prepareLogoBytes: (bytes) async => prepareLogo(
       bytes,
       reduce: (b, format) {
