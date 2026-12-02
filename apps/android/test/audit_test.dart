@@ -18,6 +18,7 @@ import 'package:strateo_app/data/brand.dart';
 import 'package:strateo_app/data/profiles.dart';
 import 'package:strateo_app/data/social.dart';
 import 'package:strateo_app/imports/file_source.dart';
+import 'package:strateo_app/imports/ocr.dart';
 import 'package:strateo_audit_engine/strateo_audit_engine.dart';
 import 'package:strateo_recommendation_engine/strateo_recommendation_engine.dart' as rec;
 import 'package:strateo_score_engine/strateo_score_engine.dart' as sc;
@@ -728,16 +729,16 @@ void main() {
       await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
       await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
       await tapText(tester, 'Continuer');
-      expect(find.text('Textes d’un PDF'), findsOneWidget);
+      expect(find.text('Textes d’un PDF ou d’une capture'), findsOneWidget);
 
       // Fichier qui n'est pas un PDF : message clair, rien n'est ajouté.
       f.fileSource.next = PickedFile('export.csv', Uint8List.fromList('Date;Publication'.codeUnits));
-      await tapText(tester, 'Choisir un PDF');
+      await tapText(tester, 'Choisir un PDF ou une capture');
       expect(find.text('Ce fichier n’est pas un PDF.'), findsOneWidget);
-      expect(f.fileSource.requested.last, ['pdf']);
+      expect(f.fileSource.requested.last, ['pdf', 'png', 'jpg', 'jpeg', 'webp']);
 
       f.fileSource.next = PickedFile('plaquette.pdf', Uint8List.fromList(pdf!));
-      await tapText(tester, 'Choisir un PDF');
+      await tapText(tester, 'Choisir un PDF ou une capture');
       expect(find.text('plaquette.pdf · 1 page · 3 paragraphes'), findsOneWidget);
       await chooseAny(tester, 'Utilisation du paragraphe 1', 'Bio du profil');
       await chooseAny(tester, 'Utilisation du paragraphe 2', 'Légende d’une publication');
@@ -791,6 +792,73 @@ void main() {
         hasLength(1),
       );
     });
+
+    testWidgets(
+      'capture lue par reconnaissance de texte : confiance, erreurs, textes vérifiés et provenance (ADR-0044)',
+      (tester) async {
+        final f = await start(tester);
+        await tapText(tester, 'Maison Lysa');
+        await tapText(tester, 'Nouvel audit');
+        await tester.pumpAndSettle();
+        await choose(tester, 'Type d’audit', 'Textes et légendes');
+        await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
+        await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
+        await tapText(tester, 'Continuer');
+        PickedFile capture(String name) => PickedFile(name, Uint8List.fromList([137, 80, 78, 71]));
+
+        f.ocr.next = const OcrError(OcrErrorKind.unavailable);
+        f.fileSource.next = capture('profil.png');
+        await tapText(tester, 'Choisir un PDF ou une capture');
+        expect(find.text(OcrErrorKind.unavailable.message), findsOneWidget);
+        f.ocr.next = const <OcrBlock>[];
+        f.fileSource.next = capture('vide.jpg');
+        await tapText(tester, 'Choisir un PDF ou une capture');
+        expect(find.text('Aucun texte n’a été reconnu dans cette image.'), findsOneWidget);
+
+        f.ocr.next = const [
+          OcrBlock(text: 'Pagnes tissés à Ouagadougou.', page: 1, confidence: 94, x0: 0, y0: 0, x1: 10, y1: 10),
+          OcrBlock(text: 'Livraison offerte le samedl.', page: 1, confidence: 58, x0: 0, y0: 20, x1: 10, y1: 30),
+        ];
+        f.fileSource.next = capture('profil.png');
+        await tapText(tester, 'Choisir un PDF ou une capture');
+        expect(
+          find.textContaining(
+            RegExp(r'^profil\.png · capture lue par reconnaissance de texte, confiance moyenne \d+ % · 2 paragraphes$'),
+          ),
+          findsOneWidget,
+        );
+        expect(f.ocr.calls.last, (bytes: 4, page: 1));
+        expect(find.text('Texte reconnu automatiquement'), findsOneWidget);
+        await reveal(tester, find.text('Paragraphe 1 · confiance de lecture 94 %'));
+        expect(find.text('À vérifier attentivement'), findsOneWidget);
+        await chooseAny(tester, 'Utilisation du paragraphe 1', 'Bio du profil');
+        await chooseAny(tester, 'Utilisation du paragraphe 2', 'Légende d’une publication');
+        await enter(tester, 'Texte du paragraphe 2', 'Livraison offerte le samedi.');
+        await enter(tester, 'Date de publication (paragraphe 2, AAAA-MM-JJ)', '2026-11-07');
+        await tapText(tester, 'J’ai vérifié les textes retenus');
+        await tapText(tester, 'Utiliser les textes retenus');
+        expect(tester.widget<TextField>(field('Bio ou description')).controller!.text, 'Pagnes tissés à Ouagadougou.');
+
+        await tapText(tester, 'Vérifier');
+        expect(find.text('Profil : relevé (bio tirée d’une capture, lue par reconnaissance de texte)'), findsOneWidget);
+        await tapText(tester, 'Ces données proviennent de sources que j’ai le droit d’utiliser');
+        await tapText(tester, 'Analyser');
+        await tapText(tester, 'Enregistrer l’audit');
+        final provenances = [
+          for (final s in f.audits.saveCalls.single['sources']! as List) '${(s as Map)['provenance']}',
+        ];
+        expect(
+          provenances.where(
+            (p) => RegExp(
+              r'bio tirée de la capture « profil\.png » lue sur l’appareil par reconnaissance de texte '
+              r'\(OCR, confiance moyenne \d+ %\), empreinte SHA-256 [0-9a-f]{12}\)$',
+            ).hasMatch(p),
+          ),
+          hasLength(1),
+        );
+        expect(provenances.where((p) => p.contains('légendes tirées de la capture « profil.png »')), hasLength(1));
+      },
+    );
 
     testWidgets('objectifs chiffrés : saisis, contrôlés, repris dans la vérification et l’enregistrement', (
       tester,

@@ -48,4 +48,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0041](ADR-0041-audits-et-conseils.md) | Pages Audits et Conseils : tous les espaces ; conseils du dernier audit terminé de chaque espace actif, filtrables | Acceptée (Web et Android) |
 | [0042](ADR-0042-accueil-actif.md) | Accueil actif : tâches à échéance, conseils prioritaires non retenus, dernier audit de chaque espace ; aucun compteur inventé | Acceptée (Web et Android) |
 | [0043](ADR-0043-zones-de-texte.md) | Contraste du texte des visuels (VISUAL_007) : zones indiquées par l'utilisateur, mesurées sur l'appareil, sans OCR | Acceptée (Web et Android) |
-| [0044](ADR-0044-ocr-tesseract.md) | Lecture du texte des captures (OCR) : Tesseract sur l'appareil, servi par l'application, textes vérifiés avant usage | Acceptée (Web) |
+| [0044](ADR-0044-ocr-tesseract.md) | Lecture du texte des captures (OCR) : Tesseract sur l'appareil, servi par l'application, textes vérifiés avant usage | Acceptée (Web et Android) |

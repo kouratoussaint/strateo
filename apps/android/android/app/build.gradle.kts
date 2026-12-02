@@ -42,6 +42,16 @@ android {
         versionName = flutter.versionName
     }
 
+    packaging {
+        jniLibs {
+            // Bibliothèques natives compressées dans l'APK (moteurs Flutter et OCR) : fichier téléchargé plus léger.
+            useLegacyPackaging = true
+            // Flutter ne produit pas de x86 32 bits : les bibliothèques OCR de cette architecture sont écartées
+            // (sans filtre d'ABI, compatible avec la publication d'un APK par architecture).
+            excludes += "lib/x86/**"
+        }
+    }
+
     signingConfigs {
         if (keystorePropertiesFile.exists()) {
             create("release") {
@@ -62,6 +72,8 @@ android {
             }
             isMinifyEnabled = true
             isShrinkResources = true
+            // Tesseract4Android est appelé depuis le code natif : ses classes ne doivent pas être renommées.
+            proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
         }
     }
 }
@@ -74,4 +86,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    // OCR sur l'appareil (ADR-0044) : Tesseract4Android 4.9.0, Apache-2.0.
+    implementation("cz.adaptech.tesseract4android:tesseract4android:4.9.0")
 }

@@ -55,6 +55,8 @@ flutter:
     - assets/pdf/Inter-Regular.ttf
     - assets/pdf/Inter-SemiBold.ttf
     - assets/sounds/
+    # Données françaises de Tesseract (OCR sur l'appareil, ADR-0044).
+    - assets/tessdata/fra.traineddata
   fonts:
     - family: Inter
       fonts:

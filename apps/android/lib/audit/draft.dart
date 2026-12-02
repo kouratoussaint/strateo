@@ -225,7 +225,14 @@ int undatedPosts(AuditDraft d) => d.postsEnabled ? d.posts.where((p) => p.date.t
 
 /// Textes retenus d'un PDF textuel, vérifiés par l'utilisateur (ADR-0036).
 class PdfTextsChoice {
-  const PdfTextsChoice({required this.bio, required this.captions, required this.fileName, required this.sha256});
+  const PdfTextsChoice({
+    required this.bio,
+    required this.captions,
+    required this.fileName,
+    required this.sha256,
+    this.origin = 'pdf',
+    this.confidence,
+  });
 
   /// Paragraphe(s) retenu(s) comme bio du profil, null si aucun.
   final String? bio;
@@ -236,19 +243,29 @@ class PdfTextsChoice {
   /// Fichier d'origine pour la provenance : nom et empreinte SHA-256.
   final String fileName;
   final String sha256;
+
+  /// « pdf » (PDF textuel) ou « ocr » (capture lue par reconnaissance de texte, ADR-0044).
+  final String origin;
+
+  /// Confiance moyenne de la lecture OCR (0–100).
+  final double? confidence;
 }
 
 /// Textes d'un PDF versés dans la saisie : bio du profil et légendes (format « Autre », mesures N/D ; date indiquée par
 /// l'utilisateur, sans quoi la publication n'est pas analysée). Source « saisie » (texte corrigeable, publication non
 /// garantie) ; provenance : nom et empreinte du fichier (parité avec applyPdfTexts en TypeScript).
 void applyPdfTexts(AuditDraft d, PdfTextsChoice choice, String Function(int index) newKey) {
-  final file = 'PDF « ${choice.fileName} », empreinte SHA-256 ${choice.sha256.substring(0, 12)}';
+  final digest = 'empreinte SHA-256 ${choice.sha256.substring(0, 12)}';
+  final file = choice.origin == 'ocr'
+      ? 'de la capture « ${choice.fileName} » lue sur l’appareil par reconnaissance de texte '
+            '(OCR${choice.confidence == null ? '' : ', confiance moyenne ${choice.confidence!.round()} %'}), $digest'
+      : 'du PDF « ${choice.fileName} », $digest';
   final bio = choice.bio?.trim() ?? '';
   if (bio.isNotEmpty) {
     d
       ..profileEnabled = true
       ..profileSource = sc.EvidenceSource.manualEntry
-      ..profileImportLabel = 'bio tirée du $file';
+      ..profileImportLabel = 'bio tirée $file';
     d.profileText['bio']!
       ..value = bio
       ..absent = false;
@@ -259,7 +276,7 @@ void applyPdfTexts(AuditDraft d, PdfTextsChoice choice, String Function(int inde
   ];
   if (captions.isNotEmpty) {
     d.markPostsEdited();
-    final label = 'légendes tirées du $file';
+    final label = 'légendes tirées $file';
     d
       ..postsEnabled = true
       ..postsSource = sc.EvidenceSource.manualEntry

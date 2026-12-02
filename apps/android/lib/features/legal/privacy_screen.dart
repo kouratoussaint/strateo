@@ -32,6 +32,12 @@ class PrivacyScreen extends StatelessWidget {
           'donnée n’est transmise à un fournisseur d’IA sans votre consentement explicite.',
     ),
     (
+      'Images et documents importés',
+      'Les visuels, PDF et captures d’écran que vous importez dans un audit sont lus sur votre appareil. Le texte d’une '
+          'capture est reconnu localement (Tesseract) ; ni l’image ni son texte ne sont envoyés : seuls les textes que vous '
+          'retenez et vérifiez, les mesures et l’empreinte du fichier sont enregistrés avec l’audit.',
+    ),
+    (
       'Stockage sur cet appareil',
       'Votre session de connexion est conservée dans le stockage chiffré d’Android, vos préférences (thème, confort) '
           'dans les préférences de l’application. La déconnexion supprime la session de cet appareil. Pour relire sans '
