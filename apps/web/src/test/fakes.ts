@@ -15,6 +15,7 @@ import type {
 import { checkProfileUrl } from '../data/social';
 import type { AuditDetail, AuditRepository, AuditSummary, StoredRecommendation } from '../data/audits';
 import type { SaveAuditPayload } from '../audit/payload';
+import { sortTasks, type ActionPlan, type NewPlan, type PlanRepository, type TaskStatus } from '../data/plans';
 
 type Account = { id: string; email: string; password: string; confirmed: boolean; displayName: string };
 
@@ -367,6 +368,8 @@ const arr = (v: unknown): P[] => (Array.isArray(v) ? (v as P[]) : []);
  */
 export class FakeAudits implements AuditRepository {
   readonly saved = new Map<string, P>();
+  /** Recommandations passées à « acceptée » (par la création d'un plan). */
+  readonly accepted = new Set<string>();
   readonly saveCalls: P[] = [];
   failNext: DataError['kind'] | null = null;
 
@@ -377,6 +380,27 @@ export class FakeAudits implements AuditRepository {
 
   private mine(workspaceId: string) {
     return this.store.rows.some((w) => w.id === workspaceId && w.ownerId === this.auth.user?.id && !w.archived);
+  }
+
+  /** Audit terminé déposé directement (sans passer par le moteur) pour les tests de suivi. */
+  seed(id: string, workspaceId: string, recommendations: readonly P[]) {
+    this.saved.set(id, {
+      id,
+      workspace_id: workspaceId,
+      type: 'profile',
+      platform: 'instagram',
+      period_start: '2026-11-01',
+      period_end: '2026-11-30',
+      final_status: 'completed',
+      completed_at: '2026-12-02T10:00:00Z',
+      framework_version: '1.0.0-draft',
+      score: { status: 'insufficient', global_score: null, coverage: 20, weights_source: 'default', engine_version: 'test' },
+      sources: [],
+      evidence: [],
+      criteria: [],
+      dimensions: [],
+      recommendations,
+    });
   }
 
   async save(payload: SaveAuditPayload) {
@@ -445,7 +469,7 @@ export class FakeAudits implements AuditRepository {
         evidenceIds: c.evidence_ids as string[],
       })),
       recommendations: arr(p.recommendations).map((r, i) => ({
-        id: `r${i}`,
+        id: `${auditId}-r${i}`,
         criterionId: r.criterion_id as string,
         ruleId: r.rule_id as string,
         observation: r.observation as string,
@@ -456,7 +480,7 @@ export class FakeAudits implements AuditRepository {
         effort: r.effort as StoredRecommendation['effort'],
         kpi: (r.kpi as string | null) ?? null,
         basis: (r.basis as string | null) ?? null,
-        status: 'open',
+        status: this.accepted.has(`${auditId}-r${i}`) ? ('accepted' as const) : ('open' as const),
       })),
       evidence: arr(p.evidence).map((e) => ({
         id: e.id as string,
@@ -468,6 +492,71 @@ export class FakeAudits implements AuditRepository {
   }
 }
 
+/** Plans d'action en mémoire, avec les mêmes règles que create_action_plan (idempotence, droits, acceptation). */
+export class FakePlans implements PlanRepository {
+  readonly plans = new Map<string, ActionPlan>();
+  readonly createCalls: NewPlan[] = [];
+  failNext: DataError['kind'] | null = null;
+  failStatusNext: DataError['kind'] | null = null;
+
+  constructor(
+    private readonly auth: FakeAuth,
+    private readonly store: FakeWorkspaces,
+    private readonly audits: FakeAudits,
+  ) {}
+
+  private mine(workspaceId: string) {
+    return this.store.rows.some((w) => w.id === workspaceId && w.ownerId === this.auth.user?.id && !w.archived);
+  }
+
+  async create(plan: NewPlan) {
+    this.createCalls.push(plan);
+    const kind = this.failNext;
+    if (kind) {
+      this.failNext = null;
+      throw new DataError(kind);
+    }
+    if (!this.mine(plan.workspaceId)) throw new DataError('forbidden');
+    if (plan.tasks.length === 0) throw new DataError('invalid');
+    if (!this.plans.has(plan.id)) {
+      this.plans.set(plan.id, {
+        id: plan.id,
+        workspaceId: plan.workspaceId,
+        auditId: plan.auditId,
+        title: plan.title,
+        horizonDays: plan.horizonDays,
+        tasks: plan.tasks.map((t) => ({ ...t, status: 'todo' as const, completedAt: null })),
+      });
+      for (const t of plan.tasks) if (t.recommendationId) this.audits.accepted.add(t.recommendationId);
+    }
+    return plan.id;
+  }
+
+  async forAudit(auditId: string) {
+    const plan = [...this.plans.values()].reverse().find((p) => p.auditId === auditId);
+    if (!plan || !this.store.rows.some((w) => w.id === plan.workspaceId && w.ownerId === this.auth.user?.id)) return null;
+    return { ...plan, tasks: sortTasks(plan.tasks) };
+  }
+
+  async setTaskStatus(workspaceId: string, taskId: string, status: TaskStatus) {
+    const kind = this.failStatusNext;
+    if (kind) {
+      this.failStatusNext = null;
+      throw new DataError(kind);
+    }
+    if (!this.mine(workspaceId)) throw new DataError('forbidden');
+    for (const [id, plan] of this.plans) {
+      if (plan.workspaceId !== workspaceId || !plan.tasks.some((t) => t.id === taskId)) continue;
+      this.plans.set(id, {
+        ...plan,
+        tasks: plan.tasks.map((t) => (t.id === taskId ? { ...t, status, completedAt: status === 'done' ? '2026-12-02T11:00:00Z' : null } : t)),
+      });
+      return;
+    }
+    throw new DataError('not_found');
+  }
+}
+
 export function fakeServices(): {
   services: AppServices;
   auth: FakeAuth;
@@ -475,13 +564,15 @@ export function fakeServices(): {
   workspaces: FakeWorkspaces;
   workspaceDetail: FakeWorkspaceDetail;
   audits: FakeAudits;
+  plans: FakePlans;
 } {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
   const workspaces = new FakeWorkspaces(auth);
   const workspaceDetail = new FakeWorkspaceDetail(auth, workspaces);
   const audits = new FakeAudits(auth, workspaces);
-  return { services: { auth, profiles, workspaces, workspaceDetail, audits }, auth, profiles, workspaces, workspaceDetail, audits };
+  const plans = new FakePlans(auth, workspaces, audits);
+  return { services: { auth, profiles, workspaces, workspaceDetail, audits, plans }, auth, profiles, workspaces, workspaceDetail, audits, plans };
 }
 
 /** Compte dont l'accueil est terminé : mode choisi et premier espace créé. */

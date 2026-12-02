@@ -8,9 +8,17 @@ import type { AuditDetail, StoredCriterion } from '../data/audits';
 import { dataErrorMessage } from '../data/messages';
 import { useAudit } from '../data/useAudits';
 import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
+import { canWrite } from '../data/workspace-detail';
+import { PlanSection } from '../features/plan/PlanSection';
 import { usePageTitle } from '../hooks/usePageTitle';
 import type { ScoreStatus } from '@strateo/score-engine';
 import type { AuditType } from '@strateo/audit-engine';
+
+const RECOMMENDATION_STATUS_LABELS: Readonly<Record<'accepted' | 'dismissed' | 'done', string>> = {
+  accepted: 'Retenue dans le plan',
+  dismissed: 'Écartée',
+  done: 'Réalisée',
+};
 
 const nf = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
 const dateFmt = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'long', timeZone: 'UTC' });
@@ -118,6 +126,7 @@ export function AuditPage() {
               <div className="flex flex-wrap items-center gap-2">
                 {r.priorityLevel ? <Badge tone={PRIORITY_TONES[r.priorityLevel]}>{PRIORITY_LABELS[r.priorityLevel]}</Badge> : null}
                 <span className="font-semibold text-fg">{r.observation}</span>
+                {r.status !== 'open' ? <Badge tone="success">{RECOMMENDATION_STATUS_LABELS[r.status]}</Badge> : null}
               </div>
               <p className="text-fg">{r.action}</p>
               <p className="text-secondary text-fg-muted">
@@ -135,6 +144,8 @@ export function AuditPage() {
           ))}
         </ol>
       </Card>
+
+      <PlanSection audit={a} editable={workspace.data ? canWrite(workspace.data) : false} />
 
       <Criteria audit={a} />
 
