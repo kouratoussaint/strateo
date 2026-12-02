@@ -1,6 +1,7 @@
 import { createClient } from '@supabase/supabase-js';
 import { createContext, useContext, type ReactNode } from 'react';
 import { createSupabaseAuthGateway } from '../auth/supabase-gateway';
+import { createSupabaseAuditRepository, type AuditRepository } from '../data/audits';
 import type { AuthGateway } from '../auth/types';
 import type { SupabasePublicConfig } from '../config/supabase-config';
 import { createSupabaseProfileRepository, type ProfileRepository } from '../data/profiles';
@@ -13,6 +14,7 @@ export type AppServices = {
   readonly profiles: ProfileRepository;
   readonly workspaces: WorkspaceRepository;
   readonly workspaceDetail: WorkspaceDetailRepository;
+  readonly audits: AuditRepository;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -30,6 +32,7 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     profiles: createSupabaseProfileRepository(client),
     workspaces: createSupabaseWorkspaceRepository(client),
     workspaceDetail: createSupabaseWorkspaceDetailRepository(client),
+    audits: createSupabaseAuditRepository(client),
   };
 }
 

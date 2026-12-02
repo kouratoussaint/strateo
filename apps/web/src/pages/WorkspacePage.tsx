@@ -1,4 +1,4 @@
-import { Archive, ArchiveRestore, ArrowLeft, ExternalLink, Trash2, UserCheck } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, ExternalLink, FilePlus2, Trash2, UserCheck } from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { Alert, Badge, Button, Card, ErrorState, LoadingState, SelectField, TextArea, TextField } from '../components/ui';
@@ -29,6 +29,9 @@ import {
 } from '../data/workspace-detail';
 import { CITY_MAX, WORKSPACE_NAME_MAX, WORKSPACE_TYPE_LABELS } from '../data/workspaces';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { AUDIT_TYPE_LABELS } from '../audit/draft';
+import { useWorkspaceAudits } from '../data/useAudits';
+import type { AuditType } from '@strateo/audit-engine';
 
 function Section({ title, children, description }: { title: string; description?: string; children: ReactNode }) {
   return (
@@ -538,6 +541,55 @@ function ActionsBar({ w }: { w: WorkspaceDetail }) {
   );
 }
 
+const scoreFmt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1 });
+const auditDate = new Intl.DateTimeFormat('fr-FR', { dateStyle: 'medium', timeZone: 'UTC' });
+
+function AuditsSection({ w }: { w: WorkspaceDetail }) {
+  const audits = useWorkspaceAudits(w.id);
+  return (
+    <Section title="Audits" description="Analyse Stratéo Core à partir des données que vous fournissez ; chaque audit est conservé et comparable.">
+      {!w.archived ? (
+        <div>
+          <Button asChild icon={<FilePlus2 aria-hidden className="size-5" />}>
+            <Link to={`/espaces/${w.id}/audits/nouveau`}>Nouvel audit</Link>
+          </Button>
+        </div>
+      ) : null}
+      {audits.isPending ? <LoadingState label="Chargement des audits…" /> : null}
+      {audits.isError ? (
+        <Alert tone="danger" title="Audits indisponibles">
+          {dataErrorMessage(audits.error)}
+        </Alert>
+      ) : null}
+      {audits.data && audits.data.length === 0 ? <p className="text-fg-muted">Aucun audit pour cet espace.</p> : null}
+      {audits.data && audits.data.length > 0 ? (
+        <ul className="flex flex-col gap-2">
+          {audits.data.map((a) => (
+            <li key={a.id}>
+              <Link
+                to={`/audits/${a.id}`}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-button border border-border px-4 py-3 hover:bg-background"
+              >
+                <span className="flex flex-col">
+                  <span className="font-medium text-fg">
+                    {AUDIT_TYPE_LABELS[a.type as AuditType] ?? a.type} · {a.platform ?? 'réseau non précisé'}
+                  </span>
+                  <span className="text-secondary text-fg-muted">
+                    Période du {auditDate.format(new Date(`${a.periodStart}T00:00:00Z`))} au {auditDate.format(new Date(`${a.periodEnd}T00:00:00Z`))}
+                  </span>
+                </span>
+                <span className="font-semibold text-fg">
+                  {a.globalScore === null ? 'Score non publié' : `${scoreFmt.format(a.globalScore)} / 100`}
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
+      ) : null}
+    </Section>
+  );
+}
+
 /** Fiche d'un espace : identité, profil d'activité, objectifs, profils sociaux, archivage. */
 export function WorkspacePage() {
   const { id = '' } = useParams();
@@ -577,6 +629,7 @@ export function WorkspacePage() {
           Il est conservé en lecture seule. Réactivez-le pour le modifier.
         </Alert>
       ) : null}
+      <AuditsSection w={w} />
       <IdentitySection key={`id-${w.name}`} w={w} editable={editable} />
       <ProfileSection w={w} editable={editable} />
       <ObjectivesSection w={w} editable={editable} />

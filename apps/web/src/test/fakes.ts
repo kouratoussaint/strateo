@@ -13,6 +13,8 @@ import type {
   WorkspaceDetailRepository,
 } from '../data/workspace-detail';
 import { checkProfileUrl } from '../data/social';
+import type { AuditDetail, AuditRepository, AuditSummary, StoredRecommendation } from '../data/audits';
+import type { SaveAuditPayload } from '../audit/payload';
 
 type Account = { id: string; email: string; password: string; confirmed: boolean; displayName: string };
 
@@ -356,18 +358,130 @@ export class FakeWorkspaceDetail implements WorkspaceDetailRepository {
   }
 }
 
+type P = Record<string, unknown>;
+const arr = (v: unknown): P[] => (Array.isArray(v) ? (v as P[]) : []);
+
+/**
+ * Double des audits : conserve la charge utile envoyée à save_core_audit et la relit comme le ferait la base
+ * (espace visible uniquement par son propriétaire, enregistrement idempotent).
+ */
+export class FakeAudits implements AuditRepository {
+  readonly saved = new Map<string, P>();
+  readonly saveCalls: P[] = [];
+  failNext: DataError['kind'] | null = null;
+
+  constructor(
+    private readonly auth: FakeAuth,
+    private readonly store: FakeWorkspaces,
+  ) {}
+
+  private mine(workspaceId: string) {
+    return this.store.rows.some((w) => w.id === workspaceId && w.ownerId === this.auth.user?.id && !w.archived);
+  }
+
+  async save(payload: SaveAuditPayload) {
+    this.saveCalls.push(payload);
+    const kind = this.failNext;
+    if (kind) {
+      this.failNext = null;
+      throw new DataError(kind);
+    }
+    const id = payload.id as string;
+    if (!this.mine(payload.workspace_id as string)) throw new DataError('forbidden');
+    if (!this.saved.has(id)) this.saved.set(id, { ...payload, completed_at: '2026-12-02T10:00:00Z' });
+    return id;
+  }
+
+  private summary(p: P): AuditSummary {
+    const score = p.score as P;
+    return {
+      id: p.id as string,
+      workspaceId: p.workspace_id as string,
+      type: p.type as string,
+      platform: (p.platform as string | null) ?? null,
+      periodStart: p.period_start as string,
+      periodEnd: p.period_end as string,
+      status: p.final_status as AuditSummary['status'],
+      completedAt: p.completed_at as string,
+      scoreStatus: score.status as string,
+      globalScore: (score.global_score as number | null) ?? null,
+      coverage: (score.coverage as number | null) ?? null,
+    };
+  }
+
+  async listForWorkspace(workspaceId: string) {
+    return [...this.saved.values()].filter((p) => p.workspace_id === workspaceId && this.store.rows.some((w) => w.id === workspaceId && w.ownerId === this.auth.user?.id)).map((p) => this.summary(p)).reverse();
+  }
+
+  async get(auditId: string): Promise<AuditDetail> {
+    const p = this.saved.get(auditId);
+    if (!p || !this.store.rows.some((w) => w.id === p.workspace_id && w.ownerId === this.auth.user?.id)) throw new DataError('not_found');
+    const score = p.score as P;
+    const sources = new Map(arr(p.sources).map((s) => [s.id as string, s]));
+    return {
+      ...this.summary(p),
+      frameworkVersion: p.framework_version as string,
+      scoreLevel: (score.score_level as string | null) ?? null,
+      coverageLevel: (score.coverage_level as string | null) ?? null,
+      reliability: (score.reliability as number | null) ?? null,
+      weightsSource: score.weights_source as string,
+      engineVersion: score.engine_version as string,
+      dimensions: arr(p.dimensions).map((d) => ({
+        dimensionId: d.dimension_id as string,
+        weight: d.weight as number,
+        excluded: d.excluded as boolean,
+        score: (d.score as number | null) ?? null,
+        coverage: (d.coverage as number | null) ?? null,
+        evaluatedCount: d.evaluated_count as number,
+        unavailableCount: d.unavailable_count as number,
+        notApplicableCount: d.not_applicable_count as number,
+      })),
+      criteria: arr(p.criteria).map((c) => ({
+        criterionId: c.criterion_id as string,
+        status: c.status as 'evaluated',
+        score: (c.score as number | null) ?? null,
+        method: c.method as string,
+        justification: (c.justification as string | null) ?? null,
+        evidenceIds: c.evidence_ids as string[],
+      })),
+      recommendations: arr(p.recommendations).map((r, i) => ({
+        id: `r${i}`,
+        criterionId: r.criterion_id as string,
+        ruleId: r.rule_id as string,
+        observation: r.observation as string,
+        action: r.action as string,
+        priority: r.priority as number,
+        priorityLevel: r.priority_level as StoredRecommendation['priorityLevel'],
+        costFcfa: (r.cost_fcfa as number | null) ?? null,
+        effort: r.effort as StoredRecommendation['effort'],
+        kpi: (r.kpi as string | null) ?? null,
+        basis: (r.basis as string | null) ?? null,
+        status: 'open',
+      })),
+      evidence: arr(p.evidence).map((e) => ({
+        id: e.id as string,
+        source: e.evidence_source as string,
+        provenance: (sources.get(e.source_id as string)?.provenance as string) ?? '',
+        excerpt: (e.excerpt as string | null) ?? null,
+      })),
+    };
+  }
+}
+
 export function fakeServices(): {
   services: AppServices;
   auth: FakeAuth;
   profiles: FakeProfiles;
   workspaces: FakeWorkspaces;
   workspaceDetail: FakeWorkspaceDetail;
+  audits: FakeAudits;
 } {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
   const workspaces = new FakeWorkspaces(auth);
   const workspaceDetail = new FakeWorkspaceDetail(auth, workspaces);
-  return { services: { auth, profiles, workspaces, workspaceDetail }, auth, profiles, workspaces, workspaceDetail };
+  const audits = new FakeAudits(auth, workspaces);
+  return { services: { auth, profiles, workspaces, workspaceDetail, audits }, auth, profiles, workspaces, workspaceDetail, audits };
 }
 
 /** Compte dont l'accueil est terminé : mode choisi et premier espace créé. */
