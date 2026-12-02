@@ -4,6 +4,8 @@ import 'package:strateo_app/app/services.dart';
 import 'package:strateo_app/app/theme_store.dart';
 import 'package:strateo_app/auth/auth_types.dart';
 import 'package:strateo_app/data/profiles.dart';
+import 'package:strateo_app/data/social.dart';
+import 'package:strateo_app/data/workspace_detail.dart';
 import 'package:strateo_app/data/workspaces.dart';
 
 class FakeAccount {
@@ -168,10 +170,26 @@ const fakeSectors = [
 ];
 
 class FakeWorkspaceRow {
-  FakeWorkspaceRow(this.ownerId, this.summary);
+  FakeWorkspaceRow(this.ownerId, this.summary, {this.timezone = 'Africa/Ouagadougou'});
 
   final String ownerId;
-  final WorkspaceSummary summary;
+  WorkspaceSummary summary;
+  String timezone;
+  BusinessProfile? details;
+  final objectives = <Objective>[];
+  final socials = <SocialAccount>[];
+
+  void update({String? name, WorkspaceType? type, bool? archived, String? sectorId, String? country, String? city}) {
+    summary = WorkspaceSummary(
+      id: summary.id,
+      name: name ?? summary.name,
+      type: type ?? summary.type,
+      archived: archived ?? summary.archived,
+      sectorId: sectorId ?? summary.sectorId,
+      country: country ?? summary.country,
+      city: city ?? summary.city,
+    );
+  }
 }
 
 /// Double des espaces : chaque espace n'est visible que par son propriétaire (comme la RLS).
@@ -223,6 +241,7 @@ class FakeWorkspaces implements WorkspaceRepository {
           country: input.country,
           city: input.city,
         ),
+        timezone: input.timezone,
       ),
     );
     return input.id;
@@ -238,22 +257,164 @@ class FakeWorkspaces implements WorkspaceRepository {
   }
 }
 
+/// Double de la fiche d'espace : mêmes règles que la RLS (membre pour lire, gestion sur espace actif).
+class FakeWorkspaceDetail implements WorkspaceDetailRepository {
+  FakeWorkspaceDetail(this.auth, this.store);
+
+  final FakeAuth auth;
+  final FakeWorkspaces store;
+  DataErrorKind? failNext;
+  var _seq = 0;
+
+  FakeWorkspaceRow _visible(String id) {
+    final row = store.rows.where((r) => r.summary.id == id && r.ownerId == auth.currentUser?.id).firstOrNull;
+    if (row == null) throw const DataError(DataErrorKind.notFound);
+    return row;
+  }
+
+  FakeWorkspaceRow _manageable(String id) {
+    final kind = failNext;
+    if (kind != null) {
+      failNext = null;
+      throw DataError(kind);
+    }
+    final row = _visible(id);
+    if (row.summary.archived) throw const DataError(DataErrorKind.forbidden);
+    return row;
+  }
+
+  @override
+  Future<WorkspaceDetail> get(String workspaceId, String userId) async {
+    final r = _visible(workspaceId);
+    final s = r.summary;
+    final d = r.details;
+    return WorkspaceDetail(
+      id: s.id,
+      name: s.name,
+      type: s.type,
+      archived: s.archived,
+      role: MemberRole.owner,
+      profile: BusinessProfile(
+        sectorId: s.sectorId ?? 'general',
+        country: s.country ?? 'BF',
+        city: s.city,
+        timezone: r.timezone,
+        description: d?.description,
+        audience: d?.audience,
+        contactEmail: d?.contactEmail,
+        contactPhone: d?.contactPhone,
+        website: d?.website,
+      ),
+      objectives: List.of(r.objectives),
+      socialAccounts: List.of(r.socials),
+    );
+  }
+
+  @override
+  Future<void> rename(String workspaceId, String name) async => _manageable(workspaceId).update(name: name.trim());
+
+  @override
+  Future<void> updateProfile(String workspaceId, BusinessProfile p) async {
+    final r = _manageable(workspaceId)..update(sectorId: p.sectorId, country: p.country, city: p.city);
+    r.timezone = p.timezone;
+    r.details = p;
+  }
+
+  @override
+  Future<void> addObjective(
+    String workspaceId, {
+    required String objective,
+    String? metric,
+    double? target,
+    String? deadline,
+  }) async {
+    _manageable(workspaceId).objectives.add(
+      Objective(id: 'o${++_seq}', objective: objective.trim(), metric: metric, target: target, deadline: deadline),
+    );
+  }
+
+  @override
+  Future<void> setObjectiveStatus(String workspaceId, String objectiveId, ObjectiveStatus status) async {
+    final r = _manageable(workspaceId);
+    final i = r.objectives.indexWhere((o) => o.id == objectiveId);
+    final o = r.objectives[i];
+    r.objectives[i] = Objective(
+      id: o.id,
+      objective: o.objective,
+      metric: o.metric,
+      target: o.target,
+      deadline: o.deadline,
+      status: status,
+    );
+  }
+
+  @override
+  Future<void> deleteObjective(String workspaceId, String objectiveId) async =>
+      _manageable(workspaceId).objectives.removeWhere((o) => o.id == objectiveId);
+
+  @override
+  Future<void> addSocialAccount(
+    String workspaceId, {
+    required Platform platform,
+    required String profileUrl,
+    String? handle,
+  }) async {
+    final r = _manageable(workspaceId);
+    final url = checkProfileUrl(platform, profileUrl).url;
+    if (url == null) throw const DataError(DataErrorKind.invalid);
+    if (r.socials.any((s) => s.platform == platform && s.profileUrl == url)) {
+      throw const DataError(DataErrorKind.duplicate);
+    }
+    final h = handle?.trim();
+    r.socials.add(
+      SocialAccount(id: 's${++_seq}', platform: platform, profileUrl: url, handle: h == null || h.isEmpty ? null : h),
+    );
+  }
+
+  @override
+  Future<void> deleteSocialAccount(String workspaceId, String accountId) async =>
+      _manageable(workspaceId).socials.removeWhere((s) => s.id == accountId);
+
+  @override
+  Future<void> convertProspect(String workspaceId) async {
+    final r = _visible(workspaceId);
+    if (r.summary.type != WorkspaceType.prospect) throw const DataError(DataErrorKind.invalid);
+    r.update(type: WorkspaceType.client);
+  }
+
+  @override
+  Future<void> setArchived(String workspaceId, {required bool archived}) async =>
+      _visible(workspaceId).update(archived: archived);
+}
+
 class Fakes {
   Fakes() : auth = FakeAuth(), themeStore = MemoryThemeStore() {
     profiles = FakeProfiles(auth);
     workspaces = FakeWorkspaces(auth);
+    workspaceDetail = FakeWorkspaceDetail(auth, workspaces);
   }
 
   final FakeAuth auth;
   late final FakeProfiles profiles;
   late final FakeWorkspaces workspaces;
+  late final FakeWorkspaceDetail workspaceDetail;
   final MemoryThemeStore themeStore;
 
-  AppServices get services =>
-      AppServices(auth: auth, profiles: profiles, workspaces: workspaces, themeStore: themeStore);
+  AppServices get services => AppServices(
+    auth: auth,
+    profiles: profiles,
+    workspaces: workspaces,
+    workspaceDetail: workspaceDetail,
+    themeStore: themeStore,
+  );
 
   /// Compte dont l'accueil est terminé : mode choisi et premier espace créé.
-  void onboard(FakeAccount account, {AccountMode mode = AccountMode.business, String name = 'Boutique Awa'}) {
+  void onboard(
+    FakeAccount account, {
+    AccountMode mode = AccountMode.business,
+    String name = 'Boutique Awa',
+    WorkspaceType? type,
+  }) {
     profiles.rows[account.id] = Profile(
       id: account.id,
       displayName: account.displayName.isEmpty ? null : account.displayName,
@@ -266,9 +427,11 @@ class Fakes {
         WorkspaceSummary(
           id: 'ws-${account.id}',
           name: name,
-          type: clients
-              ? WorkspaceType.client
-              : (mode == AccountMode.creator ? WorkspaceType.creator : WorkspaceType.business),
+          type:
+              type ??
+              (clients
+                  ? WorkspaceType.client
+                  : (mode == AccountMode.creator ? WorkspaceType.creator : WorkspaceType.business)),
           sectorId: 'mode',
           country: 'BF',
           city: 'Ouagadougou',

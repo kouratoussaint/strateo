@@ -1,29 +1,47 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/auth_controller.dart';
+import '../../data/profiles.dart';
 import '../auth/auth_scaffold.dart';
 
-/// Entrées de navigation : seuls les modules livrés et testés y figurent (Audits, Clients, Conseils et
+bool managesClients(AccountMode? mode) => mode == AccountMode.smm || mode == AccountMode.agency;
+
+/// Entrées de navigation selon le mode : seuls les modules livrés et testés y figurent (Audits, Conseils et
 /// Outils arriveront avec leurs modules, docs/specifications/05-ux-design.md).
-const navDestinations = [
+List<({String path, String label, IconData icon})> navDestinations(AccountMode? mode) => [
   (path: '/', label: 'Accueil', icon: LucideIcons.house),
+  if (managesClients(mode)) (path: '/clients', label: 'Clients', icon: LucideIcons.users),
   (path: '/profil', label: 'Profil', icon: LucideIcons.userRound),
 ];
 
 /// Coque de l'application connectée : en-tête (symbole à gauche, profil à droite) et barre inférieure.
-class AppShell extends StatelessWidget {
+class AppShell extends ConsumerWidget {
   const AppShell({super.key, required this.location, required this.child});
 
   final String location;
   final Widget child;
 
   @override
-  Widget build(BuildContext context) {
-    final index = navDestinations.indexWhere((d) => d.path == location);
+  Widget build(BuildContext context, WidgetRef ref) {
+    final destinations = navDestinations(ref.watch(profileProvider).value?.accountMode);
+    // Sous-écrans (fiche d'espace) : onglet parent sélectionné.
+    final current = location.startsWith('/espaces/')
+        ? (destinations.any((d) => d.path == '/clients') ? '/clients' : '/')
+        : location;
+    final index = destinations.indexWhere((d) => d.path == current);
     return Scaffold(
       appBar: AppBar(
-        titleSpacing: 20,
+        titleSpacing: location.startsWith('/espaces/') ? 0 : 20,
+        leading: location.startsWith('/espaces/') && context.canPop()
+            ? IconButton(
+                tooltip: 'Retour',
+                icon: const Icon(LucideIcons.arrowLeft, semanticLabel: 'Retour'),
+                onPressed: () => context.pop(),
+              )
+            : null,
         title: Semantics(label: 'Stratéo', excludeSemantics: true, child: const BrandRow(compact: true)),
         actions: [
           IconButton(
@@ -38,8 +56,8 @@ class AppShell extends StatelessWidget {
       body: SafeArea(child: child),
       bottomNavigationBar: NavigationBar(
         selectedIndex: index < 0 ? 0 : index,
-        onDestinationSelected: (i) => context.go(navDestinations[i].path),
-        destinations: [for (final d in navDestinations) NavigationDestination(icon: Icon(d.icon), label: d.label)],
+        onDestinationSelected: (i) => context.go(destinations[i].path),
+        destinations: [for (final d in destinations) NavigationDestination(icon: Icon(d.icon), label: d.label)],
       ),
     );
   }

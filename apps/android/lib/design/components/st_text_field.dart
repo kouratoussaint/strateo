@@ -18,6 +18,7 @@ class StTextField extends StatelessWidget {
     this.onSubmitted,
     this.maxLength,
     this.enabled = true,
+    this.maxLines = 1,
   });
 
   final String label;
@@ -37,6 +38,9 @@ class StTextField extends StatelessWidget {
   final int? maxLength;
   final bool enabled;
 
+  /// Nombre de lignes affichées (zone de texte si supérieur à 1).
+  final int maxLines;
+
   @override
   Widget build(BuildContext context) {
     return TextField(
@@ -51,6 +55,8 @@ class StTextField extends StatelessWidget {
       onSubmitted: onSubmitted,
       maxLength: maxLength,
       enabled: enabled,
+      maxLines: obscureText ? 1 : maxLines,
+      minLines: maxLines > 1 ? maxLines : null,
       decoration: InputDecoration(
         counterText: '',
         labelText: required ? '$label *' : label,

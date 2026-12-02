@@ -31,7 +31,7 @@ const accountModeLabels = {
   AccountMode.agency: 'Agence',
 };
 
-enum DataErrorKind { network, forbidden, notFound, invalid, unknown }
+enum DataErrorKind { network, forbidden, notFound, invalid, duplicate, unknown }
 
 class DataError implements Exception {
   const DataError(this.kind);
@@ -46,6 +46,7 @@ const dataErrorMessages = {
   DataErrorKind.forbidden: 'Accès refusé. Reconnectez-vous si le problème persiste.',
   DataErrorKind.notFound: 'Élément introuvable.',
   DataErrorKind.invalid: 'Valeur refusée : vérifiez la saisie.',
+  DataErrorKind.duplicate: 'Cet élément existe déjà.',
   DataErrorKind.unknown: 'Une erreur inattendue est survenue. Réessayez dans un instant.',
 };
 
@@ -58,6 +59,7 @@ DataError classifyDataError(Object error) {
     final code = error.code ?? '';
     if (code == '42501' || code == 'PGRST301') return const DataError(DataErrorKind.forbidden);
     if (code == 'PGRST116') return const DataError(DataErrorKind.notFound);
+    if (code == '23505') return const DataError(DataErrorKind.duplicate);
     if (code.startsWith('22') || code.startsWith('23')) return const DataError(DataErrorKind.invalid);
   }
   return const DataError(DataErrorKind.unknown);
