@@ -710,7 +710,7 @@ function Preview({
   const s = result.score;
   const recs = result.recommendations.recommendations;
   return (
-    <div className="flex flex-col gap-6">
+    <div className="motion-audit-complete flex flex-col gap-6">
       <p className="text-secondary text-fg-muted">Étape 4 sur 4</p>
       <Step title="Résultat de l’analyse">
         <ScoreGauge score={s.globalScore} coverage={s.coverage} status={s.status} reliability={s.reliability} />

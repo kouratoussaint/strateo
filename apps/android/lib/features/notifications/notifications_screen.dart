@@ -85,7 +85,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen> {
         ],
         const SizedBox(height: 16),
         if (list.isLoading && !list.hasValue)
-          const Center(child: CircularProgressIndicator())
+          const StLoadingState(label: 'Chargement des notifications…')
         else if (list.hasError && !list.hasValue)
           StErrorState(
             title: 'Notifications indisponibles',

@@ -1,8 +1,9 @@
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
 import { LoaderCircle } from 'lucide-react';
-import type { ButtonHTMLAttributes, ReactNode } from 'react';
+import type { ButtonHTMLAttributes, MouseEvent, ReactNode } from 'react';
 import { cn } from '../../lib/cn';
+import { useTapFeedback } from './tap-feedback';
 
 export const buttonVariants = cva(
   [
@@ -55,12 +56,18 @@ export function Button({
   disabled,
   children,
   type,
+  onClick,
   ...props
 }: ButtonProps) {
   const classes = cn(buttonVariants({ variant, size, block }), className);
+  const tap = useTapFeedback();
+  const click = (event: MouseEvent<HTMLButtonElement>) => {
+    tap();
+    onClick?.(event);
+  };
   if (asChild) {
     return (
-      <Slot className={classes} {...props}>
+      <Slot className={classes} onClick={click} {...props}>
         {children}
       </Slot>
     );
@@ -71,6 +78,7 @@ export function Button({
       className={classes}
       disabled={disabled || loading}
       aria-busy={loading || undefined}
+      onClick={click}
       {...props}
     >
       {loading ? <LoaderCircle aria-hidden className="size-5 animate-spin motion-reduce:animate-none" /> : icon}

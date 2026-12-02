@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test';
 
 /**
- * Mise en page dans un vrai navigateur (phase 10, WCAG 1.4.10) : banc d'essai servi par Vite en développement, avec
+ * Mise en page (phase 10, WCAG 1.4.10) et mouvement (phase 11) dans un vrai navigateur : banc d'essai servi par Vite en développement, avec
  * les doubles de test (aucun accès au projet distant). Chromium de Playwright en CI ; ailleurs, `REFLOW_CHROME` peut
  * désigner un Chrome déjà installé.
  */

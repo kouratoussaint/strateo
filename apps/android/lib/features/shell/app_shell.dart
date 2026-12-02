@@ -4,6 +4,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/auth_controller.dart';
+import '../../app/feedback.dart';
 import '../../app/version.dart';
 import '../../data/versions.dart';
 import '../../data/profiles.dart';
@@ -52,6 +53,10 @@ class AppShell extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    // Perte du réseau : son « offline » si les sons sont activés, une fois par coupure (ADR-0051).
+    ref.listen(onlineProvider, (previous, online) {
+      if (previous == true && !online) ref.read(feedbackProvider).offline();
+    });
     // Emplacement réel : les écrans poussés (fiche d'espace, audit, notifications) ne changent pas celui de la coque.
     final delegate = GoRouter.of(context).routerDelegate;
     return ListenableBuilder(
@@ -172,6 +177,13 @@ class _NotificationsButtonState extends ConsumerState<_NotificationsButton> {
 
   @override
   Widget build(BuildContext context) {
+    // Nouvelle notification pendant l'utilisation : son « notification » si les sons sont activés (ADR-0051) ; le
+    // premier compte connu ne sonne pas.
+    ref.listen(unreadNotificationsProvider, (previous, next) {
+      final before = previous?.value;
+      final now = next.value;
+      if (before != null && now != null && now > before) ref.read(feedbackProvider).notification();
+    });
     final unread = ref.watch(unreadNotificationsProvider).value ?? 0;
     final label = unread > 0 ? 'Notifications, $unread non lue${unread > 1 ? 's' : ''}' : 'Notifications';
     return IconButton(

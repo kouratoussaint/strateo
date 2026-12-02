@@ -21,7 +21,44 @@ import '../features/shell/app_shell.dart';
 import '../features/shell/home_screen.dart';
 import '../features/shell/profile_screen.dart';
 import '../features/workspaces/workspace_screen.dart';
+import '../design/tokens.g.dart';
 import 'auth_controller.dart';
+
+/// Onglet de la barre de navigation (ADR-0051) : fondu de 180 ms (token « tab »).
+Page<void> stTabPage(GoRouterState state, Widget child) => CustomTransitionPage<void>(
+  key: state.pageKey,
+  child: child,
+  transitionDuration: StMotion.tab,
+  reverseTransitionDuration: StMotion.tab,
+  transitionsBuilder: (context, animation, _, child) => MediaQuery.disableAnimationsOf(context)
+      ? child
+      : FadeTransition(
+          opacity: CurvedAnimation(parent: animation, curve: Curves.easeOut),
+          child: child,
+        ),
+);
+
+/// Sous-écran (ADR-0051) : fondu et montée de 8 dp en 250 ms (token « navigation »). Mouvement réduit (système ou
+/// réglage) : aucun effet visible.
+Page<void> stScreenPage(GoRouterState state, Widget child) => CustomTransitionPage<void>(
+  key: state.pageKey,
+  child: child,
+  transitionDuration: StMotion.navigation,
+  reverseTransitionDuration: StMotion.navigation,
+  transitionsBuilder: (context, animation, _, child) {
+    if (MediaQuery.disableAnimationsOf(context)) return child;
+    final curved = CurvedAnimation(parent: animation, curve: Curves.easeOut);
+    return FadeTransition(
+      opacity: curved,
+      child: AnimatedBuilder(
+        animation: curved,
+        builder: (context, child) =>
+            Transform.translate(offset: Offset(0, (1 - curved.value) * StMotion.offset), child: child),
+        child: child,
+      ),
+    );
+  },
+);
 
 /// Pages réservées aux visiteurs non connectés.
 const _publicOnly = {'/connexion', '/inscription', '/mot-de-passe-oublie'};
@@ -55,55 +92,41 @@ final routerProvider = Provider<GoRouter>((ref) {
     routes: [
       GoRoute(
         path: '/connexion',
-        builder: (_, state) => SignInScreen(passwordChanged: state.uri.queryParameters['motdepasse'] == 'modifie'),
+        pageBuilder: (_, state) =>
+            stScreenPage(state, SignInScreen(passwordChanged: state.uri.queryParameters['motdepasse'] == 'modifie')),
       ),
-      GoRoute(path: '/inscription', builder: (_, _) => const SignUpScreen()),
-      GoRoute(path: '/mot-de-passe-oublie', builder: (_, _) => const ForgotPasswordScreen()),
-      GoRoute(path: '/nouveau-mot-de-passe', builder: (_, _) => const NewPasswordScreen()),
-      GoRoute(path: '/confidentialite', builder: (_, _) => const PrivacyScreen()),
-      GoRoute(path: '/design-system', builder: (_, _) => const DesignSystemScreen()),
+      GoRoute(path: '/inscription', pageBuilder: (_, state) => stScreenPage(state, const SignUpScreen())),
+      GoRoute(
+        path: '/mot-de-passe-oublie',
+        pageBuilder: (_, state) => stScreenPage(state, const ForgotPasswordScreen()),
+      ),
+      GoRoute(path: '/nouveau-mot-de-passe', pageBuilder: (_, state) => stScreenPage(state, const NewPasswordScreen())),
+      GoRoute(path: '/confidentialite', pageBuilder: (_, state) => stScreenPage(state, const PrivacyScreen())),
+      GoRoute(path: '/design-system', pageBuilder: (_, state) => stScreenPage(state, const DesignSystemScreen())),
       ShellRoute(
         builder: (_, state, child) => OnboardingGate(
           child: AppShell(location: state.matchedLocation, child: child),
         ),
         routes: [
-          GoRoute(
-            path: '/',
-            pageBuilder: (_, _) => const NoTransitionPage(child: HomeScreen()),
-          ),
-          GoRoute(
-            path: '/profil',
-            pageBuilder: (_, _) => const NoTransitionPage(child: ProfileScreen()),
-          ),
-          GoRoute(
-            path: '/clients',
-            pageBuilder: (_, _) => const NoTransitionPage(child: ClientsScreen()),
-          ),
-          GoRoute(
-            path: '/outils',
-            pageBuilder: (_, _) => const NoTransitionPage(child: ToolsScreen()),
-          ),
-          GoRoute(
-            path: '/audits',
-            pageBuilder: (_, _) => const NoTransitionPage(child: AuditsScreen()),
-          ),
-          GoRoute(
-            path: '/conseils',
-            pageBuilder: (_, _) => const NoTransitionPage(child: AdviceScreen()),
-          ),
+          GoRoute(path: '/', pageBuilder: (_, state) => stTabPage(state, const HomeScreen())),
+          GoRoute(path: '/profil', pageBuilder: (_, state) => stTabPage(state, const ProfileScreen())),
+          GoRoute(path: '/clients', pageBuilder: (_, state) => stTabPage(state, const ClientsScreen())),
+          GoRoute(path: '/outils', pageBuilder: (_, state) => stTabPage(state, const ToolsScreen())),
+          GoRoute(path: '/audits', pageBuilder: (_, state) => stTabPage(state, const AuditsScreen())),
+          GoRoute(path: '/conseils', pageBuilder: (_, state) => stTabPage(state, const AdviceScreen())),
           GoRoute(
             path: '/espaces/:id',
-            builder: (_, state) => WorkspaceScreen(workspaceId: state.pathParameters['id']!),
+            pageBuilder: (_, state) => stScreenPage(state, WorkspaceScreen(workspaceId: state.pathParameters['id']!)),
           ),
           GoRoute(
             path: '/espaces/:id/audits/nouveau',
-            builder: (_, state) => NewAuditScreen(workspaceId: state.pathParameters['id']!),
+            pageBuilder: (_, state) => stScreenPage(state, NewAuditScreen(workspaceId: state.pathParameters['id']!)),
           ),
-          GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
-          GoRoute(path: '/aide', builder: (_, _) => const HelpScreen()),
+          GoRoute(path: '/notifications', pageBuilder: (_, state) => stScreenPage(state, const NotificationsScreen())),
+          GoRoute(path: '/aide', pageBuilder: (_, state) => stScreenPage(state, const HelpScreen())),
           GoRoute(
             path: '/audits/:id',
-            builder: (_, state) => AuditScreen(auditId: state.pathParameters['id']!),
+            pageBuilder: (_, state) => stScreenPage(state, AuditScreen(auditId: state.pathParameters['id']!)),
           ),
         ],
       ),

@@ -97,6 +97,26 @@ class ConfirmationFeedback {
     if (prefs.sounds) await _ref.read(servicesProvider).feedbackDevice.play(Sound.warning, prefs.volume);
   }
 
+  /// Son seul, sans vibration, si les sons sont activés (ADR-0051).
+  Future<void> _sound(Sound sound) async {
+    final prefs = _ref.read(comfortProvider);
+    if (prefs.sounds) await _ref.read(servicesProvider).feedbackDevice.play(sound, prefs.volume);
+  }
+
+  /// Ouverture de l'application.
+  Future<void> startup() => _sound(Sound.startup);
+
+  /// Nouvelle notification non lue pendant l'utilisation.
+  Future<void> notification() => _sound(Sound.notification);
+
+  /// Perte du réseau (une fois par coupure).
+  Future<void> offline() => _sound(Sound.offline);
+
+  /// Appui sur un bouton : seulement si l'option des appuis est aussi activée.
+  Future<void> tap() async {
+    if (_ref.read(comfortProvider).tapSounds) await _sound(Sound.tap);
+  }
+
   /// Essai du son depuis les réglages, même désactivé.
   Future<void> preview() =>
       _ref.read(servicesProvider).feedbackDevice.play(Sound.success, _ref.read(comfortProvider).volume);

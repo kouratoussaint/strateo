@@ -2,6 +2,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../config/supabase_config.dart';
+import '../design/components.dart';
 import '../design/theme.dart';
 import '../design/tokens.g.dart';
 import '../features/config/config_missing_screen.dart';
@@ -28,25 +29,45 @@ class StrateoApp extends StatelessWidget {
   }
 }
 
-class _RouterApp extends ConsumerWidget {
+class _RouterApp extends ConsumerStatefulWidget {
   const _RouterApp();
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_RouterApp> createState() => _RouterAppState();
+}
+
+class _RouterAppState extends ConsumerState<_RouterApp> {
+  @override
+  void initState() {
+    super.initState();
+    // Son d'ouverture, une fois, si les sons sont activés (ADR-0051).
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) ref.read(feedbackProvider).startup();
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final reduce = ref.watch(comfortProvider.select((p) => p.reduceMotion));
     return MaterialApp.router(
       title: 'Stratéo',
       debugShowCheckedModeBanner: false,
       theme: StTheme.light(),
       darkTheme: StTheme.dark(),
       themeMode: ref.watch(themeModeProvider),
-      themeAnimationDuration: StMotion.theme,
+      // Changement de thème en 220 ms ; immédiat si le mouvement est réduit (système ou réglage).
+      themeAnimationDuration: reduce || (MediaQuery.maybeDisableAnimationsOf(context) ?? false)
+          ? Duration.zero
+          : StMotion.theme,
       themeAnimationCurve: Curves.easeOut,
       locale: const Locale('fr'),
       routerConfig: ref.watch(routerProvider),
       // Animations réduites choisies dans l'application, en plus du réglage système (ADR-0028).
       builder: (context, child) {
-        final reduce = ref.watch(comfortProvider.select((p) => p.reduceMotion));
-        final app = OutboxSync(child: child ?? const SizedBox.shrink());
+        final app = StTapFeedback(
+          onTap: () => ref.read(feedbackProvider).tap(),
+          child: OutboxSync(child: child ?? const SizedBox.shrink()),
+        );
         if (!reduce) return app;
         return MediaQuery(data: MediaQuery.of(context).copyWith(disableAnimations: true), child: app);
       },

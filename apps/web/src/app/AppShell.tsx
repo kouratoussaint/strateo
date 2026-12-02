@@ -1,8 +1,9 @@
 import { Bell, CircleUserRound } from 'lucide-react';
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, type RefObject } from 'react';
 import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Alert, Button, OfflineBanner } from '../components/ui';
 import { useOnline } from '../offline/useOutbox';
+import { useSound } from '../settings/PreferencesContext';
 import { cn } from '../lib/cn';
 import { useProfile } from '../data/useProfile';
 import { useUnreadNotifications } from '../data/useNotifications';
@@ -10,6 +11,7 @@ import { useIsAdmin } from '../data/useAdmin';
 import { usePublishedVersions } from '../data/useVersions';
 import { APP_VERSION, pageControls, updateStatus } from '../data/versions';
 import { navItems } from './navigation';
+import { animatePageChange } from '../lib/motion';
 
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
@@ -22,14 +24,17 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
  * le clavier et les lecteurs d'écran repartent du début de la nouvelle page. Le premier affichage ne déplace rien ;
  * une ancre dans la même page (#…) non plus.
  */
-function FocusMainOnNavigation() {
+function FocusMainOnNavigation({ page }: { page: RefObject<HTMLDivElement | null> }) {
   const { pathname } = useLocation();
   const previous = useRef(pathname);
   useEffect(() => {
-    if (previous.current === pathname) return;
+    const from = previous.current;
+    if (from === pathname) return;
     previous.current = pathname;
     document.getElementById('contenu')?.focus();
-  }, [pathname]);
+    // Entrée de la nouvelle page (ADR-0051) : onglet 180 ms, sous-écran 250 ms ; rien si le mouvement est réduit.
+    animatePageChange(page.current, from, pathname);
+  }, [pathname, page]);
   return null;
 }
 
@@ -38,9 +43,10 @@ export function AppShell() {
   const profile = useProfile();
   const admin = useIsAdmin().data === true;
   const items = navItems(profile.data?.accountMode, admin);
+  const page = useRef<HTMLDivElement>(null);
   return (
     <div className="flex min-h-screen flex-col">
-      <FocusMainOnNavigation />
+      <FocusMainOnNavigation page={page} />
       <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-surface px-(--st-screen-margin)">
         <Link to="/" className="flex items-center gap-3 rounded-button" aria-label="Stratéo, accueil">
           <img src="/brand/symbole.svg" alt="" width={28} height={33} className="h-8 w-auto" />
@@ -73,7 +79,9 @@ export function AppShell() {
         <main id="contenu" tabIndex={-1} className="min-w-0 flex-1 px-(--st-screen-margin) pt-6 pb-28 lg:pb-10">
           <ConnectionBanner />
           <UpdateBanner />
-          <Outlet />
+          <div ref={page}>
+            <Outlet />
+          </div>
         </main>
       </div>
       <nav aria-label="Navigation principale mobile" className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface lg:hidden">
@@ -104,7 +112,17 @@ export function AppShell() {
 /** Hors connexion : seuls les enregistrements d'audit sont gardés sur l'appareil, le reste demande le réseau. */
 /** Cloche de l'en-tête : pastille du nombre de notifications non lues (ADR-0037). */
 function NotificationsLink() {
-  const unread = useUnreadNotifications().data ?? 0;
+  const data = useUnreadNotifications().data;
+  const unread = data ?? 0;
+  // Nouvelle notification pendant l'utilisation : son « notification » si les sons sont activés (ADR-0051). Le premier
+  // compte connu ne sonne pas.
+  const play = useSound();
+  const known = useRef<number | null>(null);
+  useEffect(() => {
+    if (data === undefined) return;
+    if (known.current !== null && data > known.current) play('notification');
+    known.current = data;
+  }, [data, play]);
   return (
     <Link
       to="/notifications"
@@ -145,6 +163,13 @@ function UpdateBanner() {
 
 function ConnectionBanner() {
   const online = useOnline();
+  // Perte du réseau : son « offline » si les sons sont activés (ADR-0051), une fois par coupure.
+  const play = useSound();
+  const wasOnline = useRef(online);
+  useEffect(() => {
+    if (wasOnline.current && !online) play('offline');
+    wasOnline.current = online;
+  }, [online, play]);
   if (online) return null;
   return (
     <OfflineBanner className="mx-auto mb-6 max-w-3xl">

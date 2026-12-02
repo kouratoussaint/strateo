@@ -37,10 +37,18 @@ class ComfortSettings extends ConsumerWidget {
         const SizedBox(height: 12),
         SwitchListTile(
           contentPadding: EdgeInsets.zero,
-          title: const Text('Sons (fin d’audit, rapport prêt, confirmations)'),
+          title: const Text(
+            'Sons (ouverture, fin d’audit, rapport prêt, confirmations, notifications, perte du réseau)',
+          ),
           subtitle: const Text('Le mode silencieux du téléphone est respecté.'),
           value: prefs.sounds,
           onChanged: (v) => controller.update(prefs.copyWith(sounds: v)),
+        ),
+        SwitchListTile(
+          contentPadding: EdgeInsets.zero,
+          title: const Text('Son à chaque appui sur un bouton'),
+          value: prefs.tapSounds,
+          onChanged: prefs.sounds ? (v) => controller.update(prefs.copyWith(tapSounds: v)) : null,
         ),
         Row(
           children: [

@@ -49,7 +49,17 @@ export function ComfortSettings() {
             checked={preferences.sounds}
             onChange={(e) => update({ sounds: e.target.checked })}
           />
-          <span className="text-fg">Sons (fin d’audit, rapport prêt, confirmations)</span>
+          <span className="text-fg">Sons (fin d’audit, rapport prêt, confirmations, notifications, perte du réseau)</span>
+        </label>
+        <label className="flex items-center gap-3">
+          <input
+            type="checkbox"
+            className="size-5 accent-(--st-primary)"
+            checked={preferences.tapSounds}
+            disabled={!preferences.sounds}
+            onChange={(e) => update({ tapSounds: e.target.checked })}
+          />
+          <span className="text-fg">Son à chaque appui sur un bouton</span>
         </label>
         <div className="flex flex-wrap items-center gap-3">
           <label htmlFor={volumeId} className="text-fg">

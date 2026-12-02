@@ -3,9 +3,16 @@ import 'dart:convert';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// Préférences de confort (ADR-0028) : sons désactivés par défaut, vibrations légères facultatives.
+/// Préférences de confort (ADR-0028, ADR-0051) : sons désactivés par défaut, vibrations légères facultatives, son des
+/// appuis désactivé par défaut.
 class ComfortPreferences {
-  const ComfortPreferences({this.sounds = false, this.volume = 0.6, this.reduceMotion = false, this.haptics = true});
+  const ComfortPreferences({
+    this.sounds = false,
+    this.volume = 0.6,
+    this.reduceMotion = false,
+    this.haptics = true,
+    this.tapSounds = false,
+  });
 
   final bool sounds;
 
@@ -16,18 +23,24 @@ class ComfortPreferences {
   final bool reduceMotion;
   final bool haptics;
 
-  ComfortPreferences copyWith({bool? sounds, double? volume, bool? reduceMotion, bool? haptics}) => ComfortPreferences(
-    sounds: sounds ?? this.sounds,
-    volume: volume ?? this.volume,
-    reduceMotion: reduceMotion ?? this.reduceMotion,
-    haptics: haptics ?? this.haptics,
-  );
+  /// Son « tap » à chaque appui sur un bouton, si les sons sont activés.
+  final bool tapSounds;
+
+  ComfortPreferences copyWith({bool? sounds, double? volume, bool? reduceMotion, bool? haptics, bool? tapSounds}) =>
+      ComfortPreferences(
+        sounds: sounds ?? this.sounds,
+        volume: volume ?? this.volume,
+        reduceMotion: reduceMotion ?? this.reduceMotion,
+        haptics: haptics ?? this.haptics,
+        tapSounds: tapSounds ?? this.tapSounds,
+      );
 
   Map<String, Object?> toJson() => {
     'sounds': sounds,
     'volume': volume,
     'reduceMotion': reduceMotion,
     'haptics': haptics,
+    'tapSounds': tapSounds,
   };
 
   /// Lecture tolérante : valeur absente, illisible ou hors bornes → valeur par défaut (parité Web).
@@ -43,6 +56,7 @@ class ComfortPreferences {
         volume: v is num && v >= 0 && v <= 1 ? v.toDouble() : d.volume,
         reduceMotion: m['reduceMotion'] is bool ? m['reduceMotion'] as bool : d.reduceMotion,
         haptics: m['haptics'] is bool ? m['haptics'] as bool : d.haptics,
+        tapSounds: m['tapSounds'] is bool ? m['tapSounds'] as bool : d.tapSounds,
       );
     } on FormatException {
       return d;
@@ -55,10 +69,11 @@ class ComfortPreferences {
       other.sounds == sounds &&
       other.volume == volume &&
       other.reduceMotion == reduceMotion &&
-      other.haptics == haptics;
+      other.haptics == haptics &&
+      other.tapSounds == tapSounds;
 
   @override
-  int get hashCode => Object.hash(sounds, volume, reduceMotion, haptics);
+  int get hashCode => Object.hash(sounds, volume, reduceMotion, haptics, tapSounds);
 }
 
 /// Préférences d'affichage mémorisées sur l'appareil (thème clair par défaut, confort). Non sensibles.

@@ -11,6 +11,7 @@ import '../../data/ids.dart';
 import '../../data/plans.dart';
 import '../../data/profiles.dart';
 import '../../design/components.dart';
+import '../../design/tokens.g.dart';
 import '../../offline/offline_providers.dart';
 import '../../offline/outbox.dart';
 import '../../offline/plan_outbox.dart';
@@ -358,7 +359,13 @@ class _TasksState extends ConsumerState<_Tasks> {
           label: 'Avancement du plan',
           value: '$done sur $total',
           excludeSemantics: true,
-          child: LinearProgressIndicator(value: total == 0 ? 0 : done / total, minHeight: 8),
+          // Remplissage en 500 ms (token « chart », ADR-0051), puis à chaque changement ; immédiat si réduit.
+          child: TweenAnimationBuilder<double>(
+            tween: Tween(begin: 0, end: total == 0 ? 0 : done / total),
+            duration: stDuration(context, StMotion.chart),
+            curve: Curves.easeOut,
+            builder: (context, value, _) => LinearProgressIndicator(value: value, minHeight: 8),
+          ),
         ),
         if (error != null) ...[
           const SizedBox(height: 12),

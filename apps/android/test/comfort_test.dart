@@ -74,7 +74,7 @@ void main() {
     expect(f.themeStore.readComfort().reduceMotion, isTrue);
     final context = tester.element(find.text('Essayer'));
     expect(MediaQuery.disableAnimationsOf(context), isTrue);
-    await tapText(tester, 'Sons (fin d’audit, rapport prêt, confirmations)');
+    await tapText(tester, 'Sons (ouverture, fin d’audit, rapport prêt, confirmations, notifications, perte du réseau)');
     expect(f.themeStore.readComfort().sounds, isTrue);
     await tapText(tester, 'Essayer');
     expect(f.feedback.played.single, (Sound.success, 0.6));

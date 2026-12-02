@@ -6,6 +6,18 @@ import 'motion.dart';
 
 enum StButtonVariant { primary, secondary, ghost, danger }
 
+/// Retour d'un appui sur un bouton (son « tap », ADR-0051), fourni par l'application ; sans fournisseur, rien.
+class StTapFeedback extends InheritedWidget {
+  const StTapFeedback({super.key, required this.onTap, required super.child});
+
+  final VoidCallback onTap;
+
+  static VoidCallback? maybeOf(BuildContext context) => context.getInheritedWidgetOfExactType<StTapFeedback>()?.onTap;
+
+  @override
+  bool updateShouldNotify(StTapFeedback oldWidget) => false;
+}
+
 /// Bouton Stratéo : 52 dp de haut, échelle 0,97 au toucher (100 ms), chargement annoncé.
 class StButton extends StatefulWidget {
   const StButton({
@@ -82,7 +94,12 @@ class _StButtonState extends State<StButton> {
             shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(StRadius.button), side: side),
             child: InkWell(
               borderRadius: BorderRadius.circular(StRadius.button),
-              onTap: enabled ? widget.onPressed : null,
+              onTap: enabled
+                  ? () {
+                      StTapFeedback.maybeOf(context)?.call();
+                      widget.onPressed!();
+                    }
+                  : null,
               onHighlightChanged: (v) => setState(() => _pressed = v && enabled),
               child: ConstrainedBox(
                 constraints: const BoxConstraints(minHeight: StSize.button, minWidth: StSize.touchMin),

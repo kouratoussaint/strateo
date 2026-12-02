@@ -827,25 +827,29 @@ class _WizardState extends ConsumerState<_Wizard> {
     final s = r.score;
     final recs = r.recommendations.recommendations;
     return [
-      _card('Résultat de l’analyse', [
-        StScoreGauge(score: s.globalScore, coverage: s.coverage, status: s.status, reliability: s.reliability),
-        const SizedBox(height: 12),
-        for (final d in s.dimensions.where((d) => !d.excluded))
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 4),
-            child: Row(
-              children: [
-                Expanded(child: Text(dimensionLabels[d.id] ?? d.id)),
-                Text(formatScore(d.score)),
-              ],
+      // Fin d'audit : apparition du résultat en 400 ms (token « audit_complete », ADR-0051).
+      StEnter(
+        duration: StMotion.auditComplete,
+        child: _card('Résultat de l’analyse', [
+          StScoreGauge(score: s.globalScore, coverage: s.coverage, status: s.status, reliability: s.reliability),
+          const SizedBox(height: 12),
+          for (final d in s.dimensions.where((d) => !d.excluded))
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                children: [
+                  Expanded(child: Text(dimensionLabels[d.id] ?? d.id)),
+                  Text(formatScore(d.score)),
+                ],
+              ),
             ),
+          const SizedBox(height: 8),
+          Text(
+            '${s.evaluatedCount} critère(s) noté(s), ${s.unavailableCount} non disponible(s) faute de données, ${s.notApplicableCount} hors du périmètre de cet audit.',
+            style: Theme.of(context).textTheme.bodyMedium,
           ),
-        const SizedBox(height: 8),
-        Text(
-          '${s.evaluatedCount} critère(s) noté(s), ${s.unavailableCount} non disponible(s) faute de données, ${s.notApplicableCount} hors du périmètre de cet audit.',
-          style: Theme.of(context).textTheme.bodyMedium,
-        ),
-      ]),
+        ]),
+      ),
       const SizedBox(height: 16),
       _card('Recommandations (${recs.length})', [
         if (recs.isEmpty) const Text('Aucune recommandation ne peut être justifiée par les données saisies.'),

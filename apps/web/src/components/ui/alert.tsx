@@ -27,7 +27,7 @@ export function Alert({ tone = 'info', title, children, action, icon, className 
   return (
     <div
       role={tone === 'danger' ? 'alert' : 'status'}
-      className={cn('flex gap-3 rounded-card border border-border bg-surface p-4', className)}
+      className={cn('flex gap-3 rounded-card border border-border bg-surface p-4', tone === 'success' && 'motion-success', className)}
     >
       <Icon aria-hidden className={cn('mt-0.5 size-6 shrink-0', ACCENTS[tone])} />
       <div className="flex min-w-0 flex-1 flex-col gap-1">
