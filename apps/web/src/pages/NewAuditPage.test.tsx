@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
+import { PDFDocument, StandardFonts } from 'pdf-lib';
 import { describe, expect, it } from 'vitest';
 import { axeViolations } from '../test/axe';
 import { fakeServices, halfImage, onboard, type FakeSpace } from '../test/fakes';
@@ -124,6 +125,63 @@ describe('nouvel audit', () => {
     expect(saved.type).toBe('visual');
     expect(saved.sources.map((x) => x.provenance)).toEqual(
       expect.arrayContaining([expect.stringMatching(/^Visuel « carre\.jpg », 1080 × 1080 px/), 'Kit de marque de l’espace (couleurs et polices renseignées)']),
+    );
+  });
+
+  it('textes d’un PDF : paragraphes choisis, datés et corrigés, puis analysés avec leur provenance (ADR-0036)', async () => {
+    const { services, ws, audits } = setup();
+    const doc = await PDFDocument.create();
+    const font = await doc.embedFont(StandardFonts.Helvetica);
+    const page = doc.addPage([595, 842]);
+    page.drawText('Pagnes tissés à Ouagadougou.', { x: 50, y: 760, size: 12, font });
+    page.drawText('Nouvelle collection #wax', { x: 50, y: 700, size: 12, font });
+    page.drawText('Livraison offerte à Ouaga', { x: 50, y: 640, size: 12, font });
+    const pdf = await doc.save();
+    const { container } = renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    fireEvent.change(screen.getByLabelText(label('Type d’audit')), { target: { value: 'text' } });
+    type('Début de la période', '2026-11-01');
+    type('Fin de la période', '2026-11-30');
+    click('Continuer');
+    await screen.findByRole('heading', { level: 2, name: 'Textes d’un PDF' });
+
+    // Fichier qui n'est pas un PDF : message clair, rien n'est ajouté.
+    fireEvent.change(screen.getByLabelText('Fichier PDF'), { target: { files: [new File(['Date;Publication'], 'export.csv')] } });
+    expect(await screen.findByText('Ce fichier n’est pas un PDF.')).toBeInTheDocument();
+
+    fireEvent.change(screen.getByLabelText('Fichier PDF'), { target: { files: [new File([pdf as BlobPart], 'plaquette.pdf')] } });
+    expect(await screen.findByText('plaquette.pdf · 1 page · 3 paragraphes')).toBeInTheDocument();
+    fireEvent.change(screen.getByLabelText('Utilisation du paragraphe 1'), { target: { value: 'bio' } });
+    fireEvent.change(screen.getByLabelText('Utilisation du paragraphe 2'), { target: { value: 'caption' } });
+    fireEvent.change(screen.getByLabelText(/^Date de publication \(paragraphe 2\)/), { target: { value: '2026-11-05' } });
+    fireEvent.change(screen.getByLabelText('Utilisation du paragraphe 3'), { target: { value: 'caption' } });
+    type('Texte du paragraphe 3', 'Livraison offerte à Ouagadougou');
+    expect(screen.getByText('Retenus : bio (1 paragraphe) · 2 légendes')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: 'Utiliser les textes retenus' })).toBeDisabled();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'J’ai vérifié les textes retenus' }));
+    expect(await axeViolations(container)).toEqual([]);
+    click('Utiliser les textes retenus');
+    expect(screen.getByText(/Textes ajoutés à la saisie : la bio du profil et 2 légendes\./)).toBeInTheDocument();
+    expect(screen.getByLabelText(label('Bio ou description'))).toHaveValue('Pagnes tissés à Ouagadougou.');
+    expect(screen.getByDisplayValue('Nouvelle collection #wax')).toBeInTheDocument();
+    expect(screen.getByDisplayValue('Livraison offerte à Ouagadougou')).toBeInTheDocument();
+
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    expect(screen.getByText(/Profil : relevé \(bio tirée d’un PDF\)/)).toBeInTheDocument();
+    expect(screen.getByText(/Publications : 2 \(échantillon\) · 1 sans date, non analysée : ajoutez la date de publication/)).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: /sources que j’ai le droit d’utiliser/ }));
+    click('Analyser');
+    expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
+    click('Enregistrer l’audit');
+    await heading('Textes et légendes');
+    const saved = audits.saveCalls[0] as unknown as { sources: { provenance: string; kind: string }[] };
+    const provenances = saved.sources.map((x) => x.provenance);
+    expect(provenances).toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/^Profil réseau non précisé relevé le .* \(saisie ; bio tirée du PDF « plaquette\.pdf », empreinte SHA-256 [0-9a-f]{12}\)$/),
+        expect.stringMatching(/^2 publication\(s\) réseau non précisé, échantillon de la période \(légendes tirées du PDF « plaquette\.pdf », empreinte SHA-256 [0-9a-f]{12}\)$/),
+      ]),
     );
   });
 

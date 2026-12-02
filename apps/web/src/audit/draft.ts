@@ -10,6 +10,9 @@ export const DRAFT_AUDIT_TYPES = ['full', 'profile', 'visual', 'text', 'performa
 
 /** Types dont le périmètre comprend la dimension visuelle (visuels publiés, kit de marque). */
 export const VISUAL_TYPES: ReadonlySet<DraftAuditType> = new Set(['full', 'visual', 'prospect']);
+
+/** Types dont le périmètre comprend la bio ou les légendes : textes d'un PDF proposés à la saisie (ADR-0036). */
+export const TEXT_TYPES: ReadonlySet<DraftAuditType> = new Set(['full', 'profile', 'text', 'prospect']);
 export type DraftAuditType = (typeof DRAFT_AUDIT_TYPES)[number] & AuditType;
 
 export const AUDIT_TYPE_LABELS: Readonly<Record<AuditType, string>> = {
@@ -80,6 +83,8 @@ export type AuditDraft = {
     readonly source: 'manual_entry' | 'screenshot';
     readonly text: Readonly<Record<ProfileTextField, TextCapture>>;
     readonly flags: Readonly<Record<ProfileFlag, TriState>>;
+    /** Bio tirée d'un fichier (PDF textuel), reprise dans la provenance ; le fichier n'est pas conservé. */
+    readonly importLabel?: string;
   };
   readonly account: {
     readonly enabled: boolean;
@@ -136,6 +141,64 @@ export const emptyPost = (key: string): PostDraft => ({
   saves: '',
   reach: '',
 });
+
+/**
+ * Publications importées puis modifiées à la main : la source devient la saisie (fiabilité de la saisie, plus prudente)
+ * et la provenance garde la trace du fichier d'origine (ADR-0026).
+ */
+export function editedPosts(posts: AuditDraft['posts']): AuditDraft['posts'] {
+  if (posts.source !== 'export') return posts;
+  return { ...posts, source: 'manual_entry', importLabel: posts.importLabel ? `${posts.importLabel}, puis modifié à la saisie` : undefined };
+}
+
+/** Textes retenus d'un PDF textuel, vérifiés par l'utilisateur (ADR-0036). */
+export type PdfTextsChoice = {
+  /** Paragraphe(s) retenu(s) comme bio du profil, null si aucun. */
+  readonly bio: string | null;
+  /** Une publication par paragraphe retenu : légende et date (AAAA-MM-JJ, vide = inconnue). */
+  readonly captions: readonly { readonly text: string; readonly date: string }[];
+  /** Fichier d'origine pour la provenance : nom et empreinte SHA-256. */
+  readonly fileName: string;
+  readonly sha256: string;
+};
+
+/**
+ * Textes d'un PDF versés dans la saisie : bio du profil et légendes (format « Autre », mesures N/D ; date indiquée par
+ * l'utilisateur, sans quoi la publication n'est pas analysée). Source « saisie » (texte corrigeable, publication non
+ * garantie) ; provenance : nom et empreinte du fichier.
+ */
+export function applyPdfTexts(d: AuditDraft, choice: PdfTextsChoice, newKey: (index: number) => string): AuditDraft {
+  const file = `PDF « ${choice.fileName} », empreinte SHA-256 ${choice.sha256.slice(0, 12)}`;
+  let next = d;
+  if (choice.bio !== null && choice.bio.trim() !== '') {
+    next = {
+      ...next,
+      profile: {
+        ...next.profile,
+        enabled: true,
+        source: 'manual_entry',
+        text: { ...next.profile.text, bio: { value: choice.bio.trim(), absent: false } },
+        importLabel: `bio tirée du ${file}`,
+      },
+    };
+  }
+  const captions = choice.captions.map((c) => ({ text: c.text.trim(), date: c.date.trim() })).filter((c) => c.text !== '');
+  if (captions.length > 0) {
+    const posts = editedPosts(next.posts);
+    const label = `légendes tirées du ${file}`;
+    next = {
+      ...next,
+      posts: {
+        ...posts,
+        enabled: true,
+        source: 'manual_entry',
+        items: [...posts.items, ...captions.map((c, i): PostDraft => ({ ...emptyPost(newKey(i)), format: 'other', caption: c.text, date: c.date }))],
+        importLabel: posts.importLabel ? `${posts.importLabel} ; ${label}` : label,
+      },
+    };
+  }
+  return next;
+}
 
 export type DraftIssue = { readonly field: string; readonly message: string };
 
@@ -194,6 +257,9 @@ export type AuditContext = {
 };
 
 /** Visuels retenus : section activée, au moins un visuel, type d'audit comprenant la dimension visuelle. */
+/** Publications saisies sans date : le moteur ne les analyse pas (elles ne peuvent être situées dans la période). */
+export const undatedPosts = (d: AuditDraft): number => (d.posts.enabled ? d.posts.items.filter((p) => p.date.trim() === '').length : 0);
+
 const imagesUsed = (d: AuditDraft): boolean => d.images.enabled && d.images.items.length > 0 && VISUAL_TYPES.has(d.type);
 
 const capture = (c: TextCapture): string | null | undefined => (c.absent ? null : c.value.trim() === '' ? undefined : c.value.trim());
@@ -231,7 +297,8 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
       ...ref(
         d.profile.source,
         d.profile.source === 'screenshot' ? 'import' : 'manual_entry',
-        `Profil ${platformLabel} relevé le ${date} (${d.profile.source === 'screenshot' ? 'capture' : 'saisie'})`,
+        `Profil ${platformLabel} relevé le ${date} (${d.profile.source === 'screenshot' ? 'capture' : 'saisie'}` +
+          (d.profile.importLabel ? ` ; ${d.profile.importLabel})` : ')'),
         bio ? `Bio : ${bio.slice(0, 900)}` : null,
       ),
       name: capture(t.name),

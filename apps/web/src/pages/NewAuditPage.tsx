@@ -4,13 +4,17 @@ import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
+  applyPdfTexts,
   AUDIT_TYPE_LABELS,
   DRAFT_AUDIT_TYPES,
+  editedPosts,
   emptyDraft,
   emptyPost,
   PROFILE_FLAGS,
   PROFILE_TEXT_FIELDS,
   toAuditData,
+  TEXT_TYPES,
+  undatedPosts,
   validateDraft,
   VISUAL_TYPES,
   type AuditDraft,
@@ -33,6 +37,7 @@ import { PLATFORMS, type Platform } from '../data/social';
 import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
 import { canManage, type WorkspaceDetail } from '../data/workspace-detail';
 import { ImportPosts } from '../features/imports/ImportPosts';
+import { ImportPdfTexts } from '../features/imports/ImportPdfTexts';
 import { AuditImages } from '../features/audit/AuditImages';
 import { useBrandKit } from '../data/useBrand';
 import { useSaveAuditOrQueue } from '../offline/useOutbox';
@@ -79,15 +84,6 @@ function Step({ title, children }: { title: string; children: ReactNode }) {
       {children}
     </Card>
   );
-}
-
-/**
- * Publications importées puis modifiées à la main : la source devient la saisie (fiabilité de la saisie, plus prudente)
- * et la provenance garde la trace du fichier d'origine.
- */
-function edited(posts: AuditDraft['posts']): AuditDraft['posts'] {
-  if (posts.source !== 'export') return posts;
-  return { ...posts, source: 'manual_entry', importLabel: posts.importLabel ? `${posts.importLabel}, puis modifié à la saisie` : undefined };
 }
 
 function issueFor(issues: readonly DraftIssue[], field: string): string | undefined {
@@ -192,6 +188,15 @@ function Editor({
 
       {step === 2 ? (
         <>
+          {TEXT_TYPES.has(draft.type) ? (
+            <Step title="Textes d’un PDF">
+              <ImportPdfTexts
+                periodStart={draft.periodStart}
+                periodEnd={draft.periodEnd}
+                onUse={(choice) => setDraft((d) => applyPdfTexts(d, choice, () => `pdf-${++postSeq}`))}
+              />
+            </Step>
+          ) : null}
           <Step title="Profil">
             <label className="flex items-center gap-3">
               <input
@@ -335,7 +340,7 @@ function Editor({
                 <ol className="flex flex-col gap-4">
                   {draft.posts.items.map((p, i) => {
                     const set = (patch: Partial<typeof p>) =>
-                      update({ posts: { ...edited(draft.posts), items: draft.posts.items.map((x) => (x.key === p.key ? { ...x, ...patch } : x)) } });
+                      update({ posts: { ...editedPosts(draft.posts), items: draft.posts.items.map((x) => (x.key === p.key ? { ...x, ...patch } : x)) } });
                     return (
                       <li key={p.key} className="flex flex-col gap-3 rounded-button border border-border p-4">
                         <div className="flex items-center justify-between">
@@ -345,7 +350,7 @@ function Editor({
                             size="sm"
                             icon={<Trash2 aria-hidden className="size-5" />}
                             aria-label={`Retirer la publication ${i + 1}`}
-                            onClick={() => update({ posts: { ...edited(draft.posts), items: draft.posts.items.filter((x) => x.key !== p.key) } })}
+                            onClick={() => update({ posts: { ...editedPosts(draft.posts), items: draft.posts.items.filter((x) => x.key !== p.key) } })}
                           >
                             Retirer
                           </Button>
@@ -389,7 +394,7 @@ function Editor({
                   <Button
                     variant="secondary"
                     icon={<Plus aria-hidden className="size-5" />}
-                    onClick={() => update({ posts: { ...edited(draft.posts), items: [...draft.posts.items, emptyPost(`pub-${++postSeq}`)] } })}
+                    onClick={() => update({ posts: { ...editedPosts(draft.posts), items: [...draft.posts.items, emptyPost(`pub-${++postSeq}`)] } })}
                   >
                     Ajouter une publication
                   </Button>
@@ -433,10 +438,16 @@ function Editor({
             <li>
               {AUDIT_TYPE_LABELS[draft.type]} · {draft.platform || 'réseau non précisé'} · du {draft.periodStart} au {draft.periodEnd}
             </li>
-            <li>Profil : {draft.profile.enabled ? 'relevé' : 'non relevé'}</li>
+            <li>
+              Profil : {draft.profile.enabled ? 'relevé' : 'non relevé'}
+              {draft.profile.enabled && draft.profile.importLabel ? ' (bio tirée d’un PDF)' : ''}
+            </li>
             <li>Statistiques du compte : {draft.account.enabled ? 'renseignées' : 'non renseignées'}</li>
             <li>
               Publications : {draft.posts.enabled ? `${draft.posts.items.length} (${draft.posts.complete ? 'liste complète' : 'échantillon'})` : 'aucune'}
+              {undatedPosts(draft) > 0
+                ? ` · ${undatedPosts(draft)} sans date, non analysée${undatedPosts(draft) > 1 ? 's' : ''} : ajoutez la date de publication`
+                : ''}
             </li>
             {VISUAL_TYPES.has(draft.type) ? (
               <li>
