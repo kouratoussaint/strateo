@@ -1,7 +1,7 @@
 import { runCoreAudit } from '@strateo/audit-engine';
 import { describe, expect, it } from 'vitest';
 import { describeReason } from './describe';
-import { applyPdfTexts, emptyDraft, emptyPost, TEXT_TYPES, toAuditData, undatedPosts, validateDraft, type AuditDraft, type ImageDraft } from './draft';
+import { applyPdfTexts, emptyDraft, emptyPost, OBJECTIVE_TYPES, TEXT_TYPES, toAuditData, undatedPosts, validateDraft, type AuditDraft, type ImageDraft } from './draft';
 import { FRAMEWORK } from './framework';
 import { parseFrenchNumber } from './numbers';
 import { toSavePayload } from './payload';
@@ -197,6 +197,60 @@ describe('textes d’un PDF (ADR-0036)', () => {
     expect(d.profile.importLabel).toBeUndefined();
     expect(applyPdfTexts(start, { bio: '  ', captions: [{ text: ' ', date: '2026-11-04' }], fileName: 'p.pdf', sha256: sha }, () => 'x')).toBe(start);
     expect([...TEXT_TYPES].sort()).toEqual(['full', 'profile', 'prospect', 'text']);
+  });
+});
+
+describe('objectifs chiffrés', () => {
+  // 8 publications datées (liste complète) sur novembre ; statistiques du compte de la période.
+  const withData = (objectives: Partial<AuditDraft['objectives']>): AuditDraft =>
+    draft({
+      account: { enabled: true, source: 'manual_entry', followersStart: '1 000', followersEnd: '1 250', reach: '10 000', interactions: '320' },
+      posts: {
+        enabled: true,
+        source: 'manual_entry',
+        complete: true,
+        items: [2, 5, 9, 12, 16, 19, 23, 26].map((day, i) => ({ ...emptyPost(`p${i}`), date: `2026-11-${String(day).padStart(2, '0')}`, time: '18:00' })),
+      },
+      objectives: { postsPerWeek: '', engagementRateReach: '', engagementRateFollowers: '', none: false, ...objectives },
+    });
+  const scores = (d: AuditDraft) => {
+    const result = runCoreAudit(FRAMEWORK, toAuditData(d, ctx()).data);
+    const of = (id: string) => result.criteria.find((c) => c.criterionId === id);
+    return { regularity001: of('REGULARITY_001'), regularity010: of('REGULARITY_010'), engagement001: of('ENGAGEMENT_001') };
+  };
+
+  it('objectifs déclarés : fréquence et engagement rapportés à l’objectif, objectifs définis', () => {
+    const d = withData({ postsPerWeek: '2', engagementRateReach: '4' });
+    const { data, sources } = toAuditData(d, ctx());
+    expect(data.objectives).toMatchObject({ source: 'manual_entry', postsPerWeek: 2, engagementRateReach: 4 });
+    expect(data.objectives).not.toHaveProperty('engagementRateFollowers');
+    expect(sources.map((x) => x.provenance)).toContain('Objectifs chiffrés déclarés à la saisie');
+    const s = scores(d);
+    // 8 publications en 30 jours ≈ 1,87 par semaine, soit 93 % de l'objectif ; engagement 3,2 % pour 4 % visés (80 %).
+    expect(s.regularity001).toMatchObject({ status: 'evaluated', score: 75 });
+    expect(s.engagement001).toMatchObject({ status: 'evaluated', score: 75 });
+    expect(s.regularity010).toMatchObject({ status: 'evaluated', score: 100 });
+  });
+
+  it('« aucun objectif » est un constat (0) ; champs vides : non renseignés (N/D) ; hors périmètre : ignorés', () => {
+    const none = scores(withData({ none: true, postsPerWeek: '2' }));
+    expect(none.regularity010).toMatchObject({ status: 'evaluated', score: 0 });
+    expect(none.regularity001?.status).toBe('unavailable');
+    const empty = withData({});
+    expect(toAuditData(empty, ctx()).data.objectives).toBeUndefined();
+    expect(scores(empty).regularity010?.status).toBe('unavailable');
+    expect(toAuditData({ ...withData({ postsPerWeek: '2' }), type: 'text' }, ctx()).data.objectives).toBeUndefined();
+    expect([...OBJECTIVE_TYPES].sort()).toEqual(['full', 'performance', 'prospect']);
+  });
+
+  it('contrôles : objectif supérieur à 0, 100 publications par semaine au plus', () => {
+    const fields = (d: AuditDraft) => validateDraft(d).map((i) => i.field).filter((f) => f.startsWith('objectives.'));
+    expect(fields(withData({ postsPerWeek: '0', engagementRateReach: 'beaucoup', engagementRateFollowers: '2,5' }))).toEqual([
+      'objectives.postsPerWeek',
+      'objectives.engagementRateReach',
+    ]);
+    expect(fields(withData({ postsPerWeek: '150' }))).toEqual(['objectives.postsPerWeek']);
+    expect(fields(withData({ postsPerWeek: '0', none: true }))).toEqual([]);
   });
 });
 

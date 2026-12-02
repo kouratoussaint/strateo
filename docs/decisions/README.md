@@ -43,3 +43,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0036](ADR-0036-pdf-textuel.md) | PDF textuel lu sur l'appareil : lecteur minimal maison à parité Web et Android, limites contre les fichiers piégés | Acceptée (Web et Android) |
 | [0037](ADR-0037-notifications.md) | Notifications : rappels des tâches et audits synchronisés créés à la demande, sans tâche planifiée ni service tiers | Acceptée (données, Web et Android) |
 | [0038](ADR-0038-administration.md) | Administration : vue d'ensemble agrégée (sans donnée personnelle), quotas, erreurs, versions et fonctions, réservée aux personnes désignées | Acceptée (données, page Web) |
+| [0039](ADR-0039-objectifs-chiffres.md) | Objectifs chiffrés dans la saisie de l'audit : « non renseigné » (N/D) distinct de « aucun objectif » (constat) | Acceptée (Web et Android) |

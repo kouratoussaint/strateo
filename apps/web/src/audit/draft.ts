@@ -1,4 +1,4 @@
-import type { AuditData, AuditType, BrandData, ImageData, ProfileData, SourceRef } from '@strateo/audit-engine';
+import type { AuditData, AuditType, BrandData, ImageData, ObjectivesData, ProfileData, SourceRef } from '@strateo/audit-engine';
 import type { PostFormat } from '@strateo/analytics-engine';
 import type { EvidenceSource } from '@strateo/score-engine';
 import type { Platform } from '../data/social';
@@ -10,6 +10,13 @@ export const DRAFT_AUDIT_TYPES = ['full', 'profile', 'visual', 'text', 'performa
 
 /** Types dont le périmètre comprend la dimension visuelle (visuels publiés, kit de marque). */
 export const VISUAL_TYPES: ReadonlySet<DraftAuditType> = new Set(['full', 'visual', 'prospect']);
+
+/** Types dont le périmètre comprend la régularité ou l'engagement : objectifs chiffrés proposés à la saisie. */
+export const OBJECTIVE_TYPES: ReadonlySet<DraftAuditType> = new Set(['full', 'performance', 'prospect']);
+
+/** Objectifs chiffrés de la période : publications par semaine, taux d'engagement visés (%). */
+export const OBJECTIVE_FIELDS = ['postsPerWeek', 'engagementRateReach', 'engagementRateFollowers'] as const;
+export type ObjectiveField = (typeof OBJECTIVE_FIELDS)[number];
 
 /** Types dont le périmètre comprend la bio ou les légendes : textes d'un PDF proposés à la saisie (ADR-0036). */
 export const TEXT_TYPES: ReadonlySet<DraftAuditType> = new Set(['full', 'profile', 'text', 'prospect']);
@@ -104,6 +111,11 @@ export type AuditDraft = {
     readonly importLabel?: string;
   };
   readonly images: { readonly enabled: boolean; readonly items: readonly ImageDraft[] };
+  /**
+   * Objectifs chiffrés déclarés (vide = non renseigné, N/D) ; « none » : aucun objectif chiffré n'est défini (constat,
+   * noté par REGULARITY_010), à ne pas confondre avec une absence de saisie.
+   */
+  readonly objectives: Readonly<Record<ObjectiveField, string>> & { readonly none: boolean };
   /** L'utilisateur atteste que les données proviennent de sources autorisées. */
   readonly attested: boolean;
 };
@@ -125,6 +137,7 @@ export function emptyDraft(params: { type: DraftAuditType; platform: Platform | 
     account: { enabled: false, source: 'manual_entry', followersStart: '', followersEnd: '', reach: '', interactions: '' },
     posts: { enabled: false, source: 'manual_entry', complete: false, items: [] },
     images: { enabled: false, items: [] },
+    objectives: { postsPerWeek: '', engagementRateReach: '', engagementRateFollowers: '', none: false },
     attested: false,
   };
 }
@@ -230,6 +243,14 @@ export function validateDraft(d: AuditDraft): DraftIssue[] {
   const anyData =
     d.profile.enabled || d.account.enabled || (d.posts.enabled && d.posts.items.length > 0) || imagesUsed(d);
   if (!anyData) issues.push({ field: 'data', message: 'Renseignez au moins le profil, le compte, une publication ou un visuel.' });
+  if (OBJECTIVE_TYPES.has(d.type) && !d.objectives.none) {
+    for (const f of OBJECTIVE_FIELDS) {
+      const v = parseFrenchNumber(d.objectives[f]);
+      if (v === undefined) continue;
+      if (Number.isNaN(v) || v <= 0) issues.push({ field: `objectives.${f}`, message: 'Objectif supérieur à 0 attendu.' });
+      else if (f === 'postsPerWeek' && v > 100) issues.push({ field: `objectives.${f}`, message: '100 publications par semaine au plus.' });
+    }
+  }
   if (!d.attested) issues.push({ field: 'attested', message: 'Confirmez que les données proviennent de sources autorisées.' });
   return issues;
 }
@@ -400,6 +421,30 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
         })
       : undefined;
 
+  // Objectifs chiffrés : déclarés à la saisie ; « aucun » est un constat (REGULARITY_010), le vide reste N/D.
+  let objectives: ObjectivesData | undefined;
+  if (OBJECTIVE_TYPES.has(d.type)) {
+    const values = Object.fromEntries(OBJECTIVE_FIELDS.map((f) => [f, parseFrenchNumber(d.objectives[f])])) as Record<
+      ObjectiveField,
+      number | undefined
+    >;
+    if (d.objectives.none) {
+      objectives = {
+        ...ref('manual_entry', 'manual_entry', 'Objectifs déclarés à la saisie : aucun objectif chiffré défini', null),
+        postsPerWeek: null,
+        engagementRateReach: null,
+        engagementRateFollowers: null,
+      };
+    } else if (OBJECTIVE_FIELDS.some((f) => values[f] !== undefined)) {
+      objectives = withDefined({
+        ...ref('manual_entry', 'manual_entry', 'Objectifs chiffrés déclarés à la saisie', null),
+        postsPerWeek: values.postsPerWeek,
+        engagementRateReach: values.engagementRateReach,
+        engagementRateFollowers: values.engagementRateFollowers,
+      });
+    }
+  }
+
   const data: AuditData = withDefined({
     type: d.type,
     platform: d.platform || null,
@@ -412,6 +457,7 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
     account,
     posts,
     images,
+    objectives,
   }) as AuditData;
   return { data, sources };
 }

@@ -332,6 +332,78 @@ void main() {
     );
   });
 
+  group('objectifs chiffrés', () {
+    // 8 publications datées (liste complète) sur novembre ; statistiques du compte de la période (parité Web).
+    AuditDraft withData({Map<String, String> objectives = const {}, bool none = false}) {
+      final d = draft()
+        ..accountEnabled = true
+        ..followersStart = '1 000'
+        ..followersEnd = '1 250'
+        ..accountReach = '10 000'
+        ..interactions = '320'
+        ..postsEnabled = true
+        ..postsComplete = true
+        ..objectivesNone = none;
+      for (final (i, day) in [2, 5, 9, 12, 16, 19, 23, 26].indexed) {
+        d.posts.add(
+          PostDraft('p$i')
+            ..date = '2026-11-${day.toString().padLeft(2, '0')}'
+            ..time = '18:00',
+        );
+      }
+      d.objectives.addAll(objectives);
+      return d;
+    }
+
+    ({CriterionEvaluation r001, CriterionEvaluation r010, CriterionEvaluation e001}) scores(AuditDraft d) {
+      final result = runCoreAudit(framework(), toAuditData(d, ctx()).data);
+      CriterionEvaluation of(String id) => result.criteria.singleWhere((c) => c.criterionId == id);
+      return (r001: of('REGULARITY_001'), r010: of('REGULARITY_010'), e001: of('ENGAGEMENT_001'));
+    }
+
+    test('objectifs déclarés : fréquence et engagement rapportés à l’objectif, objectifs définis', () {
+      final d = withData(objectives: {'postsPerWeek': '2', 'engagementRateReach': '4'});
+      final (:data, :sources) = toAuditData(d, ctx());
+      expect(data.objectives!.ref.source, sc.EvidenceSource.manualEntry);
+      expect((data.objectives!.postsPerWeek, data.objectives!.engagementRateReach), (2, 4));
+      expect(data.objectives!.engagementRateFollowers, isNull);
+      expect([for (final x in sources) x.provenance], contains('Objectifs chiffrés déclarés à la saisie'));
+      final s = scores(d);
+      expect((s.r001.status, s.r001.score), ('evaluated', 75));
+      expect((s.e001.status, s.e001.score), ('evaluated', 75));
+      expect((s.r010.status, s.r010.score), ('evaluated', 100));
+    });
+
+    test('« aucun objectif » est un constat (0) ; champs vides : non renseignés (N/D) ; hors périmètre : ignorés', () {
+      final none = scores(withData(none: true, objectives: {'postsPerWeek': '2'}));
+      expect((none.r010.status, none.r010.score), ('evaluated', 0));
+      expect(none.r001.status, 'unavailable');
+      final empty = withData();
+      expect(toAuditData(empty, ctx()).data.objectives, isNull);
+      expect(scores(empty).r010.status, 'unavailable');
+      final text = withData(objectives: {'postsPerWeek': '2'})..type = 'text';
+      expect(toAuditData(text, ctx()).data.objectives, isNull);
+      expect(objectiveAuditTypes, {'full', 'performance', 'prospect'});
+    });
+
+    test('contrôles : objectif supérieur à 0, 100 publications par semaine au plus', () {
+      List<String> fields(AuditDraft d) => [
+        for (final i in validateDraft(d))
+          if (i.field.startsWith('objectives.')) i.field,
+      ];
+      expect(
+        fields(
+          withData(
+            objectives: {'postsPerWeek': '0', 'engagementRateReach': 'beaucoup', 'engagementRateFollowers': '2,5'},
+          ),
+        ),
+        ['objectives.postsPerWeek', 'objectives.engagementRateReach'],
+      );
+      expect(fields(withData(objectives: {'postsPerWeek': '150'})), ['objectives.postsPerWeek']);
+      expect(fields(withData(none: true, objectives: {'postsPerWeek': '0'})), isEmpty);
+    });
+  });
+
   group('textes d’un PDF (ADR-0036)', () {
     final sha = 'abcdef0123456789' * 4;
 
@@ -628,6 +700,37 @@ void main() {
         ),
         hasLength(1),
       );
+    });
+
+    testWidgets('objectifs chiffrés : saisis, contrôlés, repris dans la vérification et l’enregistrement', (
+      tester,
+    ) async {
+      final f = await start(tester);
+      await tapText(tester, 'Maison Lysa');
+      await tapText(tester, 'Nouvel audit');
+      await tester.pumpAndSettle();
+      await choose(tester, 'Type d’audit', 'Performances');
+      await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
+      await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
+      await tapText(tester, 'Continuer');
+      await reveal(tester, find.text('Objectifs chiffrés'));
+      await enter(tester, 'Publications par semaine visées', '0');
+      await enter(tester, 'Taux d’engagement visé sur la portée (%)', '4');
+      await tapText(tester, 'Vérifier');
+      expect(find.text('Objectifs : 2 renseigné(s)'), findsOneWidget);
+      await tapText(tester, 'Ces données proviennent de sources que j’ai le droit d’utiliser');
+      await tapText(tester, 'Analyser');
+      expect(find.textContaining('Objectif supérieur à 0 attendu.'), findsWidgets);
+      await tapText(tester, 'Retour');
+      await enter(tester, 'Publications par semaine visées', '3');
+      await tapText(tester, 'Vérifier');
+      await tapText(tester, 'Analyser');
+      expect(find.text('Étape 4 sur 4'), findsOneWidget);
+      await tapText(tester, 'Enregistrer l’audit');
+      final provenances = [
+        for (final x in f.audits.saveCalls.single['sources']! as List) '${(x as Map)['provenance']}',
+      ];
+      expect(provenances, contains('Objectifs chiffrés déclarés à la saisie'));
     });
 
     testWidgets('espace archivé : pas de nouvel audit', (tester) async {
