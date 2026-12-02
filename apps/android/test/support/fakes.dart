@@ -18,6 +18,7 @@ import 'package:strateo_app/offline/connectivity.dart';
 import 'package:strateo_app/offline/outbox.dart';
 import 'package:strateo_app/offline/read_cache.dart';
 import 'package:strateo_app/brand/logo.dart';
+import 'package:strateo_app/tools/decode_image.dart';
 import 'package:strateo_app/data/brand.dart';
 import 'package:strateo_app/report/share.dart';
 
@@ -841,6 +842,7 @@ class Fakes {
     account: account,
     brand: brand,
     themeStore: themeStore,
+    decodeImage: (bytes) async => decodeImageBytes(bytes),
     prepareLogoBytes: (bytes) async => prepareLogo(
       bytes,
       reduce: (b, format) {

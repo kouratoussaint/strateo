@@ -215,8 +215,8 @@ void main() {
       await start(tester, fakes: signedIn());
       expect(find.text('Bonjour Awa Ouédraogo'), findsOneWidget);
       final labels = tester.widgetList<NavigationDestination>(find.byType(NavigationDestination)).map((d) => d.label);
-      expect(labels, ['Accueil', 'Profil']);
-      for (final future in ['Audits', 'Clients', 'Conseils', 'Outils', 'Notifications']) {
+      expect(labels, ['Accueil', 'Outils', 'Profil']);
+      for (final future in ['Audits', 'Clients', 'Conseils', 'Notifications']) {
         expect(find.text(future), findsNothing);
       }
       expect(allText(tester), isNot(matches(RegExp(r'\d+\s*/\s*100|%'))));
