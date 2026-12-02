@@ -7,11 +7,20 @@ async function asset(path: string): Promise<Uint8Array> {
   return new Uint8Array(await res.arrayBuffer());
 }
 
+export type ReportLogos = { readonly client: Uint8Array | null; readonly preparer: Uint8Array | null };
+
 /** Génère le rapport sur l'appareil (aucune donnée envoyée) et lance son téléchargement. */
-export async function downloadReport(input: ReportInput): Promise<{ fileName: string; bytes: number }> {
+export async function downloadReport(
+  input: ReportInput,
+  logos: ReportLogos = { client: null, preparer: null },
+): Promise<{ fileName: string; bytes: number }> {
   const [regular, semibold, symbol] = await Promise.all([asset('pdf/Inter-Regular.ttf'), asset('pdf/Inter-SemiBold.ttf'), asset('pdf/symbole.png')]);
   const model = buildReport(input);
-  const pdf = await renderReportPdf(model, { regular, semibold, symbol }, input.generatedAt);
+  const pdf = await renderReportPdf(
+    model,
+    { regular, semibold, symbol, clientLogo: logos.client, preparerLogo: logos.preparer },
+    input.generatedAt,
+  );
   const url = URL.createObjectURL(new Blob([pdf as BlobPart], { type: 'application/pdf' }));
   try {
     const link = document.createElement('a');

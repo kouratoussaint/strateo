@@ -7,7 +7,18 @@ import { createStore, del, get, set } from 'idb-keyval';
  * Copie sur l'appareil des données déjà consultées (ADR-0031), pour les relire sans réseau. Seules les lectures
  * réussies de ces familles sont conservées ; les clés contiennent toujours l'identifiant du compte.
  */
-export const PERSISTED_QUERIES: ReadonlySet<string> = new Set(['profile', 'sectors', 'workspaces', 'workspace', 'audits', 'audit', 'plan']);
+export const PERSISTED_QUERIES: ReadonlySet<string> = new Set([
+  'profile',
+  'sectors',
+  'workspaces',
+  'workspace',
+  'audits',
+  'audit',
+  'plan',
+  // Kit de marque et logo du préparateur (rapport PDF généré hors connexion, ADR-0033).
+  'brandKit',
+  'myLogo',
+]);
 
 /** Durée de conservation : au-delà, la copie est ignorée et supprimée au chargement suivant. */
 export const QUERY_CACHE_MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000;

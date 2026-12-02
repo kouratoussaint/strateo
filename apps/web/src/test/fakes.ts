@@ -17,6 +17,8 @@ import type { AuditDetail, AuditRepository, AuditSummary, StoredRecommendation }
 import type { SaveAuditPayload } from '../audit/payload';
 import type { AccountRepository } from '../data/account';
 import { MemoryOutboxStore } from '../offline/outbox';
+import type { ImageFormat, Logo, LogoCodec } from '../brand/logo';
+import { EMPTY_BRAND_KIT, validateBrandKit, type BrandKit, type BrandKitPatch, type BrandRepository } from '../data/brand';
 import { sortTasks, type ActionPlan, type NewPlan, type PlanRepository, type TaskStatus } from '../data/plans';
 
 type Account = { id: string; email: string; password: string; confirmed: boolean; displayName: string };
@@ -643,6 +645,81 @@ export class FakeAccount implements AccountRepository {
   }
 }
 
+/** Kit de marque et logos en mémoire, avec les règles de la base (gestionnaires de l'espace, titulaire du logo). */
+export class FakeBrand implements BrandRepository {
+  readonly kits = new Map<string, BrandKit>();
+  readonly logos = new Map<string, Logo>();
+  failNext: DataError['kind'] | null = null;
+
+  constructor(
+    private readonly auth: FakeAuth,
+    private readonly store: FakeWorkspaces,
+  ) {}
+
+  private fail() {
+    const kind = this.failNext;
+    if (kind) {
+      this.failNext = null;
+      throw new DataError(kind);
+    }
+  }
+
+  private manageable(workspaceId: string) {
+    return this.store.rows.some((w) => w.id === workspaceId && w.ownerId === this.auth.user?.id && !w.archived);
+  }
+
+  async kit(workspaceId: string) {
+    this.fail();
+    if (!this.store.rows.some((w) => w.id === workspaceId && w.ownerId === this.auth.user?.id)) return null;
+    return this.kits.get(workspaceId) ?? null;
+  }
+
+  async saveKit(workspaceId: string, patch: BrandKitPatch) {
+    this.fail();
+    const invalid = validateBrandKit(patch);
+    if (invalid) throw invalid;
+    if (!this.manageable(workspaceId)) throw new DataError('forbidden');
+    this.kits.set(workspaceId, { ...(this.kits.get(workspaceId) ?? EMPTY_BRAND_KIT), ...patch });
+  }
+
+  async setKitLogo(workspaceId: string, logo: Logo | null) {
+    this.fail();
+    if (!this.manageable(workspaceId)) throw new DataError('forbidden');
+    this.kits.set(workspaceId, { ...(this.kits.get(workspaceId) ?? EMPTY_BRAND_KIT), logo });
+  }
+
+  async myLogo(userId: string) {
+    this.fail();
+    return userId === this.auth.user?.id ? (this.logos.get(userId) ?? null) : null;
+  }
+
+  async setMyLogo(userId: string, logo: Logo | null) {
+    this.fail();
+    if (userId !== this.auth.user?.id) throw new DataError('forbidden');
+    if (logo) this.logos.set(userId, logo);
+    else this.logos.delete(userId);
+  }
+}
+
+/** Réduction simulée : le PNG « réduit » est fourni par le test (jsdom ne dessine pas). */
+export class FakeLogoCodec implements LogoCodec {
+  readonly calls: { format: ImageFormat; max: number }[] = [];
+  /** PNG renvoyé (1 × 1 transparent par défaut) ; une erreur simule une image illisible. */
+  output: Uint8Array | Error = TINY_PNG;
+
+  async toPng(_bytes: Uint8Array, format: ImageFormat, max: number) {
+    this.calls.push({ format, max });
+    if (this.output instanceof Error) throw this.output;
+    return this.output;
+  }
+}
+
+/** PNG 1 × 1 valide. */
+export const TINY_PNG = Uint8Array.from(
+  atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='),
+  (c) => c.charCodeAt(0),
+);
+
 export function fakeServices(): {
   services: AppServices;
   auth: FakeAuth;
@@ -653,6 +730,8 @@ export function fakeServices(): {
   plans: FakePlans;
   account: FakeAccount;
   outbox: MemoryOutboxStore;
+  brand: FakeBrand;
+  logoCodec: FakeLogoCodec;
 } {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
@@ -665,9 +744,13 @@ export function fakeServices(): {
   };
   const account = new FakeAccount(auth, profiles, workspaces, audits);
   const outbox = new MemoryOutboxStore();
+  const brand = new FakeBrand(auth, workspaces);
+  const logoCodec = new FakeLogoCodec();
   return {
-    services: { auth, profiles, workspaces, workspaceDetail, audits, plans, account, outbox },
+    services: { auth, profiles, workspaces, workspaceDetail, audits, plans, account, outbox, brand, logoCodec },
     outbox,
+    brand,
+    logoCodec,
     auth,
     profiles,
     workspaces,

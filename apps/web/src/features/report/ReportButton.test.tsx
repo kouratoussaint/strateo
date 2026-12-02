@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../../test/axe';
-import { fakeServices, onboard } from '../../test/fakes';
+import { fakeServices, onboard, TINY_PNG } from '../../test/fakes';
 import { renderApp } from '../../test/render-app';
 
 const downloadReport = vi.fn();
@@ -37,7 +37,21 @@ describe('rapport PDF depuis la page d’audit', () => {
     expect(input).toMatchObject({ workspaceName: 'Maison Lysa', preparedBy: 'Awa', plan: null, timezone: 'Africa/Ouagadougou' });
     expect((input.audit as { id: string }).id).toBe('audit-1');
     expect(input.generatedAt).toBeInstanceOf(Date);
+    expect(downloadReport.mock.calls[0]?.[1]).toEqual({ client: null, preparer: null });
     expect(await axeViolations(container)).toEqual([]);
+  });
+
+  it('logos du kit de marque et du préparateur transmis au rapport (ADR-0033)', async () => {
+    downloadReport.mockResolvedValue({ fileName: 'r.pdf', bytes: 1 });
+    const { services, brand, ws, auth } = setup();
+    const png = btoa(String.fromCharCode(...TINY_PNG));
+    brand.kits.set(ws.id, { palette: [], fonts: [], notes: null, logo: { png, sha256: 'a'.repeat(64) } });
+    brand.logos.set(auth.user?.id ?? '', { png, sha256: 'b'.repeat(64) });
+    renderApp('/audits/audit-1', services);
+    await screen.findByText(/Choisissez les recommandations/);
+    fireEvent.click(await screen.findByRole('button', { name: 'Télécharger le rapport PDF' }));
+    await screen.findByText('Rapport enregistré : r.pdf');
+    expect(downloadReport.mock.calls[0]?.[1]).toEqual({ client: TINY_PNG, preparer: TINY_PNG });
   });
 
   it('échec : message clair et nouvelle tentative possible', async () => {

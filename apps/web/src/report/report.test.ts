@@ -10,8 +10,8 @@ import type { AuditDetail, StoredRecommendation } from '../data/audits';
 import type { ActionPlan } from '../data/plans';
 import { buildReport, reportFileName, type Block, type ReportInput } from './model';
 import fontkit from '@pdf-lib/fontkit';
-import { PDFDocument } from 'pdf-lib';
-import { measure, printable, renderReportPdf, wrap } from './render-pdf';
+import { PDFDict, PDFDocument, PDFName } from 'pdf-lib';
+import { fitBox, measure, printable, renderReportPdf, wrap } from './render-pdf';
 
 /** Ressources intégrées par Vite en URL data: (base64). */
 const bytesOf = (dataUrl: string) => Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0));
@@ -191,6 +191,29 @@ describe('PDF', () => {
     expect(lines.length).toBeGreaterThan(4);
     expect(lines.join('').replace(/[^m]/g, '')).toHaveLength(120);
     expect(lines.at(-1)).toBe('suite');
+  });
+
+  it('logos du client et du préparateur sur la première page ; logo illisible ignoré (ADR-0033)', async () => {
+    const png = Uint8Array.from(
+      atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='),
+      (c) => c.charCodeAt(0),
+    );
+    const images = async (bytes: Uint8Array) => {
+      const doc = await PDFDocument.load(bytes);
+      const xobjects = doc.getPage(0).node.Resources()?.lookup(PDFName.of('XObject'), PDFDict);
+      return xobjects ? xobjects.keys().length : 0;
+    };
+    const data = input();
+    const withLogos = await renderReportPdf(buildReport(data), { ...assets, clientLogo: png, preparerLogo: png }, data.generatedAt);
+    expect(await images(withLogos)).toBe(3);
+    const broken = await renderReportPdf(buildReport(data), { ...assets, clientLogo: Uint8Array.of(1, 2, 3) }, data.generatedAt);
+    expect(await images(broken)).toBe(1);
+    expect(await images(await renderReportPdf(buildReport(data), assets, data.generatedAt))).toBe(1);
+  }, 30_000);
+
+  it('logo contenu dans son cadre, proportions conservées', () => {
+    expect(fitBox(400, 100, 200, 60)).toEqual({ width: 200, height: 50 });
+    expect(fitBox(100, 400, 200, 60)).toEqual({ width: 15, height: 60 });
   });
 
   it('polices et symbole identiques sur le Web et Android (mêmes rapports)', () => {

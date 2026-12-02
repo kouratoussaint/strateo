@@ -12,7 +12,6 @@ import type { ConfigProblem } from './config/supabase-config';
 import { ConfigMissingPage } from './pages/ConfigMissingPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
-import { ProfilePage } from './pages/ProfilePage';
 import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage';
 import { ForgotPasswordPage } from './pages/auth/ForgotPasswordPage';
 import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
@@ -25,6 +24,7 @@ import type { SoundPlayer } from './settings/sounds';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
 
 // Pages hors du chemin critique, chargées à la demande (paquet initial plus léger).
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ default: m.ProfilePage })));
 const ClientsPage = lazy(() => import('./pages/ClientsPage').then((m) => ({ default: m.ClientsPage })));
 const DesignSystemPage = lazy(() => import('./pages/DesignSystemPage').then((m) => ({ default: m.DesignSystemPage })));
 const OnboardingPage = lazy(() => import('./pages/OnboardingPage').then((m) => ({ default: m.OnboardingPage })));
@@ -118,7 +118,7 @@ function AppRoutes() {
       <Route path="/bienvenue" element={<RequireAuth>{page(<OnboardingPage />)}</RequireAuth>} />
       <Route element={<RequireAuth><RequireOnboarding><AppShell /></RequireOnboarding></RequireAuth>}>
         <Route index element={<HomePage />} />
-        <Route path="profil" element={<ProfilePage />} />
+        <Route path="profil" element={page(<ProfilePage />)} />
         <Route path="clients" element={page(<ClientsPage />)} />
         <Route path="espaces/:id" element={page(<WorkspacePage />)} />
         <Route path="espaces/:id/audits/nouveau" element={page(<NewAuditPage />)} />
