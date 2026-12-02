@@ -163,7 +163,7 @@ function ProfileSection({ w, editable }: { w: WorkspaceDetail; editable: boolean
             onChange={(e) => set('sectorId')(e.target.value)}
             options={(sectors.data ?? [{ id: form.sectorId, label: form.sectorId }]).map((s) => ({ value: s.id, label: s.label }))}
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <SelectField
               label="Pays"
               value={form.country}
@@ -205,7 +205,7 @@ function ProfileSection({ w, editable }: { w: WorkspaceDetail; editable: boolean
             error={errors.audience}
             help="Par exemple : étudiants de Ouagadougou, familles, entreprises."
           />
-          <div className="grid gap-4 sm:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <TextField
               label="E-mail professionnel"
               type="email"
@@ -355,7 +355,7 @@ function ObjectivesSection({ w, editable }: { w: WorkspaceDetail; editable: bool
             error={errors.objective}
             help="Par exemple : recevoir plus de commandes sur WhatsApp."
           />
-          <div className="grid gap-4 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <TextField
               label="Indicateur"
               maxLength={METRIC_MAX}

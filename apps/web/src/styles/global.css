@@ -57,9 +57,17 @@
   body {
     @apply bg-background text-body text-fg antialiased;
     font-family: var(--st-font-family);
+    /* Zoom 200 % et largeur 320 px (WCAG 1.4.10) : adresses, @noms et mots longs vont à la ligne plutôt que de
+       déborder. */
+    overflow-wrap: break-word;
     transition:
       background-color var(--st-motion-theme) var(--st-motion-easing),
       color var(--st-motion-theme) var(--st-motion-easing);
+  }
+
+  /* Les groupes de champs peuvent rétrécir comme le reste de la page (largeur minimale du navigateur annulée). */
+  fieldset {
+    min-inline-size: 0;
   }
 
   :focus-visible {

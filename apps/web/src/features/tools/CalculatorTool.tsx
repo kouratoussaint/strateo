@@ -67,7 +67,7 @@ function CalcCard({ calc }: { calc: Calc }) {
   return (
     <Card className="flex flex-col gap-4 p-6">
       <h3 className="text-h3 font-semibold text-fg">{calc.title}</h3>
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
         {calc.fields.map((f, i) => (
           <TextField
             key={f.id}

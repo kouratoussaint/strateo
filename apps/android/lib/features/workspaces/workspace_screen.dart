@@ -597,6 +597,7 @@ class _ObjectivesState extends ConsumerState<_Objectives> {
                       Expanded(
                         child: DropdownButtonFormField<ObjectiveStatus>(
                           initialValue: o.status,
+                          isExpanded: true,
                           decoration: const InputDecoration(labelText: 'État'),
                           items: [
                             for (final s in ObjectiveStatus.values) DropdownMenuItem(value: s, child: Text(s.label)),
@@ -658,13 +659,14 @@ class _ObjectivesState extends ConsumerState<_Objectives> {
             error: _errors['target'],
           ),
           formGap,
-          Row(
+          // Texte agrandi : le bouton passe sous l'échéance plutôt que de l'écraser.
+          Wrap(
+            crossAxisAlignment: WrapCrossAlignment.center,
+            spacing: 8,
             children: [
-              Expanded(
-                child: Text(
-                  _deadline == null ? 'Échéance : aucune' : 'Échéance : ${_formatDate(_deadline!)}',
-                  style: theme.textTheme.bodyMedium,
-                ),
+              Text(
+                _deadline == null ? 'Échéance : aucune' : 'Échéance : ${_formatDate(_deadline!)}',
+                style: theme.textTheme.bodyMedium,
               ),
               TextButton(onPressed: _pickDeadline, child: const Text('Choisir l’échéance')),
             ],

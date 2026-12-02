@@ -1,7 +1,8 @@
 import { ClipboardList, House, Lightbulb, ShieldCheck, UserRound, Users, Wrench, type LucideIcon } from 'lucide-react';
 import type { AccountMode } from '../data/profiles';
 
-export type NavItem = { readonly to: string; readonly label: string; readonly icon: LucideIcon; readonly end?: boolean };
+/** `short` : libellé de la barre inférieure du mobile quand le libellé complet n'y tient pas (320 px, WCAG 1.4.10). */
+export type NavItem = { readonly to: string; readonly label: string; readonly short?: string; readonly icon: LucideIcon; readonly end?: boolean };
 
 export const managesClients = (mode: AccountMode | null | undefined): boolean => mode === 'smm' || mode === 'agency';
 
@@ -19,7 +20,7 @@ export function navItems(mode: AccountMode | null | undefined, admin = false): r
     { to: '/conseils', label: 'Conseils', icon: Lightbulb },
     ...(clients ? [] : [{ to: '/outils', label: 'Outils', icon: Wrench }]),
     // Administration (ADR-0038) : seulement pour les comptes désignés par le propriétaire.
-    ...(admin ? [{ to: '/admin', label: 'Administration', icon: ShieldCheck }] : []),
+    ...(admin ? [{ to: '/admin', label: 'Administration', short: 'Admin', icon: ShieldCheck }] : []),
     { to: '/profil', label: 'Profil', icon: UserRound },
   ];
 }

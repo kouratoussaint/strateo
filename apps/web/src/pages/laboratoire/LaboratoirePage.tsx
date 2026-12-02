@@ -71,7 +71,7 @@ export function LaboratoirePage({ decodeImage }: { decodeImage?: ImageDecoder })
           Les calculs se font dans ce navigateur : rien n’est envoyé ni enregistré, et tout est perdu en quittant la page.
           Les résultats ne reflètent que ce que vous saisissez.
         </Alert>
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <SelectField
             label="Plateforme"
             value={platform ?? ''}

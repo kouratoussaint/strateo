@@ -103,7 +103,7 @@ export function ClientsPage() {
         </Card>
       ) : null}
       {shown.length > 0 ? (
-        <ul className="grid gap-3 sm:grid-cols-2">
+        <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {shown.map((w) => {
             const place = [w.city, countryByCode(w.country)?.label ?? w.country].filter(Boolean).join(', ');
             return (

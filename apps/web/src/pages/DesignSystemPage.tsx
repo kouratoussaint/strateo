@@ -93,7 +93,7 @@ export function DesignSystemPage({ theme, onThemeChange }: { theme: ThemePrefere
       </Section>
 
       <Section title="Champs">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <TextField label="Nom de l’entreprise" required placeholder="Ex. : Boutique Wend-Kuuni" help="Tel qu’il apparaît sur vos pages." />
           <TextField label="Lien du profil" type="url" defaultValue="facebook.com/page" error="Saisissez une adresse complète commençant par https://" />
         </div>
@@ -121,7 +121,7 @@ export function DesignSystemPage({ theme, onThemeChange }: { theme: ThemePrefere
       </Section>
 
       <Section title="Stratéo Score">
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
           <Card>
             <ScoreGauge score={79.6} coverage={95} status="published" reliability={0.83} />
           </Card>
@@ -135,7 +135,7 @@ export function DesignSystemPage({ theme, onThemeChange }: { theme: ThemePrefere
       </Section>
 
       <Section title="Progression d’un audit">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Card>
             <AuditProgress status="analyzing" />
           </Card>
@@ -146,7 +146,7 @@ export function DesignSystemPage({ theme, onThemeChange }: { theme: ThemePrefere
       </Section>
 
       <Section title="États">
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Card>
             <EmptyState
               icon={FileText}

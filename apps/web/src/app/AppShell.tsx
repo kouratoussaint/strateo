@@ -78,20 +78,20 @@ export function AppShell() {
       </div>
       <nav aria-label="Navigation principale mobile" className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface lg:hidden">
         <ul className="flex justify-around">
-          {items.map(({ to, label, icon: Icon, end }) => (
-            <li key={to} className="flex-1">
+          {items.map(({ to, label, short, icon: Icon, end }) => (
+            <li key={to} className="min-w-0 flex-1">
               <NavLink
                 to={to}
                 end={end}
                 className={({ isActive }) =>
                   cn(
-                    'flex min-h-16 flex-col items-center justify-center gap-1 text-secondary font-medium',
+                    'flex min-h-16 flex-col items-center justify-center gap-1 px-0.5 text-center text-secondary font-medium [overflow-wrap:anywhere]',
                     isActive ? 'text-primary-fg' : 'text-fg-muted',
                   )
                 }
               >
                 <Icon aria-hidden className="size-6" />
-                {label}
+                {short ?? label}
               </NavLink>
             </li>
           ))}
