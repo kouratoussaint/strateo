@@ -733,6 +733,50 @@ void main() {
       expect(provenances, contains('Objectifs chiffrés déclarés à la saisie'));
     });
 
+    testWidgets('statistiques du compte importées d’un export quotidien : valeurs établies, provenance', (
+      tester,
+    ) async {
+      final f = await start(tester);
+      final lines = ['Date;Abonnés;Interactions'];
+      for (var day = 1; day <= 30; day++) {
+        lines.add('${day.toString().padLeft(2, '0')}/11/2026;${1000 + day * 5};10');
+      }
+      await tapText(tester, 'Maison Lysa');
+      await tapText(tester, 'Nouvel audit');
+      await tester.pumpAndSettle();
+      await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
+      await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
+      await tapText(tester, 'Continuer');
+      f.fileSource.next = PickedFile('stats.csv', Uint8List.fromList(utf8.encode(lines.join('\n'))));
+      await tapText(tester, 'Choisir un export quotidien');
+      expect(find.text('30 jours de la période sur 30 dans le fichier'), findsOneWidget);
+      expect(find.textContaining('(total du 01/11/2026, premier jour)'), findsOneWidget);
+      expect(find.textContaining('(somme des 30 jours de la période)'), findsOneWidget);
+      await tapText(tester, 'J’ai vérifié les valeurs extraites');
+      await tapText(tester, 'Utiliser ces valeurs');
+      expect(find.text('Statistiques utilisées'), findsOneWidget);
+      await reveal(tester, field('Interactions totales'));
+      expect(tester.widget<TextField>(field('Abonnés au début')).controller!.text, '1005');
+      expect(tester.widget<TextField>(field('Abonnés à la fin')).controller!.text, '1150');
+      expect(tester.widget<TextField>(field('Interactions totales')).controller!.text, '300');
+      await tapText(tester, 'Vérifier');
+      await tapText(tester, 'Ces données proviennent de sources que j’ai le droit d’utiliser');
+      await tapText(tester, 'Analyser');
+      expect(find.text('Étape 4 sur 4'), findsOneWidget);
+      await tapText(tester, 'Enregistrer l’audit');
+      final provenances = [
+        for (final x in f.audits.saveCalls.single['sources']! as List) '${(x as Map)['provenance']}',
+      ];
+      expect(
+        provenances.where(
+          (p) => RegExp(
+            r'^Statistiques du compte .* \(export\) \(export « stats\.csv », empreinte SHA-256 [0-9a-f]{12}\)$',
+          ).hasMatch(p),
+        ),
+        hasLength(1),
+      );
+    });
+
     testWidgets('espace archivé : pas de nouvel audit', (tester) async {
       await start(tester, archived: true);
       await tapText(tester, 'Maison Lysa');

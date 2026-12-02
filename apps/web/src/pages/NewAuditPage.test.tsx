@@ -215,6 +215,41 @@ describe('nouvel audit', () => {
     expect(saved.sources.map((x) => x.provenance)).toContain('Objectifs chiffrés déclarés à la saisie');
   });
 
+  it('statistiques du compte importées d’un export quotidien : valeurs établies, portée à saisir, provenance', async () => {
+    const { services, ws, audits } = setup();
+    const lines = ['Date;Abonnés;Interactions'];
+    for (let day = 1; day <= 30; day += 1) lines.push(`${String(day).padStart(2, '0')}/11/2026;${1000 + day * 5};10`);
+    renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    type('Début de la période', '2026-11-01');
+    type('Fin de la période', '2026-11-30');
+    click('Continuer');
+    await screen.findByRole('heading', { level: 2, name: 'Statistiques du compte sur la période' });
+    fireEvent.change(screen.getByLabelText('Fichier d’export quotidien'), { target: { files: [new File([lines.join('\n')], 'stats.csv')] } });
+    expect(await screen.findByText('30 jours de la période sur 30 dans le fichier')).toBeInTheDocument();
+    expect(screen.getByText('(total du 01/11/2026, premier jour)')).toBeInTheDocument();
+    expect(screen.getByText('(somme des 30 jours de la période)')).toBeInTheDocument();
+    expect(screen.getByText('non importée')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('checkbox', { name: 'J’ai vérifié les valeurs extraites' }));
+    click('Utiliser ces valeurs');
+    expect(await screen.findByText('Statistiques utilisées')).toBeInTheDocument();
+    expect(screen.getByLabelText(label('Abonnés au début'))).toHaveValue('1005');
+    expect(screen.getByLabelText(label('Abonnés à la fin'))).toHaveValue('1150');
+    expect(screen.getByLabelText(label('Interactions totales'))).toHaveValue('300');
+    expect(screen.getByLabelText(label('Origine des statistiques'))).toHaveValue('export');
+    click('Vérifier');
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    fireEvent.click(screen.getByRole('checkbox', { name: /sources que j’ai le droit d’utiliser/ }));
+    click('Analyser');
+    expect(await screen.findByText('Étape 4 sur 4')).toBeInTheDocument();
+    click('Enregistrer l’audit');
+    await heading('Audit complet');
+    const saved = audits.saveCalls[0] as unknown as { sources: { provenance: string }[] };
+    expect(saved.sources.map((x) => x.provenance)).toEqual(
+      expect.arrayContaining([expect.stringMatching(/^Statistiques du compte .* \(export\) \(export « stats\.csv », empreinte SHA-256 [0-9a-f]{12}\)$/)]),
+    );
+  });
+
   it('revenir modifier les données conserve la saisie', async () => {
     const { services, ws } = setup();
     renderApp(`/espaces/${ws.id}/audits/nouveau`, services);

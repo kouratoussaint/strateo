@@ -12,6 +12,7 @@ import '../../app/services.dart';
 import '../../audit/describe.dart';
 import '../../audit/draft.dart';
 import '../../data/brand.dart';
+import '../imports/import_account_stats.dart';
 import '../imports/pdf_texts.dart';
 import 'audit_images.dart';
 import '../../audit/framework.dart';
@@ -384,6 +385,23 @@ class _WizardState extends ConsumerState<_Wizard> {
     ]),
     const SizedBox(height: 16),
     _card('Statistiques du compte sur la période', [
+      ImportAccountStats(
+        periodStart: _d.periodStart,
+        periodEnd: _d.periodEnd,
+        onImport: ({followersStart, followersEnd, interactions, required label}) => setState(() {
+          applyAccountImport(
+            _d,
+            followersStart: followersStart,
+            followersEnd: followersEnd,
+            interactions: interactions,
+            label: label,
+          );
+          // Champs déjà affichés : leurs contrôleurs reprennent les valeurs importées.
+          _controllers['Abonnés au début']?.text = _d.followersStart;
+          _controllers['Abonnés à la fin']?.text = _d.followersEnd;
+          _controllers['Interactions totales']?.text = _d.interactions;
+        }),
+      ),
       _check('J’ai les statistiques du compte', _d.accountEnabled, (v) => _d.accountEnabled = v),
       if (_d.accountEnabled) ...[
         _dropdown('Origine des statistiques', _d.accountSource, const [
@@ -393,7 +411,11 @@ class _WizardState extends ConsumerState<_Wizard> {
         _field(
           'Abonnés au début',
           _d.followersStart,
-          (v) => _d.followersStart = v,
+          (v) => setState(
+            () => _d
+              ..markAccountEdited()
+              ..followersStart = v,
+          ),
           number: true,
           error: _issue('account.followersStart'),
           help: 'Vide = non relevé.',
@@ -401,7 +423,11 @@ class _WizardState extends ConsumerState<_Wizard> {
         _field(
           'Abonnés à la fin',
           _d.followersEnd,
-          (v) => _d.followersEnd = v,
+          (v) => setState(
+            () => _d
+              ..markAccountEdited()
+              ..followersEnd = v,
+          ),
           number: true,
           error: _issue('account.followersEnd'),
           help: 'Vide = non relevé.',
@@ -409,7 +435,11 @@ class _WizardState extends ConsumerState<_Wizard> {
         _field(
           'Portée (comptes touchés)',
           _d.accountReach,
-          (v) => _d.accountReach = v,
+          (v) => setState(
+            () => _d
+              ..markAccountEdited()
+              ..accountReach = v,
+          ),
           number: true,
           error: _issue('account.reach'),
           help: 'Vide = non relevé.',
@@ -417,7 +447,11 @@ class _WizardState extends ConsumerState<_Wizard> {
         _field(
           'Interactions totales',
           _d.interactions,
-          (v) => _d.interactions = v,
+          (v) => setState(
+            () => _d
+              ..markAccountEdited()
+              ..interactions = v,
+          ),
           number: true,
           error: _issue('account.interactions'),
           help: 'Vide = non relevé.',

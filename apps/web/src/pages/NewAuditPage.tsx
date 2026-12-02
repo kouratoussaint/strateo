@@ -4,9 +4,11 @@ import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
 import { useMemo, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
+  applyAccountImport,
   applyPdfTexts,
   AUDIT_TYPE_LABELS,
   DRAFT_AUDIT_TYPES,
+  editedAccount,
   editedPosts,
   emptyDraft,
   emptyPost,
@@ -39,6 +41,7 @@ import { PLATFORMS, type Platform } from '../data/social';
 import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
 import { canManage, type WorkspaceDetail } from '../data/workspace-detail';
 import { ImportPosts } from '../features/imports/ImportPosts';
+import { ImportAccountStats } from '../features/imports/ImportAccountStats';
 import { ImportPdfTexts } from '../features/imports/ImportPdfTexts';
 import { AuditImages } from '../features/audit/AuditImages';
 import { useBrandKit } from '../data/useBrand';
@@ -261,6 +264,11 @@ function Editor({
           </Step>
 
           <Step title="Statistiques du compte sur la période">
+            <ImportAccountStats
+              periodStart={draft.periodStart}
+              periodEnd={draft.periodEnd}
+              onImport={(values, label) => setDraft((d) => applyAccountImport(d, values, label))}
+            />
             <label className="flex items-center gap-3">
               <input
                 type="checkbox"
@@ -295,7 +303,7 @@ function Editor({
                       label={label}
                       inputMode="decimal"
                       value={draft.account[f]}
-                      onChange={(e) => update({ account: { ...draft.account, [f]: e.target.value } })}
+                      onChange={(e) => update({ account: { ...editedAccount(draft.account), [f]: e.target.value } })}
                       error={issueFor(issues, `account.${f}`)}
                       help="Vide = non relevé."
                     />
