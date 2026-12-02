@@ -10,7 +10,10 @@ export const adviceKey = (userId: string, auditIds: readonly string[]) => ['advi
 
 /** Pages Audits et Conseils à recharger après un enregistrement, une suppression ou un plan d'action. */
 export const invalidateAuditLists = (queryClient: QueryClient, userId: string) =>
-  Promise.all([queryClient.invalidateQueries({ queryKey: ['allAudits', userId] }), queryClient.invalidateQueries({ queryKey: ['advice', userId] })]);
+  Promise.all(
+    // La suppression d'un audit emporte ses plans : les tâches de l'accueil aussi sont relues.
+    (['allAudits', 'advice', 'openTasks'] as const).map((family) => queryClient.invalidateQueries({ queryKey: [family, userId] })),
+  );
 
 /** Audits de tous les espaces (page Audits, et base de la page Conseils). */
 export function useAllAudits() {

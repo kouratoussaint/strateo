@@ -17,6 +17,8 @@ export const PERSISTED_QUERIES: ReadonlySet<string> = new Set([
   // Pages Audits et Conseils (tous les espaces).
   'allAudits',
   'advice',
+  // Tâches ouvertes affichées à l'accueil.
+  'openTasks',
   'plan',
   // Kit de marque et logo du préparateur (rapport PDF généré hors connexion, ADR-0033).
   'brandKit',
