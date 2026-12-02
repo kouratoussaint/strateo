@@ -24,7 +24,8 @@ class OutboxEntry {
   final String userId;
   final String workspaceId;
 
-  /// « audit.save » pour l'instant.
+  /// « audit.save », « plan.create » (identifiant du plan) ou « task.status » (identifiant de la tâche : un seul
+  /// changement en attente par tâche, conditionné par sa version, ADR-0032).
   final String kind;
   final Map<String, Object?> payload;
   final String label;
@@ -35,13 +36,20 @@ class OutboxEntry {
   final String status;
   final String? error;
 
-  OutboxEntry copyWith({int? attempts, String? status, String? error, bool clearError = false}) => OutboxEntry(
+  OutboxEntry copyWith({
+    int? attempts,
+    String? status,
+    String? error,
+    bool clearError = false,
+    Map<String, Object?>? payload,
+    String? label,
+  }) => OutboxEntry(
     id: id,
     userId: userId,
     workspaceId: workspaceId,
     kind: kind,
-    payload: payload,
-    label: label,
+    payload: payload ?? this.payload,
+    label: label ?? this.label,
     createdAt: createdAt,
     attempts: attempts ?? this.attempts,
     status: status ?? this.status,

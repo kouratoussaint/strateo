@@ -65,8 +65,9 @@ class AppShell extends ConsumerWidget {
                   icon: LucideIcons.wifiOff,
                   title: 'Vous êtes hors connexion',
                   message:
-                      'Vous voyez les données déjà consultées sur cet appareil. Les audits que vous enregistrez y '
-                      'restent et seront envoyés dès le retour du réseau. Les autres modifications demandent une connexion.',
+                      'Vous voyez les données déjà consultées sur cet appareil. Les audits, plans d’action et états '
+                      'des tâches que vous enregistrez y restent et seront envoyés dès le retour du réseau. Les autres '
+                      'modifications demandent une connexion.',
                 ),
               ),
             Expanded(child: child),
