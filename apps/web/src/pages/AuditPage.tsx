@@ -11,6 +11,8 @@ import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
 import { canWrite } from '../data/workspace-detail';
 import { PlanSection } from '../features/plan/PlanSection';
 import { ReportButton } from '../features/report/ReportButton';
+import { ComparisonSection } from '../features/history/ComparisonSection';
+import { DeleteAudit } from '../features/history/DeleteAudit';
 import { useProfile } from '../data/useProfile';
 import { usePlanForAudit } from '../data/usePlans';
 import { usePageTitle } from '../hooks/usePageTitle';
@@ -153,6 +155,8 @@ export function AuditPage() {
 
       <PlanSection audit={a} editable={workspace.data ? canWrite(workspace.data) : false} />
 
+      <ComparisonSection audit={a} />
+
       <Criteria audit={a} />
 
       <Card className="flex flex-col gap-3 p-6">
@@ -169,6 +173,8 @@ export function AuditPage() {
           artificielle. Le score ne mesure que les critères observables avec les données fournies ; il ne garantit ni ventes ni résultats.
         </Alert>
       </Card>
+
+      {workspace.data && canWrite(workspace.data) ? <DeleteAudit auditId={a.id} workspaceId={a.workspaceId} /> : null}
     </div>
   );
 }

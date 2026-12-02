@@ -54,7 +54,14 @@ export type StoredRecommendation = {
   readonly status: 'open' | 'accepted' | 'dismissed' | 'done';
 };
 
-export type StoredEvidence = { readonly id: string; readonly source: string; readonly provenance: string; readonly excerpt: string | null };
+export type StoredEvidence = {
+  readonly id: string;
+  readonly source: string;
+  readonly provenance: string;
+  readonly excerpt: string | null;
+  /** Confiance 0–1 (OCR, IA), null pour les autres sources. */
+  readonly confidence: number | null;
+};
 
 export type AuditDetail = AuditSummary & {
   readonly frameworkVersion: string;
@@ -73,6 +80,8 @@ export interface AuditRepository {
   save(payload: SaveAuditPayload): Promise<string>;
   listForWorkspace(workspaceId: string): Promise<AuditSummary[]>;
   get(auditId: string): Promise<AuditDetail>;
+  /** Suppression de l'historique avec ses résultats et ses plans (delete_audit, ADR-0025) ; false si déjà absent. */
+  remove(auditId: string): Promise<boolean>;
 }
 
 type Row = Record<string, unknown>;
@@ -105,6 +114,11 @@ export function createSupabaseAuditRepository(client: SupabaseClient): AuditRepo
       if (error || typeof data !== 'string') throw classifyDataError(error);
       return data;
     },
+    async remove(auditId) {
+      const { data, error } = await client.rpc('delete_audit', { p_audit: auditId });
+      if (error || typeof data !== 'boolean') throw classifyDataError(error);
+      return data;
+    },
     async listForWorkspace(workspaceId) {
       const { data, error } = await client
         .from('audits')
@@ -124,7 +138,7 @@ export function createSupabaseAuditRepository(client: SupabaseClient): AuditRepo
             'dimension_results(dimension_id, weight, excluded, score, coverage, evaluated_count, unavailable_count, not_applicable_count), ' +
             'criterion_results(criterion_id, status, score, method, justification, evidence_ids), ' +
             'recommendations(id, criterion_id, rule_id, observation, action, priority, priority_level, cost_fcfa, effort, kpi, basis, status), ' +
-            'audit_evidence(id, evidence_source, excerpt, audit_sources(provenance))',
+            'audit_evidence(id, evidence_source, confidence, excerpt, audit_sources(provenance))',
         )
         .eq('id', auditId)
         .maybeSingle();
@@ -183,6 +197,7 @@ export function createSupabaseAuditRepository(client: SupabaseClient): AuditRepo
           source: e.evidence_source as string,
           provenance: ((one(e.audit_sources as Row | Row[] | null)?.provenance as string | undefined) ?? '') || 'Source non décrite',
           excerpt: (e.excerpt as string | null) ?? null,
+          confidence: num(e.confidence),
         })),
       };
     },
