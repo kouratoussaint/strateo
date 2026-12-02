@@ -18,7 +18,7 @@ function heavyAuditData(): AuditData {
     ...base,
     posts: { ...base.posts, items: Array.from({ length: 1000 }, (_, i) => ({ ...(items[i % items.length] as object), id: `p${i}` })) },
     images: Array.from({ length: 20 }, (_, i) => ({ ...(images[i % images.length] as object), id: `img${i}` })),
-  } as AuditData;
+  } as unknown as AuditData;
 }
 
 describe('performance', () => {

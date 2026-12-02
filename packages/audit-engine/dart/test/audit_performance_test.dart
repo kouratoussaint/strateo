@@ -21,9 +21,13 @@ Map<String, Object?> heavyAuditData() {
     ...base,
     'posts': {
       ...posts,
-      'items': [for (var i = 0; i < 1000; i++) {...asMap(items[i % items.length]), 'id': 'p$i'}],
+      'items': [
+        for (var i = 0; i < 1000; i++) {...asMap(items[i % items.length]), 'id': 'p$i'},
+      ],
     },
-    'images': [for (var i = 0; i < 20; i++) {...asMap(images[i % images.length]), 'id': 'img$i'}],
+    'images': [
+      for (var i = 0; i < 20; i++) {...asMap(images[i % images.length]), 'id': 'img$i'},
+    ],
   };
 }
 
