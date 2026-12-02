@@ -53,8 +53,10 @@ jobs:
         if: ${{ inputs.apply }}
         run: |
           # L'envoi d'e-mails (SMTP Brevo) est réglé dans le tableau de bord, clé comprise : jamais écrasé d'ici.
-          if grep -qi 'smtp' /tmp/config-diff.txt; then
-            echo "::error::La différence touche le SMTP (réglé dans le tableau de bord) : application refusée."
+          # Les lignes « remote-only » (absentes de config.jsonc, donc non envoyées) sont seules admises.
+          changed=$(grep -i '^auth\.email\.smtp' /tmp/config-diff.txt | grep -v '\[remote-only\]' || true)
+          if [ -n "$changed" ]; then
+            echo "::error::La différence modifierait le SMTP (réglé dans le tableau de bord) : application refusée."
             exit 1
           fi
           supabase config push --remote="$SUPABASE_PROJECT_REF" --yes

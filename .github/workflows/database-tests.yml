@@ -22,6 +22,8 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - name: Contrôle des opérations destructrices (tests du script de déploiement)
         run: node --test scripts/check-destructive-sql.test.mjs
+      - name: Configuration des e-mails d'authentification (modèles, SMTP hors dépôt)
+        run: node --test scripts/check-auth-emails.test.mjs
       - uses: supabase/setup-cli@689adcfb80d947100a1eab127289b97d1fb07b13 # v3.2.0
         with:
           version: 3.5.0

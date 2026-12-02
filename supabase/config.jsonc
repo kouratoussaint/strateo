@@ -234,7 +234,8 @@
 
     "rate_limit": {
       // Number of emails that can be sent per hour. Requires auth.email.smtp to be enabled.
-      "email_sent": 2,
+      // 30 : valeur du projet distant depuis l'activation du SMTP Brevo (2026-12-02) ; ne jamais la rabaisser par un push.
+      "email_sent": 30,
       // Number of SMS messages that can be sent per hour. Requires auth.sms to be enabled.
       "sms_sent": 30,
       // Number of anonymous sign-ins that can be made per hour per IP address. Requires enable_anonymous_sign_ins = true.
@@ -288,13 +289,34 @@
       //   "sender_name": "Admin"
       // },
 
-      // Uncomment to customize email template
-      // "template": {
-      //   "invite": {
-      //     "subject": "You have been invited",
-      //     "content_path": "./supabase/templates/invite.html"
-      //   }
-      // },
+      // Messages d'authentification en français (envoyés par le SMTP Brevo, réglé dans le tableau de bord).
+      // Les liens restent ceux de Supabase ({{ .ConfirmationURL }}) : confirmation PKCE inchangée (ADR-0017, ADR-0018).
+      "template": {
+        "confirmation": {
+          "subject": "Confirmez votre adresse e-mail – Stratéo",
+          "content_path": "./supabase/templates/confirmation.html"
+        },
+        "recovery": {
+          "subject": "Nouveau mot de passe – Stratéo",
+          "content_path": "./supabase/templates/recovery.html"
+        },
+        "email_change": {
+          "subject": "Confirmez votre nouvelle adresse – Stratéo",
+          "content_path": "./supabase/templates/email_change.html"
+        },
+        "magic_link": {
+          "subject": "Votre lien de connexion – Stratéo",
+          "content_path": "./supabase/templates/magic_link.html"
+        },
+        "invite": {
+          "subject": "Invitation à rejoindre Stratéo",
+          "content_path": "./supabase/templates/invite.html"
+        },
+        "reauthentication": {
+          "subject": "Votre code de vérification – Stratéo",
+          "content_path": "./supabase/templates/reauthentication.html"
+        }
+      },
 
       // Uncomment to customize notification email template
       // "notification": {
