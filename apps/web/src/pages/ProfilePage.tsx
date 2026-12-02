@@ -131,6 +131,13 @@ export function ProfilePage() {
       </Card>
 
       <Card className="flex flex-col gap-4 p-6">
+        <h2 className="text-h3 font-medium text-fg">Aide</h2>
+        <Link className="font-medium text-primary-fg underline underline-offset-4" to="/aide">
+          Fonctionnement de Stratéo : audit, score, conseils
+        </Link>
+      </Card>
+
+      <Card className="flex flex-col gap-4 p-6">
         <h2 className="text-h3 font-medium text-fg">Confidentialité</h2>
         <Link className="font-medium text-primary-fg underline underline-offset-4" to="/confidentialite">
           Règles de confidentialité et d’utilisation

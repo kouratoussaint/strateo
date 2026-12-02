@@ -28,6 +28,7 @@ const ProfilePage = lazy(() => import('./pages/ProfilePage').then((m) => ({ defa
 const ToolsPage = lazy(() => import('./pages/ToolsPage').then((m) => ({ default: m.ToolsPage })));
 const AuditsPage = lazy(() => import('./pages/AuditsPage').then((m) => ({ default: m.AuditsPage })));
 const AdvicePage = lazy(() => import('./pages/AdvicePage').then((m) => ({ default: m.AdvicePage })));
+const HelpPage = lazy(() => import('./pages/HelpPage').then((m) => ({ default: m.HelpPage })));
 const AdminPage = lazy(() => import('./pages/AdminPage').then((m) => ({ default: m.AdminPage })));
 const NotificationsPage = lazy(() => import('./pages/NotificationsPage').then((m) => ({ default: m.NotificationsPage })));
 const ClientsPage = lazy(() => import('./pages/ClientsPage').then((m) => ({ default: m.ClientsPage })));
@@ -128,6 +129,7 @@ function AppRoutes() {
         <Route path="outils" element={page(<ToolsPage />)} />
         <Route path="audits" element={page(<AuditsPage />)} />
         <Route path="conseils" element={page(<AdvicePage />)} />
+        <Route path="aide" element={page(<HelpPage />)} />
         <Route path="notifications" element={page(<NotificationsPage />)} />
         <Route path="admin" element={page(<AdminPage />)} />
         <Route path="espaces/:id" element={page(<WorkspacePage />)} />

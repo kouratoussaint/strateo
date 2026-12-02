@@ -109,6 +109,16 @@ class ProfileScreen extends ConsumerWidget {
           const ComfortSettings(),
         ]),
         const SizedBox(height: 16),
+        section('Aide', [
+          Align(
+            alignment: Alignment.centerLeft,
+            child: TextButton(
+              onPressed: () => context.push('/aide'),
+              child: const Text('Fonctionnement de Stratéo : audit, score, conseils'),
+            ),
+          ),
+        ]),
+        const SizedBox(height: 16),
         section('Confidentialité', [
           Align(
             alignment: Alignment.centerLeft,
