@@ -29,6 +29,7 @@ import {
 } from '../data/workspace-detail';
 import { CITY_MAX, WORKSPACE_NAME_MAX, WORKSPACE_TYPE_LABELS } from '../data/workspaces';
 import { DeleteWorkspace } from '../features/account/DeleteWorkspace';
+import { PendingAudits } from '../offline/PendingAudits';
 import { usePageTitle } from '../hooks/usePageTitle';
 import { AUDIT_TYPE_LABELS } from '../audit/draft';
 import { useWorkspaceAudits } from '../data/useAudits';
@@ -556,6 +557,7 @@ function AuditsSection({ w }: { w: WorkspaceDetail }) {
           </Button>
         </div>
       ) : null}
+      <PendingAudits workspaceId={w.id} />
       {audits.isPending ? <LoadingState label="Chargement des audits…" /> : null}
       {audits.isError ? (
         <Alert tone="danger" title="Audits indisponibles">

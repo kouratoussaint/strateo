@@ -33,3 +33,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0026](ADR-0026-imports-exports.md) | Import d'exports de publications (CSV, XLSX) lus sur l'appareil, sans envoi du fichier | Acceptée |
 | [0027](ADR-0027-export-suppression-compte.md) | Vos données : export JSON complet, suppression d'un espace et du compte | Acceptée |
 | [0028](ADR-0028-preferences-confort.md) | Préférences de confort : animations réduites, sons (désactivés par défaut), vibrations légères | Acceptée |
+| [0029](ADR-0029-hors-connexion-file-attente.md) | Hors connexion : file d'attente des audits sur l'appareil, synchronisation idempotente, conflits explicites | Acceptée |
