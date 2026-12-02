@@ -1,3 +1,4 @@
+import { createSupabaseAdminRepository, type AdminRepository } from '../data/admin';
 import { createSupabaseNotificationRepository, type NotificationRepository } from '../data/notifications';
 import { createClient } from '@supabase/supabase-js';
 import { createContext, useContext, type ReactNode } from 'react';
@@ -34,6 +35,8 @@ export type AppServices = {
   readonly imageDecoder: ImageDecoder;
   /** Notifications : rappels des tâches et audits synchronisés (ADR-0037). */
   readonly notifications: NotificationRepository;
+  /** Administration de la plateforme, réservée aux personnes désignées (ADR-0038). */
+  readonly admin: AdminRepository;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -68,6 +71,7 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     outbox: createOutboxStore(),
     brand: createSupabaseBrandRepository(client),
     notifications: createSupabaseNotificationRepository(client),
+    admin: createSupabaseAdminRepository(client),
     logoCodec: browserLogoCodec,
     imageDecoder: decodeImageInBrowser,
   };
