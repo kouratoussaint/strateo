@@ -82,10 +82,18 @@ export function HomePage() {
             Gérer mes clients
           </Link>
         ) : null}
-        <p className="text-secondary text-fg-muted">
-          L’import de vos données et les premiers audits seront ouverts dans les prochaines versions de test.
-        </p>
       </section>
+      {clients ? (
+        <section aria-labelledby="titre-outils" className="flex flex-col gap-2">
+          <h2 id="titre-outils" className="text-h2 font-semibold text-fg">
+            Outils
+          </h2>
+          <p className="text-fg-muted">Analyser un texte, une image ou des couleurs, calculer un taux d’engagement.</p>
+          <Link to="/outils" className="text-secondary font-medium text-primary-fg underline underline-offset-4">
+            Ouvrir les outils
+          </Link>
+        </section>
+      ) : null}
     </div>
   );
 }

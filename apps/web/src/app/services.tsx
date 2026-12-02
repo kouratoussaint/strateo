@@ -5,6 +5,7 @@ import { createSupabaseAuditRepository, type AuditRepository } from '../data/aud
 import type { AuthGateway } from '../auth/types';
 import type { SupabasePublicConfig } from '../config/supabase-config';
 import { browserLogoCodec, type LogoCodec } from '../brand/logo';
+import { decodeImageInBrowser, type ImageDecoder } from '../lab/decode-image';
 import { createSupabaseAccountRepository, type AccountRepository } from '../data/account';
 import { createSupabaseBrandRepository, type BrandRepository } from '../data/brand';
 import { createSupabasePlanRepository, type PlanRepository } from '../data/plans';
@@ -28,6 +29,8 @@ export type AppServices = {
   readonly brand: BrandRepository;
   /** Réduction des logos sur l'appareil (canevas du navigateur ; double en test). */
   readonly logoCodec: LogoCodec;
+  /** Lecture des pixels d'une image pour l'outil visuel (canevas du navigateur ; double en test). */
+  readonly imageDecoder: ImageDecoder;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -62,6 +65,7 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     outbox: createOutboxStore(),
     brand: createSupabaseBrandRepository(client),
     logoCodec: browserLogoCodec,
+    imageDecoder: decodeImageInBrowser,
   };
 }
 

@@ -18,6 +18,7 @@ import type { SaveAuditPayload } from '../audit/payload';
 import type { AccountRepository } from '../data/account';
 import { MemoryOutboxStore } from '../offline/outbox';
 import type { ImageFormat, Logo, LogoCodec } from '../brand/logo';
+import type { RgbaImage } from '@strateo/visual-engine';
 import { EMPTY_BRAND_KIT, validateBrandKit, type BrandKit, type BrandKitPatch, type BrandRepository } from '../data/brand';
 import { sortTasks, type ActionPlan, type NewPlan, type PlanRepository, type TaskStatus } from '../data/plans';
 
@@ -714,6 +715,26 @@ export class FakeLogoCodec implements LogoCodec {
   }
 }
 
+/** Décodage simulé : image fournie par le test (jsdom ne lit pas les pixels). */
+export class FakeImageDecoder {
+  /** 1080 × 1080, moitié bleu nuit, moitié blanc ; une erreur simule un fichier illisible. */
+  next: RgbaImage | Error = halfImage(1080, 1080, [4, 27, 61], [255, 255, 255]);
+
+  async decode(): Promise<RgbaImage> {
+    if (this.next instanceof Error) throw this.next;
+    return this.next;
+  }
+}
+
+export function halfImage(width: number, height: number, top: readonly number[], bottom: readonly number[]): RgbaImage {
+  const data = new Uint8ClampedArray(width * height * 4);
+  for (let y = 0; y < height; y++) {
+    const [r, g, b] = y < height / 2 ? top : bottom;
+    for (let x = 0; x < width; x++) data.set([r ?? 0, g ?? 0, b ?? 0, 255], (y * width + x) * 4);
+  }
+  return { width, height, data };
+}
+
 /** PNG 1 × 1 valide. */
 export const TINY_PNG = Uint8Array.from(
   atob('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=='),
@@ -732,6 +753,7 @@ export function fakeServices(): {
   outbox: MemoryOutboxStore;
   brand: FakeBrand;
   logoCodec: FakeLogoCodec;
+  imageDecoder: FakeImageDecoder;
 } {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
@@ -746,8 +768,10 @@ export function fakeServices(): {
   const outbox = new MemoryOutboxStore();
   const brand = new FakeBrand(auth, workspaces);
   const logoCodec = new FakeLogoCodec();
+  const imageDecoder = new FakeImageDecoder();
   return {
-    services: { auth, profiles, workspaces, workspaceDetail, audits, plans, account, outbox, brand, logoCodec },
+    services: { auth, profiles, workspaces, workspaceDetail, audits, plans, account, outbox, brand, logoCodec, imageDecoder: () => imageDecoder.decode() },
+    imageDecoder,
     outbox,
     brand,
     logoCodec,
