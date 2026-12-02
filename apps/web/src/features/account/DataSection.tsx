@@ -6,12 +6,14 @@ import { Alert, Button, Card, TextField } from '../../components/ui';
 import { DELETE_ACCOUNT_CONFIRMATION } from '../../data/account';
 import { collectExport, downloadJson, exportFileName } from '../../data/export';
 import { dataErrorMessage } from '../../data/messages';
+import { useSound } from '../../settings/PreferencesContext';
 
 /** Portabilité et suppression : export de toutes les données du compte, suppression définitive du compte. */
 export function DataSection() {
   const services = useServices();
   const user = useCurrentUser();
   const { gateway } = useAuth();
+  const sound = useSound();
   const [exporting, setExporting] = useState(false);
   const [exported, setExported] = useState<string | null>(null);
   const [exportError, setExportError] = useState<unknown>(null);
@@ -29,6 +31,7 @@ export function DataSection() {
       const name = exportFileName(now);
       downloadJson(data, name);
       setExported(name);
+      sound('success');
     } catch (e) {
       setExportError(e);
     } finally {

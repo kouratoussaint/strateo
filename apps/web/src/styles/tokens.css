@@ -125,3 +125,18 @@
     --st-motion-offset: 0px;
   }
 }
+
+:root[data-motion='reduce'] {
+  --st-motion-tap: 0ms;
+  --st-motion-tab: 0ms;
+  --st-motion-modal: 0ms;
+  --st-motion-theme: 0ms;
+  --st-motion-shared: 0ms;
+  --st-motion-navigation: 0ms;
+  --st-motion-success: 0ms;
+  --st-motion-audit-complete: 0ms;
+  --st-motion-chart: 0ms;
+  --st-motion-splash: 0ms;
+  --st-motion-score: 0ms;
+  --st-motion-offset: 0px;
+}

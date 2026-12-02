@@ -10,5 +10,6 @@ afterEach(() => {
   if (typeof document === 'undefined') return;
   cleanup();
   document.documentElement.removeAttribute('data-theme');
+  document.documentElement.removeAttribute('data-motion');
   localStorage.clear();
 });

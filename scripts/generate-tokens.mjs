@@ -58,6 +58,10 @@ function css() {
   lines.push('@media (prefers-reduced-motion: reduce) {', '  :root {');
   for (const k of Object.keys(t.motion_ms)) lines.push(`    --st-motion-${kebab(k)}: 0ms;`);
   lines.push('    --st-motion-offset: 0px;', '  }', '}', '');
+  // Animations réduites choisies dans l'application (préférence enregistrée sur l'appareil).
+  lines.push(":root[data-motion='reduce'] {");
+  for (const k of Object.keys(t.motion_ms)) lines.push(`  --st-motion-${kebab(k)}: 0ms;`);
+  lines.push('  --st-motion-offset: 0px;', '}', '');
   return lines.join('\n');
 }
 

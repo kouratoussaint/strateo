@@ -3,6 +3,7 @@ import { StrictMode, useEffect } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { App } from '../App';
 import type { AppServices } from '../app/services';
+import type { SoundPlayer } from '../settings/sounds';
 
 /** Expose l'adresse courante du routeur mémoire pour les assertions. */
 export const location = { current: '' };
@@ -17,13 +18,16 @@ function LocationProbe({ onChange }: { onChange: (path: string) => void }) {
   return null;
 }
 
+/** Lecteur muet par défaut : jsdom ne sait pas lire l'audio. */
+const silent: SoundPlayer = () => undefined;
+
 /** Rend l'application complète (mode strict compris) à l'adresse indiquée, avec des services de test. */
-export function renderApp(path: string, services: AppServices) {
+export function renderApp(path: string, services: AppServices, options: { soundPlayer?: SoundPlayer } = {}) {
   return render(
     <StrictMode>
       <MemoryRouter initialEntries={[path]}>
         <LocationProbe onChange={recordLocation} />
-        <App services={services} />
+        <App services={services} soundPlayer={options.soundPlayer ?? silent} />
       </MemoryRouter>
     </StrictMode>,
   );

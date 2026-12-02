@@ -32,6 +32,7 @@ import { useSaveAudit } from '../data/useAudits';
 import { useWorkspaceDetail } from '../data/useWorkspaceDetail';
 import { canManage, type WorkspaceDetail } from '../data/workspace-detail';
 import { ImportPosts } from '../features/imports/ImportPosts';
+import { useSound } from '../settings/PreferencesContext';
 import { usePageTitle } from '../hooks/usePageTitle';
 
 const TEXT_LABELS: Readonly<Record<ProfileTextField, { label: string; help?: string; multiline?: boolean }>> = {
@@ -472,6 +473,7 @@ function Preview({
 }) {
   const navigate = useNavigate();
   const save = useSaveAudit(w.id);
+  const sound = useSound();
   // Identifiant et date fixés une fois : un nouvel essai d'enregistrement ne crée pas de doublon.
   const [auditId] = useState(() => crypto.randomUUID());
   const [capturedAt] = useState(() => new Date().toISOString());
@@ -529,7 +531,14 @@ function Preview({
         <Button
           loading={save.isPending}
           disabled={w.archived}
-          onClick={() => save.mutate(payload, { onSuccess: (id) => void navigate(`/audits/${id}`, { replace: true }) })}
+          onClick={() =>
+            save.mutate(payload, {
+              onSuccess: (id) => {
+                sound('audit_complete');
+                void navigate(`/audits/${id}`, { replace: true });
+              },
+            })
+          }
         >
           Enregistrer l’audit
         </Button>
