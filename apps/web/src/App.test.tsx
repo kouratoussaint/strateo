@@ -24,7 +24,8 @@ describe('accès sans session', () => {
     onboard(ctx, ctx.auth.addAccount('awa@exemple.bf', 'Motdepasse1', { displayName: 'Awa' }));
     renderApp('/profil', ctx.services);
     await heading('Connexion');
-    expect(location.current).toBe('/connexion?suite=%2Fprofil');
+    // L'adresse est relevée après l'affichage (effet) : attendre qu'elle soit à jour.
+    await waitFor(() => expect(location.current).toBe('/connexion?suite=%2Fprofil'));
     type('Adresse e-mail', 'awa@exemple.bf');
     type('Mot de passe', 'Motdepasse1');
     click('Se connecter');
@@ -314,6 +315,20 @@ describe('navigation générale', () => {
     expect(skip).toHaveAttribute('href', '#contenu');
     fireEvent.click(skip);
     expect(document.getElementById('contenu')).toHaveFocus();
+  });
+
+  it('changement de page : le focus passe au contenu principal (clavier, lecteurs d’écran), pas au premier affichage', async () => {
+    const { services } = signedIn();
+    renderApp('/', services);
+    await heading('Bonjour Awa Ouédraogo');
+    const main = document.getElementById('contenu');
+    expect(main).not.toHaveFocus();
+    const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
+    within(nav).getByRole('link', { name: 'Audits' }).focus();
+    fireEvent.click(within(nav).getByRole('link', { name: 'Audits' }));
+    await heading('Audits');
+    expect(main).toHaveFocus();
+    expect(document.title).toBe('Audits · Stratéo');
   });
 
   it('donne accès aux règles de confidentialité sans compte', async () => {

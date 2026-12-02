@@ -1,6 +1,6 @@
 import { render } from '@testing-library/react';
 import type { Persister } from '@tanstack/react-query-persist-client';
-import { StrictMode, useEffect } from 'react';
+import { StrictMode } from 'react';
 import { MemoryRouter, useLocation } from 'react-router';
 import { App } from '../App';
 import type { AppServices } from '../app/services';
@@ -13,9 +13,13 @@ const recordLocation = (path: string) => {
   location.current = path;
 };
 
+/**
+ * Relève l'adresse pendant le rendu (et non dans un effet) : elle est donc à jour dès que la nouvelle page est
+ * affichée, sans course entre l'assertion et l'effet.
+ */
 function LocationProbe({ onChange }: { onChange: (path: string) => void }) {
   const l = useLocation();
-  useEffect(() => onChange(`${l.pathname}${l.search}`), [l, onChange]);
+  onChange(`${l.pathname}${l.search}`);
   return null;
 }
 

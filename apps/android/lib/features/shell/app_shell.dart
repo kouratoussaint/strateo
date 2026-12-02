@@ -51,13 +51,18 @@ class AppShell extends ConsumerWidget {
   Widget _build(BuildContext context, WidgetRef ref, String path) {
     final location = path.isEmpty ? this.location : path;
     final destinations = navDestinations(ref.watch(profileProvider).value?.accountMode);
-    // Sous-écrans (fiche d'espace, audit, notifications) : onglet parent sélectionné.
+    // Sous-écrans (fiche d'espace, audit, notifications, aide) : onglet parent sélectionné.
     final sub =
-        location.startsWith('/espaces/') || location.startsWith('/audits/') || location.startsWith('/notifications');
+        location.startsWith('/espaces/') ||
+        location.startsWith('/audits/') ||
+        location.startsWith('/notifications') ||
+        location.startsWith('/aide');
     final current = !sub
         ? location
         : location.startsWith('/audits/')
         ? '/audits'
+        : location.startsWith('/aide')
+        ? '/profil'
         : (location.startsWith('/espaces/') && destinations.any((d) => d.path == '/clients') ? '/clients' : '/');
     final index = destinations.indexWhere((d) => d.path == current);
     return Scaffold(

@@ -1,5 +1,6 @@
 import { Bell, CircleUserRound } from 'lucide-react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { useEffect, useRef } from 'react';
+import { Link, NavLink, Outlet, useLocation } from 'react-router';
 import { Alert, Button, OfflineBanner } from '../components/ui';
 import { useOnline } from '../offline/useOutbox';
 import { cn } from '../lib/cn';
@@ -16,6 +17,22 @@ const navLinkClass = ({ isActive }: { isActive: boolean }) =>
     isActive ? 'bg-primary text-on-primary' : 'text-fg hover:bg-background',
   );
 
+/**
+ * Changement de page sans rechargement : le focus passe au contenu principal (et la page défile jusqu'à lui), pour que
+ * le clavier et les lecteurs d'écran repartent du début de la nouvelle page. Le premier affichage ne déplace rien ;
+ * une ancre dans la même page (#…) non plus.
+ */
+function FocusMainOnNavigation() {
+  const { pathname } = useLocation();
+  const previous = useRef(pathname);
+  useEffect(() => {
+    if (previous.current === pathname) return;
+    previous.current = pathname;
+    document.getElementById('contenu')?.focus();
+  }, [pathname]);
+  return null;
+}
+
 /** Coque de l'application connectée : en-tête, barre latérale (grand écran) ou barre inférieure (mobile). */
 export function AppShell() {
   const profile = useProfile();
@@ -23,6 +40,7 @@ export function AppShell() {
   const items = navItems(profile.data?.accountMode, admin);
   return (
     <div className="flex min-h-screen flex-col">
+      <FocusMainOnNavigation />
       <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-surface px-(--st-screen-margin)">
         <Link to="/" className="flex items-center gap-3 rounded-button" aria-label="Stratéo, accueil">
           <img src="/brand/symbole.svg" alt="" width={28} height={33} className="h-8 w-auto" />

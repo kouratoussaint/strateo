@@ -13,6 +13,7 @@ import '../features/auth/new_password_screen.dart';
 import '../features/auth/sign_in_screen.dart';
 import '../features/auth/sign_up_screen.dart';
 import '../features/design_system/design_system_screen.dart';
+import '../features/help/help_screen.dart';
 import '../features/legal/privacy_screen.dart';
 import '../features/onboarding/onboarding_screen.dart';
 import '../features/tools/tools_screen.dart';
@@ -99,6 +100,7 @@ final routerProvider = Provider<GoRouter>((ref) {
             builder: (_, state) => NewAuditScreen(workspaceId: state.pathParameters['id']!),
           ),
           GoRoute(path: '/notifications', builder: (_, _) => const NotificationsScreen()),
+          GoRoute(path: '/aide', builder: (_, _) => const HelpScreen()),
           GoRoute(
             path: '/audits/:id',
             builder: (_, state) => AuditScreen(auditId: state.pathParameters['id']!),
