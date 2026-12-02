@@ -163,7 +163,7 @@ export function buildReport(input: ReportInput): ReportModel {
               r.effort ? EFFORT_LABELS[r.effort] : null,
               formatFcfa(r.costFcfa),
               r.kpi ? `Indicateur de suivi : ${r.kpi}` : null,
-              r.basis ? `Base : ${BASIS_LABELS[r.basis] ?? r.basis}` : null,
+              r.basis ? `Fondé sur : ${BASIS_LABELS[r.basis] ?? r.basis}` : null,
               r.criterionId ? `Critère : ${criterionLabel(r.criterionId)}` : null,
             ]
               .filter(Boolean)

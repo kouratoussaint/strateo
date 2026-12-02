@@ -67,9 +67,10 @@ class ImageDraft {
 }
 
 /// Kit de marque de l'espace (ADR-0033) : seules les listes non vides sont transmises (vide = non renseigné, N/D).
+/// Nom : celui saisi dans le kit (null sinon), jamais le nom de l'espace (ADR-0054).
 class BrandContext {
   const BrandContext({required this.name, required this.colors, required this.fonts});
-  final String name;
+  final String? name;
   final List<String> colors;
   final List<String> fonts;
 }
@@ -549,16 +550,11 @@ bool? _tri(TriState t) => switch (t) {
             ),
         ];
 
-  // Kit de marque : couleurs et polices renseignées seulement (une liste vide n'est pas une absence constatée).
+  // Kit de marque : nom de marque saisi, couleurs et polices renseignées (une liste vide n'est pas une absence constatée).
   final kit = ctx.brand;
-  final brand = kit != null && (kit.colors.isNotEmpty || kit.fonts.isNotEmpty)
+  final brand = kit != null && (kit.name != null || kit.colors.isNotEmpty || kit.fonts.isNotEmpty)
       ? BrandData(
-          ref(
-            sc.EvidenceSource.manualEntry,
-            'manual_entry',
-            'Kit de marque de l’espace (couleurs et polices renseignées)',
-            null,
-          ),
+          ref(sc.EvidenceSource.manualEntry, 'manual_entry', 'Kit de marque de l’espace', null),
           name: kit.name,
           colors: kit.colors.isEmpty ? null : [...kit.colors],
           fonts: kit.fonts.isEmpty ? null : [...kit.fonts],

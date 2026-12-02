@@ -214,7 +214,7 @@ class _WizardState extends ConsumerState<_Wizard> {
           sector: widget.w.profile?.sectorId,
           brand: _brand == null
               ? null
-              : BrandContext(name: widget.w.name, colors: _brand!.palette, fonts: _brand!.fonts),
+              : BrandContext(name: _brand!.brandName, colors: _brand!.palette, fonts: _brand!.fonts),
           timezone: _tz,
           newId: uuidV4,
           nowIso: DateTime.now().toUtc().toIso8601String(),

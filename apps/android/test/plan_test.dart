@@ -36,6 +36,16 @@ const recs = [
     'effort': 'low',
     'kpi': null,
   },
+  {
+    'criterion_id': 'P03',
+    'rule_id': 'R3',
+    'observation': 'Hashtags peu ciblés',
+    'action': 'Choisir trois hashtags du secteur',
+    'priority': 30,
+    'priority_level': 'low',
+    'effort': 'low',
+    'kpi': null,
+  },
 ];
 
 Future<void> reveal(WidgetTester tester, Finder finder) async {
@@ -158,7 +168,10 @@ void main() {
     testWidgets('création idempotente, recommandations retenues, suivi et progression', (tester) async {
       final f = await start(tester);
       await reveal(tester, find.text('Plan d’action'));
-      expect(find.byType(CheckboxListTile), findsNWidgets(2));
+      expect(find.byType(CheckboxListTile, skipOffstage: false), findsNWidgets(3));
+      // Pré-cochées : priorités hautes et très hautes seulement (ADR-0054).
+      final boxes = tester.widgetList<CheckboxListTile>(find.byType(CheckboxListTile, skipOffstage: false));
+      expect([for (final b in boxes) b.value], [true, true, false]);
       await tap(tester, find.widgetWithText(CheckboxListTile, 'Photo de profil absente'));
       expect(find.text('Créer le plan (1 tâche)'), findsOneWidget);
       await tap(tester, find.widgetWithText(CheckboxListTile, 'Photo de profil absente'));
@@ -172,8 +185,16 @@ void main() {
       expect(f.plans.createCalls[0], f.plans.createCalls[1]);
       expect(f.plans.plans, hasLength(1));
       await reveal(tester, find.textContaining('0 tâche terminée sur 2'));
+      // Les priorités précèdent les critères et le plan (ADR-0054) : on remonte pour lire leur état.
+      await tester.dragUntilVisible(
+        find.textContaining('Priorités ('),
+        find.byType(Scrollable).first,
+        const Offset(0, 300),
+      );
+      await tester.pumpAndSettle();
       expect(find.text('Retenue dans le plan', skipOffstage: false), findsNWidgets(2));
       expect(find.textContaining('Indicateur de suivi : Clics sur le lien', skipOffstage: false), findsWidgets);
+      await reveal(tester, find.textContaining('0 tâche terminée sur 2'));
 
       await chooseStatus(tester, 'Photo de profil absente', 'Terminée');
       expect(find.textContaining('1 tâche terminée sur 2', skipOffstage: false), findsOneWidget);

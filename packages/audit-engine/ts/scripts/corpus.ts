@@ -111,7 +111,7 @@ export function compact(r: CoreAuditResult) {
     finalStatus: r.finalStatus,
     scope: r.scope,
     facts: Object.fromEntries(Object.entries(r.facts).map(([k, v]) => [k, [v.value, v.evidenceIds ?? []]])),
-    criteria: r.criteria.map((c) => [c.criterionId, c.status, c.score, c.origin, c.band, c.evidenceIds]),
+    criteria: r.criteria.map((c) => [c.criterionId, c.status, c.score, c.origin, c.band, c.evidenceIds, c.missing]),
     score: { status: r.score.status, globalScore: r.score.globalScore, coverage: r.score.coverage, reliability: r.score.reliability },
     recommendations: r.recommendations.recommendations.map((x) => [x.ruleId, x.priority, x.evidenceIds]),
     suppressed: r.recommendations.suppressed.map((s) => s.ruleId),

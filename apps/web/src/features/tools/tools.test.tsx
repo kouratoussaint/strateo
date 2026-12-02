@@ -52,7 +52,7 @@ describe('outils', () => {
 
   it('visuel : mesures de l’image décodée sur l’appareil, formats, couleurs de marque d’un espace ; image illisible', async () => {
     const { services, brand, ws, imageDecoder } = setup();
-    brand.kits.set(ws.id, { palette: ['#041B3D', '#59DFBE'], fonts: [], notes: null, logo: null });
+    brand.kits.set(ws.id, { brandName: null, palette: ['#041B3D', '#59DFBE'], fonts: [], notes: null, logo: null });
     renderApp('/outils', services);
     await screen.findByRole('heading', { level: 1, name: 'Outils' });
     fireEvent.click(screen.getByRole('tab', { name: 'Visuel' }));
@@ -73,7 +73,7 @@ describe('outils', () => {
 
   it('palette : contraste WCAG d’un texte sur un fond et des couleurs d’un kit', async () => {
     const { services, brand, ws } = setup();
-    brand.kits.set(ws.id, { palette: ['#041B3D', '#59DFBE', '#FFFFFF'], fonts: [], notes: null, logo: null });
+    brand.kits.set(ws.id, { brandName: null, palette: ['#041B3D', '#59DFBE', '#FFFFFF'], fonts: [], notes: null, logo: null });
     renderApp('/outils', services);
     await screen.findByRole('heading', { level: 1, name: 'Outils' });
     fireEvent.click(screen.getByRole('tab', { name: 'Palette' }));

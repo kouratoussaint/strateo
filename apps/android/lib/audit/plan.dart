@@ -1,4 +1,5 @@
 import '../data/audits.dart';
+import 'readable.dart';
 import '../data/plans.dart';
 
 const planTitle = 'Plan d’action sur 30 jours';
@@ -16,6 +17,7 @@ Map<String, Object?> planFromRecommendations({
   required Set<String> selected,
   required DateTime now,
   required String Function(String recommendationId) taskId,
+  String Function(String criterionId)? criterionLabel,
 }) {
   final tasks = <Map<String, Object?>>[];
   for (final r in recommendations.where((r) => selected.contains(r.id))) {
@@ -24,7 +26,7 @@ Map<String, Object?> planFromRecommendations({
     final due = DateTime.utc(d.year, d.month, d.day, 12);
     final description = [
       r.action,
-      if (r.kpi != null) 'Indicateur de suivi : ${r.kpi}',
+      if (r.kpi != null) 'Indicateur de suivi : ${criterionLabel == null ? r.kpi : readableKpi(r.kpi, criterionLabel)}',
     ].where((s) => s.isNotEmpty).join('\n');
     tasks.add({
       'id': taskId(r.id),

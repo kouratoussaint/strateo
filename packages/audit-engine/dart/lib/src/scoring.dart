@@ -126,8 +126,9 @@ List<CriterionEvaluation> scoreCriteria(
         int? band,
         List<String> ev,
         List<rec.Reason> reasons,
-        String? note,
-      ) => CriterionEvaluation(
+        String? note, [
+        List<String> missing = const [],
+      ]) => CriterionEvaluation(
         criterionId: c.id,
         dimensionId: d.id,
         status: status,
@@ -138,6 +139,7 @@ List<CriterionEvaluation> scoreCriteria(
         evidenceIds: ev,
         reasons: reasons,
         note: note,
+        missing: missing,
       );
       if (!scope.contains(c.id) || (platform != null && (spec?.notApplicablePlatforms.contains(platform) ?? false))) {
         out.add(make('not_applicable', null, 'none', null, null, const [], const [], null));
@@ -161,9 +163,30 @@ List<CriterionEvaluation> scoreCriteria(
       if (a != null) {
         out.add(make('evaluated', a.score, 'assessment', null, null, [a.ref.id], const [], a.note));
       } else {
-        out.add(make('unavailable', null, 'none', null, null, const [], const [], spec?.note));
+        final missing = spec == null ? const <String>[] : missingFacts([for (final b in spec.bands) b.when], facts);
+        out.add(make('unavailable', null, 'none', null, null, const [], const [], spec?.note, missing));
       }
     }
   }
+  return out;
+}
+
+/// Faits cités par les conditions et absents des faits fournis, sans doublon, dans l'ordre de lecture.
+List<String> missingFacts(List<rec.Condition> conditions, Map<String, Object?> facts) {
+  final out = <String>[];
+  void visit(rec.Condition c) {
+    switch (c) {
+      case rec.AllCondition(:final parts) || rec.AnyCondition(:final parts):
+        parts.forEach(visit);
+      case rec.NotCondition(:final inner):
+        visit(inner);
+      case rec.FactCondition(:final fact):
+        if (!facts.containsKey(fact) && !out.contains(fact)) out.add(fact);
+      case rec.ScoreCondition() || rec.StatusCondition():
+        break;
+    }
+  }
+
+  conditions.forEach(visit);
   return out;
 }

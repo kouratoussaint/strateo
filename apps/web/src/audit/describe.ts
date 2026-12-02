@@ -1,4 +1,5 @@
-import type { Reason } from '@strateo/recommendation-engine';
+import type { CriterionEvaluation } from '@strateo/audit-engine';
+import { FACT_CATALOG, type Reason } from '@strateo/recommendation-engine';
 
 const OPS: Readonly<Record<string, string>> = {
   lt: 'inférieur à',
@@ -31,3 +32,22 @@ export function describeReason(r: Reason): string {
 }
 
 export const describeReasons = (reasons: readonly Reason[]): string => reasons.map(describeReason).join(' ; ');
+
+/** Libellé d'un fait du catalogue (sa description), ou sa clé s'il est inconnu. */
+export const factLabel = (key: string): string => FACT_CATALOG.get(key)?.description ?? key;
+
+/**
+ * Justification enregistrée d'un critère (ADR-0054) : ce qui a été observé, jamais la grille de notation.
+ * Noté par la grille Core → conditions remplies ; évalué par une personne → sa note ; non disponible → ce qui manque.
+ */
+export function justificationOf(
+  c: Pick<CriterionEvaluation, 'status' | 'origin' | 'reasons' | 'note' | 'missing'>,
+  method: string,
+): string | null {
+  if (c.status === 'not_applicable') return null;
+  if (c.origin === 'core') return describeReasons(c.reasons) || null;
+  if (c.origin === 'assessment') return c.note;
+  if (c.missing.length > 0) return `Données manquantes pour le noter : ${c.missing.map((k) => `« ${factLabel(k)} »`).join(', ')}.`;
+  if (method !== 'algorithmic') return 'Évaluation humaine nécessaire : aucune donnée importée ne permet de noter ce critère.';
+  return 'Les données fournies ne suffisent pas à noter ce critère.';
+}

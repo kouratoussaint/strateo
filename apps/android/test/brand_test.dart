@@ -107,6 +107,9 @@ void main() {
       expect(validateBrandKit(palette: List.filled(9, '#000000'), fonts: []), isNotNull);
       expect(validateBrandKit(palette: [], fonts: List.generate(7, (i) => 'F$i')), isNotNull);
       expect(validateBrandKit(palette: [], fonts: [], notes: 'x' * 2001), isNotNull);
+      expect(validateBrandKit(brandName: 'Maison Lysa', palette: [], fonts: []), isNull);
+      expect(validateBrandKit(brandName: '   ', palette: [], fonts: []), isNotNull);
+      expect(validateBrandKit(brandName: 'x' * 121, palette: [], fonts: []), isNotNull);
       expect(parseFonts(' Inter ,  Playfair   Display,, inter ,Lato '), ['Inter', 'Playfair Display', 'Lato']);
     });
 
@@ -239,12 +242,15 @@ void main() {
       await reveal(tester, field('Polices'));
       await tester.enterText(field('Polices'), 'Inter, Playfair Display, inter');
       await tester.enterText(field('Notes'), 'Ton chaleureux.');
+      await reveal(tester, field('Nom de la marque'));
+      await tester.enterText(field('Nom de la marque'), '  Maison   Lysa ');
       await tap(tester, find.text('Enregistrer le kit de marque'));
       await reveal(tester, find.text('Kit de marque enregistré'));
       final kit = f.brand.kits[ws]!;
       expect(kit.palette, ['#041B3D']);
       expect(kit.fonts, ['Inter', 'Playfair Display']);
       expect(kit.notes, 'Ton chaleureux.');
+      expect(kit.brandName, 'Maison Lysa');
       expect(kit.logo, isNotNull);
 
       await tap(tester, find.text('Retirer le logo'));

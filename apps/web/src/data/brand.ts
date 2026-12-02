@@ -10,6 +10,8 @@ export const BRAND_NOTES_MAX = 2000;
 
 /** Kit de marque d'un espace (ADR-0033). */
 export type BrandKit = {
+  /** Nom de la marque tel qu'il doit apparaître (comparé au nom du profil par l'audit, ADR-0054) ; null si non saisi. */
+  readonly brandName: string | null;
   readonly palette: readonly string[];
   readonly fonts: readonly string[];
   readonly notes: string | null;
@@ -18,7 +20,8 @@ export type BrandKit = {
 
 export type BrandKitPatch = Omit<BrandKit, 'logo'>;
 
-export const EMPTY_BRAND_KIT: BrandKit = { palette: [], fonts: [], notes: null, logo: null };
+export const EMPTY_BRAND_KIT: BrandKit = { brandName: null, palette: [], fonts: [], notes: null, logo: null };
+export const BRAND_NAME_MAX = 120;
 
 export interface BrandRepository {
   /** Kit de l'espace, ou null s'il n'a jamais été renseigné. */
@@ -39,6 +42,7 @@ export function validateBrandKit(p: BrandKitPatch): DataError | null {
   if (p.palette.length > PALETTE_MAX || p.palette.some((c) => !HEX.test(c))) return new DataError('invalid');
   if (p.fonts.length > FONTS_MAX || p.fonts.some((f) => f.trim() === '' || [...f].length > FONT_NAME_MAX)) return new DataError('invalid');
   if (p.notes !== null && [...p.notes].length > BRAND_NOTES_MAX) return new DataError('invalid');
+  if (p.brandName !== null && (p.brandName.trim() === '' || [...p.brandName.trim()].length > BRAND_NAME_MAX)) return new DataError('invalid');
   return null;
 }
 
@@ -66,13 +70,14 @@ export function createSupabaseBrandRepository(client: SupabaseClient): BrandRepo
     async kit(workspaceId) {
       const { data, error } = await client
         .from('brand_kits')
-        .select('palette, fonts, notes, logo_png, logo_sha256')
+        .select('brand_name, palette, fonts, notes, logo_png, logo_sha256')
         .eq('workspace_id', workspaceId)
         .maybeSingle();
       if (error) throw classifyDataError(error);
       if (!data) return null;
       const row = data as Row;
       return {
+        brandName: (row.brand_name as string | null) ?? null,
         palette: strings(row.palette),
         fonts: strings(row.fonts),
         notes: (row.notes as string | null) ?? null,
@@ -84,7 +89,10 @@ export function createSupabaseBrandRepository(client: SupabaseClient): BrandRepo
       if (invalid) throw invalid;
       const { error } = await client
         .from('brand_kits')
-        .upsert({ workspace_id: workspaceId, palette: patch.palette, fonts: patch.fonts, notes: patch.notes }, { onConflict: 'workspace_id' });
+        .upsert(
+          { workspace_id: workspaceId, brand_name: patch.brandName, palette: patch.palette, fonts: patch.fonts, notes: patch.notes },
+          { onConflict: 'workspace_id' },
+        );
       if (error) throw classifyDataError(error);
     },
     async setKitLogo(workspaceId, logo) {

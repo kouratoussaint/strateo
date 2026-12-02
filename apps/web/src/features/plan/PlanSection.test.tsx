@@ -7,6 +7,7 @@ import { renderApp } from '../../test/render-app';
 const RECS = [
   { criterion_id: 'P01', rule_id: 'R1', observation: 'Bio sans appel à l’action', action: 'Ajouter un lien WhatsApp à la bio', priority: 80, priority_level: 'high', effort: 'low', kpi: 'Clics sur le lien' },
   { criterion_id: 'P02', rule_id: 'R2', observation: 'Photo de profil absente', action: 'Ajouter le logo en photo de profil', priority: 95, priority_level: 'very_high', effort: 'low', kpi: null },
+  { criterion_id: 'P03', rule_id: 'R3', observation: 'Hashtags peu ciblés', action: 'Choisir trois hashtags du secteur', priority: 30, priority_level: 'low', effort: 'low', kpi: null },
 ];
 
 function setup() {
@@ -33,8 +34,9 @@ describe('plan d’action depuis un audit', () => {
     const { container } = renderApp('/audits/audit-1', services);
     const card = await planCard();
     const boxes = await within(card).findAllByRole('checkbox');
-    expect(boxes).toHaveLength(2);
-    expect(boxes.every((b) => (b as HTMLInputElement).checked)).toBe(true);
+    expect(boxes).toHaveLength(3);
+    // Pré-cochées : priorités hautes et très hautes seulement (ADR-0054).
+    expect(boxes.map((b) => (b as HTMLInputElement).checked)).toEqual([true, true, false]);
     expect(await axeViolations(container)).toEqual([]);
 
     fireEvent.click(within(card).getByRole('checkbox', { name: /Photo de profil absente/ }));

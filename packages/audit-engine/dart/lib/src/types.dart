@@ -345,6 +345,7 @@ class CriterionEvaluation {
     required this.evidenceIds,
     required this.reasons,
     required this.note,
+    this.missing = const [],
   });
 
   final String criterionId;
@@ -361,6 +362,9 @@ class CriterionEvaluation {
   final List<String> evidenceIds;
   final List<rec.Reason> reasons;
   final String? note;
+
+  /// Critère non disponible : faits de la grille Core non fournis, dans l'ordre de la grille (ADR-0054) ; vide sinon.
+  final List<String> missing;
 }
 
 class CoreAuditResult {

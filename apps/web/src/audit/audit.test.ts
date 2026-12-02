@@ -1,6 +1,6 @@
-import { runCoreAudit } from '@strateo/audit-engine';
+import { CORE_SCORING, runCoreAudit } from '@strateo/audit-engine';
 import { describe, expect, it } from 'vitest';
-import { describeReason } from './describe';
+import { describeReason, justificationOf } from './describe';
 import { applyPdfTexts, emptyDraft, emptyPost, OBJECTIVE_TYPES, TEXT_TYPES, toAuditData, undatedPosts, validateDraft, type AuditDraft, type ImageDraft } from './draft';
 import { FRAMEWORK } from './framework';
 import { parseFrenchNumber } from './numbers';
@@ -154,8 +154,14 @@ describe('visuels publiés et kit de marque (ADR-0035)', () => {
   });
 
   it('kit vide ou absent : aucun contexte de marque ; visuels ignorés hors périmètre visuel ; visuels seuls suffisent', () => {
-    const empty = toAuditData(draft(), { ...ctx(), brand: { name: 'Maison Lysa', colors: [], fonts: [] } });
+    const empty = toAuditData(draft(), { ...ctx(), brand: { name: null, colors: [], fonts: [] } });
     expect(empty.data.brand).toBeUndefined();
+    // Nom de marque saisi seul (ADR-0054) : comparé au nom du profil ; sans nom saisi, aucune comparaison.
+    const named = toAuditData(draft(), { ...ctx(), brand: { name: 'Maison Lysa', colors: [], fonts: [] } });
+    expect(named.data.brand).toMatchObject({ name: 'Maison Lysa' });
+    expect(named.data.brand?.colors).toBeUndefined();
+    const unnamed = toAuditData(draft(), { ...ctx(), brand: { name: null, colors: ['#041B3D'], fonts: [] } });
+    expect(unnamed.data.brand?.name).toBeUndefined();
     const textOnly = toAuditData(draft({ type: 'text', images: { enabled: true, items: [image(1)] } }), ctx());
     expect(textOnly.data.images).toBeUndefined();
     const onlyImages = draft({
@@ -294,8 +300,26 @@ describe('analyse puis enregistrement', () => {
     const result = runCoreAudit(FRAMEWORK, data);
     const payload = toSavePayload({ auditId: 'a1', workspaceId: 'w1', draft: d, sources, result, framework: FRAMEWORK, capturedAtIso: '2026-12-02T10:00:00Z' });
     const evidenceIds = new Set((payload.evidence as { id: string }[]).map((e) => e.id));
-    const criteria = payload.criteria as { status: string; score: number | null; evidence_ids: string[]; method: string }[];
+    const criteria = payload.criteria as {
+      criterion_id: string;
+      status: string;
+      score: number | null;
+      evidence_ids: string[];
+      method: string;
+      justification: string | null;
+      missing: string[];
+    }[];
     expect(criteria).toHaveLength(80);
+    // Justification (ADR-0054) : ce qui a été observé ou ce qui manque, jamais la grille de notation ni un code interne.
+    const notes = new Set(CORE_SCORING.specs.map((s) => s.note).filter(Boolean));
+    for (const c of criteria) {
+      if (c.status === 'not_applicable') continue;
+      expect(c.justification).not.toBeNull();
+      expect(notes.has(c.justification ?? '')).toBe(false);
+      expect(c.justification).not.toMatch(/[A-Z]+_\d{3}/);
+      if (c.status === 'unavailable' && c.missing.length > 0) expect(c.justification).toMatch(/^Données manquantes pour le noter : « /);
+      if (c.status === 'evaluated') expect(c.missing).toEqual([]);
+    }
     for (const c of criteria) {
       if (c.status === 'evaluated') {
         expect(c.score).not.toBeNull();
@@ -328,5 +352,11 @@ describe('analyse puis enregistrement', () => {
     expect(describeReason({ kind: 'fact', subject: 'x', label: 'Taux', op: 'gte', threshold: 2, actual: null, unit: 'percent' })).toBe(
       'Taux : N/D (au moins 2 %)',
     );
+    const base = { status: 'unavailable', origin: 'none', reasons: [], note: 'Grille : 0 / 50 / 100.' } as const;
+    expect(justificationOf({ ...base, missing: ['profile.bio_present'] }, 'algorithmic')).toBe('Données manquantes pour le noter : « Biographie présente ».');
+    expect(justificationOf({ ...base, missing: [] }, 'manual')).toMatch(/^Évaluation humaine nécessaire/);
+    expect(justificationOf({ ...base, missing: [] }, 'algorithmic')).toBe('Les données fournies ne suffisent pas à noter ce critère.');
+    expect(justificationOf({ ...base, status: 'not_applicable', missing: [] }, 'algorithmic')).toBeNull();
+    expect(justificationOf({ ...base, status: 'evaluated', origin: 'assessment', note: 'Ton cohérent.', missing: [] }, 'manual')).toBe('Ton cohérent.');
   });
 });

@@ -65,7 +65,7 @@ if (situation !== 'deconnecte' && situation !== 'nouveau') {
     ],
   });
   ctx.audits.seed('audit-1', 'ws-1', recs);
-  ctx.brand.kits.set('ws-1', { palette: ['#041B3D', '#FFFFFF', '#E8A33D'], fonts: ['Inter', 'Playfair Display'], notes: 'Ton chaleureux.', logo: null });
+  ctx.brand.kits.set('ws-1', { brandName: 'Maison Lysa', palette: ['#041B3D', '#FFFFFF', '#E8A33D'], fonts: ['Inter', 'Playfair Display'], notes: 'Ton chaleureux.', logo: null });
   ctx.notifications.add(account.id, {
     type: 'task_due',
     title: 'Tâche à faire avant demain : ajouter le logo en photo de profil',

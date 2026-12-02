@@ -328,7 +328,8 @@ export type DraftSource = {
 };
 
 /** Kit de marque de l'espace (ADR-0033) : seules les listes non vides sont transmises (vide = non renseigné, N/D). */
-export type BrandContext = { readonly name: string; readonly colors: readonly string[]; readonly fonts: readonly string[] };
+/** Nom : celui saisi dans le kit (null sinon), jamais le nom de l'espace (ADR-0054). */
+export type BrandContext = { readonly name: string | null; readonly colors: readonly string[]; readonly fonts: readonly string[] };
 
 export type AuditContext = {
   readonly sector: string | null;
@@ -491,13 +492,13 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
     : [];
   const textRegions = regions.length > 0 ? regions : undefined;
 
-  // Kit de marque : nom de l'espace, couleurs et polices renseignées (une liste vide n'est pas une absence constatée).
+  // Kit de marque : nom de marque saisi, couleurs et polices renseignées (une liste vide n'est pas une absence constatée).
   const kit = ctx.brand;
   const brand: BrandData | undefined =
-    kit && (kit.colors.length > 0 || kit.fonts.length > 0)
+    kit && (kit.name !== null || kit.colors.length > 0 || kit.fonts.length > 0)
       ? withDefined({
-          ...ref('manual_entry', 'manual_entry', 'Kit de marque de l’espace (couleurs et polices renseignées)', null),
-          name: kit.name,
+          ...ref('manual_entry', 'manual_entry', 'Kit de marque de l’espace', null),
+          name: kit.name ?? undefined,
           colors: kit.colors.length > 0 ? [...kit.colors] : undefined,
           fonts: kit.fonts.length > 0 ? [...kit.fonts] : undefined,
         })

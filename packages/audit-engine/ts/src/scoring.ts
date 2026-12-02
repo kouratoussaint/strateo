@@ -76,7 +76,7 @@ export function scoreCriteria(
       const base = { criterionId: c.id, dimensionId: d.id };
       const spec = specs.get(c.id);
       if (!scope.has(c.id) || (input.platform !== null && spec?.not_applicable_platforms?.includes(input.platform))) {
-        out.push({ ...base, status: 'not_applicable', score: null, origin: 'none', basis: null, band: null, evidenceIds: [], reasons: [], note: null });
+        out.push({ ...base, status: 'not_applicable', score: null, origin: 'none', basis: null, band: null, evidenceIds: [], reasons: [], note: null, missing: [] });
         continue;
       }
       let done = false;
@@ -95,6 +95,7 @@ export function scoreCriteria(
               evidenceIds: r.evidenceIds,
               reasons: r.reasons,
               note: spec.note ?? null,
+              missing: [],
             });
             done = true;
           }
@@ -103,11 +104,35 @@ export function scoreCriteria(
       if (done) continue;
       const a = assessments.get(c.id);
       if (a !== undefined) {
-        out.push({ ...base, status: 'evaluated', score: a.score, origin: 'assessment', basis: null, band: null, evidenceIds: [a.id], reasons: [], note: a.note ?? null });
+        out.push({ ...base, status: 'evaluated', score: a.score, origin: 'assessment', basis: null, band: null, evidenceIds: [a.id], reasons: [], note: a.note ?? null, missing: [] });
       } else {
-        out.push({ ...base, status: 'unavailable', score: null, origin: 'none', basis: null, band: null, evidenceIds: [], reasons: [], note: spec?.note ?? null });
+        out.push({
+          ...base,
+          status: 'unavailable',
+          score: null,
+          origin: 'none',
+          basis: null,
+          band: null,
+          evidenceIds: [],
+          reasons: [],
+          note: spec?.note ?? null,
+          missing: spec === undefined ? [] : missingFacts(spec.bands.map((b) => b.when), input.facts),
+        });
       }
     }
   }
+  return out;
+}
+
+/** Faits cités par les conditions et absents des faits fournis, sans doublon, dans l'ordre de lecture. */
+export function missingFacts(conditions: readonly Condition[], facts: Readonly<Record<string, unknown>>): string[] {
+  const out: string[] = [];
+  const visit = (c: Condition): void => {
+    if ('all' in c) c.all.forEach(visit);
+    else if ('any' in c) c.any.forEach(visit);
+    else if ('not' in c) visit(c.not);
+    else if ('fact' in c && facts[c.fact] === undefined && !out.includes(c.fact)) out.push(c.fact);
+  };
+  conditions.forEach(visit);
   return out;
 }

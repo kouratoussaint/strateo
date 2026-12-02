@@ -31,7 +31,7 @@ afterEach(() => vi.restoreAllMocks());
 describe('vos données', () => {
   it('export JSON de toutes les données du compte, généré sur l’appareil', async () => {
     const { services, plans, ws, brand, auth } = setup();
-    brand.kits.set(ws.id, { palette: ['#041B3D'], fonts: ['Inter'], notes: null, logo: { png: 'iVBORw0KGgo', sha256: 'a'.repeat(64) } });
+    brand.kits.set(ws.id, { brandName: null, palette: ['#041B3D'], fonts: ['Inter'], notes: null, logo: { png: 'iVBORw0KGgo', sha256: 'a'.repeat(64) } });
     brand.logos.set(auth.user?.id ?? '', { png: 'iVBORw0KGgo', sha256: 'b'.repeat(64) });
     await plans.create({
       id: 'plan-1',
