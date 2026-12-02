@@ -308,10 +308,12 @@ function Editor({
                 <SelectField
                   label="Origine des statistiques"
                   value={draft.account.source}
-                  onChange={(e) => update({ account: { ...draft.account, source: e.target.value as 'manual_entry' | 'export' } })}
+                  onChange={(e) => update({ account: { ...draft.account, source: e.target.value as 'manual_entry' | 'export' | 'api' } })}
                   options={[
                     { value: 'manual_entry', label: 'Recopiées depuis le tableau de bord du réseau' },
                     { value: 'export', label: 'Export officiel du réseau' },
+                    // Abonnés lus par l'API officielle (ADR-0048) : proposé seulement tant que la lecture n'a pas été modifiée.
+                    ...(draft.account.source === 'api' ? [{ value: 'api', label: 'Lues par l’API officielle du réseau' }] : []),
                   ]}
                 />
                 <div className="grid gap-4 sm:grid-cols-2">

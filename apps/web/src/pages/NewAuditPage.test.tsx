@@ -467,6 +467,7 @@ describe('nouvel audit', () => {
     click('Retour');
     await screen.findByRole('heading', { level: 2, name: 'Profil' });
     expect(screen.getByLabelText(label('Origine des informations'))).toHaveValue('api');
+    expect(screen.getByLabelText(label('Origine des statistiques'))).toHaveValue('api');
     expect(screen.getByLabelText(label('Nom affiché du profil'))).toHaveValue('Maison Lysa');
     click('Vérifier');
     await screen.findByRole('heading', { level: 2, name: 'Vérification' });
