@@ -15,6 +15,8 @@ concurrency:
 
 env:
   FLUTTER_VERSION: 3.50.1
+  # Empreinte SHA-256 (publique) du certificat de la clé de release générée le 2026-12-02 (SUIVI.md).
+  RELEASE_CERT_SHA256: 664c602f713b8b228a3f2e31a3672d682e91e492706a634406106def877d8388
 
 jobs:
   release:
@@ -32,9 +34,16 @@ jobs:
         working-directory: .
         env:
           ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
-          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then
-            echo "::error::Secret ANDROID_KEYSTORE_BASE64 absent : aucun APK n'est publié sans signature de release."
+          missing=""
+          for name in ANDROID_KEYSTORE_BASE64 ANDROID_KEYSTORE_PASSWORD ANDROID_KEY_ALIAS ANDROID_KEY_PASSWORD; do
+            if [ -z "${!name}" ]; then missing="$missing $name"; fi
+          done
+          if [ -n "$missing" ]; then
+            echo "::error::Secrets absents :$missing. Aucun APK n'est publié sans signature de release."
             exit 1
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -68,22 +77,47 @@ jobs:
             echo "keyAlias=$ANDROID_KEY_ALIAS"
             echo "keyPassword=$ANDROID_KEY_PASSWORD"
           } > android/key.properties
+      - name: Version (tag vX.Y.Z[-suffixe] conforme à pubspec.yaml)
+        id: version
+        run: |
+          base=$(grep -m1 '^version:' pubspec.yaml | sed -E 's/^version: *([^+]+).*/\1/')
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            name="${GITHUB_REF_NAME#v}"
+            if [ "${name%%-*}" != "$base" ]; then
+              echo "::error::Le tag $GITHUB_REF_NAME ne correspond pas à la version $base de pubspec.yaml."
+              exit 1
+            fi
+          else
+            name="$base-dev"
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "Version $name, code $GITHUB_RUN_NUMBER (croissant : chaque APK installe par-dessus le précédent)"
       - run: flutter pub get
       - run: flutter test
       - name: Compilation APK release signé
         env:
           # Configuration PUBLIQUE uniquement (URL + clé publishable, ADR-0008/0017).
           DEFINES: --dart-define-from-file=../../config/supabase.public.json
+          BUILD_NAME: ${{ steps.version.outputs.name }}
         # Jusqu'à trois tentatives espacées : Maven Central refuse parfois les runners partagés (HTTP 429).
         run: |
           for attempt in 1 2 3; do
-            flutter build apk --release $DEFINES && exit 0
+            flutter build apk --release $DEFINES --build-name="$BUILD_NAME" --build-number="$GITHUB_RUN_NUMBER" && exit 0
             [ "$attempt" -lt 3 ] && { echo "Nouvelle tentative dans $((attempt * 90)) s"; sleep $((attempt * 90)); }
           done
           exit 1
-      - name: Renommer et calculer les sommes de contrôle
+      - name: Vérifier la signature (certificat de release attendu, jamais la clé de debug)
         run: |
-          version="${GITHUB_REF_NAME#v}"
+          apksigner="$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)/apksigner"
+          "$apksigner" verify --verbose --print-certs build/app/outputs/flutter-apk/app-release.apk | tee /tmp/apk-certs.txt
+          if ! grep -qi "certificate SHA-256 digest: $RELEASE_CERT_SHA256" /tmp/apk-certs.txt; then
+            echo "::error::L'APK n'est pas signé par la clé de release attendue."
+            exit 1
+          fi
+      - name: Renommer et calculer les sommes de contrôle
+        env:
+          version: ${{ steps.version.outputs.name }}
+        run: |
           mkdir -p ../../release
           cp build/app/outputs/flutter-apk/app-release.apk "../../release/strateo-${version}.apk"
           cd ../../release && sha256sum ./*.apk > SHA256SUMS.txt
@@ -95,7 +129,7 @@ jobs:
         uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
         with:
           prerelease: true
-          generate_release_notes: true
+          body_path: .github/release-notes-android.md
           files: |
             release/*.apk
             release/SHA256SUMS.txt
