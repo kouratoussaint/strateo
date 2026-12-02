@@ -15,4 +15,5 @@
 ## Conséquences
 
 - La comparaison n'a besoin d'aucun stockage supplémentaire ; un tableau de bord d'évolution pourra réutiliser le même calcul.
+- **Contrôle des migrations destructrices affiné** : le grep du workflow `database-deploy` signalait toute occurrence de `delete from`, y compris dans le corps d'une fonction (qui ne s'exécute pas pendant la migration). `scripts/check-destructive-sql.mjs` analyse désormais le SQL réellement exécuté : commentaires retirés, corps de `CREATE FUNCTION/PROCEDURE` exclus, blocs `DO` et chaînes conservés (SQL dynamique possible), privilège `truncate` d'un GRANT/REVOKE distingué de l'instruction `TRUNCATE`. Testé (`node --test`) dans `database-tests`, y compris sur toutes les migrations du dépôt. Une vraie suppression de données ou d'objets reste bloquée sans `allow_destructive`.
 - Migration additive (`20261202130000_suppression_audit.sql`), 12 assertions pgTAP (lecteur refusé, autre utilisateur sans effet, suppression complète, autres audits conservés, nouvelle tentative, anonyme refusé).
