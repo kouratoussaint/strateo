@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens.g.dart';
+import 'motion.dart';
 import 'st_badge.dart';
 
 /// Message contextuel. Les erreurs sont des régions « live » annoncées immédiatement.
@@ -24,7 +25,7 @@ class StAlert extends StatelessWidget {
       StTone.danger => (LucideIcons.circleX, dark ? StDark.errorText : StLight.errorText),
       _ => (LucideIcons.info, dark ? StDark.infoText : StLight.infoText),
     };
-    return Semantics(
+    final alert = Semantics(
       liveRegion: tone == StTone.danger,
       container: true,
       child: Container(
@@ -62,6 +63,8 @@ class StAlert extends StatelessWidget {
         ),
       ),
     );
+    // Confirmation : apparition en 250 ms (token « success », ADR-0051).
+    return tone == StTone.success ? StEnter(duration: StMotion.success, child: alert) : alert;
   }
 }
 

@@ -80,11 +80,27 @@
   .motion-enter {
     animation: st-enter var(--st-motion-navigation) var(--st-motion-easing) both;
   }
+
+  /* Confirmation (250 ms) et résultat d'un audit (400 ms) : apparition avec une montée de 8 px (ADR-0051). */
+  .motion-success {
+    animation: st-enter var(--st-motion-success) var(--st-motion-easing) both;
+  }
+
+  .motion-audit-complete {
+    animation: st-enter var(--st-motion-audit-complete) var(--st-motion-easing) both;
+  }
 }
 
 @keyframes st-ring {
   from {
     stroke-dashoffset: var(--st-ring-from);
+  }
+}
+
+/* Barre de progression : remplissage depuis la gauche (500 ms, ADR-0051). */
+@keyframes st-grow {
+  from {
+    transform: scaleX(0);
   }
 }
 

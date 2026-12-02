@@ -1,6 +1,7 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { applyMotion, readPreferences, writePreferences, type Preferences } from './preferences';
 import { htmlAudioPlayer, type SoundName, type SoundPlayer } from './sounds';
+import { TapFeedbackContext } from '../components/ui/tap-feedback';
 
 type Value = {
   readonly preferences: Preferences;
@@ -24,7 +25,12 @@ export function PreferencesProvider({ children, player = htmlAudioPlayer }: { ch
   const play = useCallback((name: SoundName) => (preferences.sounds ? player(name, preferences.volume) : undefined), [player, preferences]);
   const preview = useCallback((name: SoundName) => player(name, preferences.volume), [player, preferences.volume]);
   const value = useMemo(() => ({ preferences, update, play, preview }), [preferences, update, play, preview]);
-  return <PreferencesContext.Provider value={value}>{children}</PreferencesContext.Provider>;
+  const tap = useCallback(() => (preferences.sounds && preferences.tapSounds ? player('tap', preferences.volume) : undefined), [player, preferences]);
+  return (
+    <PreferencesContext.Provider value={value}>
+      <TapFeedbackContext.Provider value={tap}>{children}</TapFeedbackContext.Provider>
+    </PreferencesContext.Provider>
+  );
 }
 
 export function usePreferences(): Value {

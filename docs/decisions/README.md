@@ -55,3 +55,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0048](ADR-0048-recherche-de-profils.md) | Recherche d'un profil par son nom et audit automatique par les API officielles (YouTube d'abord), clé serveur, quotas | Acceptée (serveur, Web et Android) |
 | [0049](ADR-0049-bouton-retour.md) | Bouton Retour : écran ou étape d'avant, sinon écran parent ; historique des étapes de l'assistant (navigateur compris) ; fermeture à l'accueil seulement | Acceptée (Web et Android) |
 | [0050](ADR-0050-agrandissement-et-redistribution.md) | Texte agrandi à 200 % (Android) et zoom 200 % / largeur 320 px dans Chromium (Web) vérifiés sur tous les écrans | Acceptée (Web et Android) |
+| [0051](ADR-0051-mouvement-et-sons.md) | Mouvement aux durées des tokens (transitions, confirmations, fin d'audit, plan), réduction du mouvement partout, sons notification, réseau, ouverture et appuis | Acceptée (Web et Android) |

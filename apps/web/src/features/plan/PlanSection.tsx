@@ -6,6 +6,7 @@ import { Alert, Badge, Button, Card, LoadingState, SelectField } from '../../com
 import type { AuditDetail } from '../../data/audits';
 import { dataErrorMessage } from '../../data/messages';
 import { planFromNew, planProgress, type TaskStatus } from '../../data/plans';
+import { ProgressBar } from '../../components/ui/progress-bar';
 import { DataError } from '../../data/profiles';
 import { TASK_STATUS_LABELS as STATUS_LABELS, useCreatePlan, usePlanForAudit, useSetTaskStatus } from '../../data/usePlans';
 import type { OutboxEntry } from '../../offline/outbox';
@@ -161,9 +162,7 @@ export function PlanSection({ audit, editable }: { audit: AuditDetail; editable:
                 <p className="font-medium text-fg">
                   {shown.title || PLAN_TITLE} : {done} tâche{done > 1 ? 's' : ''} terminée{done > 1 ? 's' : ''} sur {total}
                 </p>
-                <progress className="h-2 w-full accent-(--st-primary)" max={Math.max(total, 1)} value={done} aria-label="Avancement du plan">
-                  {done} sur {total}
-                </progress>
+                <ProgressBar label="Avancement du plan" value={done} max={total} valueText={`${done} sur ${total}`} />
               </div>
             );
           })()}

@@ -63,7 +63,7 @@ describe('plan d’action depuis un audit', () => {
 
     fireEvent.change(within(card).getByLabelText(/État de la tâche « Photo de profil absente »/), { target: { value: 'done' } });
     expect(await within(card).findByText(/1 tâche terminée sur 2/)).toBeInTheDocument();
-    expect(within(card).getByRole('progressbar', { name: 'Avancement du plan' })).toHaveAttribute('value', '1');
+    expect(within(card).getByRole('progressbar', { name: 'Avancement du plan' })).toHaveAttribute('aria-valuenow', '1');
     fireEvent.change(within(card).getByLabelText(/État de la tâche « Bio sans appel/), { target: { value: 'cancelled' } });
     expect(await within(card).findByText(/1 tâche terminée sur 1/)).toBeInTheDocument();
     expect(await axeViolations(container)).toEqual([]);

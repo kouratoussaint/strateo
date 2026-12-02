@@ -7,9 +7,11 @@ export type Preferences = {
   readonly volume: number;
   /** « system » suit le réglage de l'appareil ; « reduce » réduit toujours les animations. */
   readonly motion: MotionPreference;
+  /** Son « tap » à chaque appui sur un bouton, si les sons sont activés (désactivé par défaut, ADR-0051). */
+  readonly tapSounds: boolean;
 };
 
-export const DEFAULT_PREFERENCES: Preferences = { sounds: false, volume: 0.6, motion: 'system' };
+export const DEFAULT_PREFERENCES: Preferences = { sounds: false, volume: 0.6, motion: 'system', tapSounds: false };
 
 const KEY = 'strateo.preferences';
 
@@ -23,6 +25,7 @@ export function readPreferences(storage: Pick<Storage, 'getItem'> | undefined = 
       sounds: typeof p.sounds === 'boolean' ? p.sounds : DEFAULT_PREFERENCES.sounds,
       volume: typeof p.volume === 'number' && p.volume >= 0 && p.volume <= 1 ? p.volume : DEFAULT_PREFERENCES.volume,
       motion: p.motion === 'reduce' || p.motion === 'system' ? p.motion : DEFAULT_PREFERENCES.motion,
+      tapSounds: typeof p.tapSounds === 'boolean' ? p.tapSounds : DEFAULT_PREFERENCES.tapSounds,
     };
   } catch {
     return DEFAULT_PREFERENCES;
