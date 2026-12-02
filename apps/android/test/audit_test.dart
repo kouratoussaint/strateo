@@ -1,7 +1,10 @@
 import 'dart:convert';
 import 'dart:io';
 
+import 'dart:typed_data';
+
 import 'package:flutter_test/flutter_test.dart';
+import 'package:image/image.dart' as img;
 import 'package:material_ui/material_ui.dart';
 import 'package:strateo_app/app/app.dart';
 import 'package:strateo_app/audit/describe.dart';
@@ -9,8 +12,10 @@ import 'package:strateo_app/audit/draft.dart';
 import 'package:strateo_app/audit/numbers.dart';
 import 'package:strateo_app/audit/payload.dart';
 import 'package:strateo_app/audit/time.dart';
+import 'package:strateo_app/data/brand.dart';
 import 'package:strateo_app/data/profiles.dart';
 import 'package:strateo_app/data/social.dart';
+import 'package:strateo_app/imports/file_source.dart';
 import 'package:strateo_audit_engine/strateo_audit_engine.dart';
 import 'package:strateo_recommendation_engine/strateo_recommendation_engine.dart' as rec;
 import 'package:strateo_score_engine/strateo_score_engine.dart' as sc;
@@ -22,8 +27,9 @@ sc.Framework framework() => sc.Framework.fromJson(
 );
 
 var _n = 0;
-AuditContext ctx([String tz = 'Africa/Ouagadougou']) => AuditContext(
+AuditContext ctx([String tz = 'Africa/Ouagadougou', BrandContext? brand]) => AuditContext(
   sector: 'mode',
+  brand: brand,
   timezone: tz,
   newId: () => '00000000-0000-4000-8000-${(++_n).toString().padLeft(12, '0')}',
   nowIso: '2026-12-02T10:00:00.000Z',
@@ -55,6 +61,26 @@ Future<void> enter(WidgetTester tester, String label, String value) async {
   await reveal(tester, field(label));
   await tester.enterText(field(label), value);
   await tester.pump();
+}
+
+Future<void> choose(WidgetTester tester, String dropdownLabel, String option) async {
+  final dropdown = find.byWidgetPredicate(
+    (w) => w is DropdownButtonFormField<String> && w.decoration.labelText == dropdownLabel,
+  );
+  await tester.ensureVisible(dropdown);
+  await tester.pumpAndSettle();
+  await tester.tap(dropdown);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(option).last);
+  await tester.pumpAndSettle();
+}
+
+/// Visuel carré 1080 px : moitié bleu nuit, moitié blanc (couleurs du kit de marque du test).
+Uint8List squareImage() {
+  final image = img.Image(width: 1080, height: 1080);
+  img.fillRect(image, x1: 0, y1: 0, x2: 1079, y2: 539, color: img.ColorRgb8(4, 27, 61));
+  img.fillRect(image, x1: 0, y1: 540, x2: 1079, y2: 1079, color: img.ColorRgb8(255, 255, 255));
+  return img.encodePng(image);
 }
 
 void main() {
@@ -220,6 +246,78 @@ void main() {
     });
   });
 
+  group('visuels publiés et kit de marque (ADR-0035)', () {
+    ImageDraft image(int i, {double? brandCoverage = 80, int width = 1080, int height = 1080}) => ImageDraft(
+      key: 'v$i',
+      name: 'visuel-$i.jpg',
+      sha256: ('$i' * 64).substring(0, 64),
+      width: width,
+      height: height,
+      brandCoverage: brandCoverage,
+      darkClipping: 0,
+      lightClipping: 0,
+      formats: const [(platform: 'Instagram', meetsRecommendedSize: true)],
+    );
+
+    test(
+      'visuels → mesures du moteur (capture par prudence), kit de marque → couleurs et polices ; critères notés',
+      () {
+        final d = draft()
+          ..type = 'visual'
+          ..profileEnabled = false;
+        d.images.addAll([image(1), image(2, brandCoverage: 60, width: 500, height: 500)]);
+        final (:data, :sources) = toAuditData(
+          d,
+          ctx('Africa/Ouagadougou', const BrandContext(name: 'Maison Lysa', colors: ['#041B3D'], fonts: [])),
+        );
+        expect(data.images, hasLength(2));
+        final first = data.images.first;
+        expect(first.ref.source, sc.EvidenceSource.screenshot);
+        expect(first.brandCoverage, 80);
+        expect([for (final f in first.formats) (f.platform, f.meetsRecommendedSize)], [('Instagram', true)]);
+        expect(data.brand!.ref.source, sc.EvidenceSource.manualEntry);
+        expect(data.brand!.name, 'Maison Lysa');
+        expect(data.brand!.colors, ['#041B3D']);
+        // Liste de polices vide : non renseignée (N/D), jamais « absente ».
+        expect(data.brand!.fonts, isNull);
+        expect(
+          sources.where(
+            (s) => s.kind == 'import' && s.provenance.startsWith('Visuel « visuel-1.jpg », 1080 × 1080 px'),
+          ),
+          hasLength(1),
+        );
+        expect(sources.every((s) => !RegExp(r'[0-9a-f]{64}').hasMatch(s.provenance)), isTrue);
+
+        final result = runCoreAudit(framework(), data);
+        CriterionEvaluation status(String id) => result.criteria.singleWhere((c) => c.criterionId == id);
+        expect((status('VISUAL_009').status, status('VISUAL_009').score), ('evaluated', 100));
+        expect((status('VISUAL_001').status, status('VISUAL_001').score), ('evaluated', 75));
+        expect(status('VISUAL_003').status, 'evaluated');
+      },
+    );
+
+    test(
+      'kit vide ou absent : aucun contexte de marque ; visuels ignorés hors périmètre ; visuels seuls suffisent',
+      () {
+        final empty = toAuditData(
+          draft(),
+          ctx('Africa/Ouagadougou', const BrandContext(name: 'Maison Lysa', colors: [], fonts: [])),
+        );
+        expect(empty.data.brand, isNull);
+        final textOnly = draft()..type = 'text';
+        textOnly.images.add(image(1));
+        expect(toAuditData(textOnly, ctx()).data.images, isEmpty);
+        expect(toAuditData(textOnly, ctx()).sources.where((s) => s.provenance.startsWith('Visuel')), isEmpty);
+        final onlyImages = draft()
+          ..type = 'visual'
+          ..profileEnabled = false;
+        expect(validateDraft(onlyImages).map((i) => i.field), ['data']);
+        onlyImages.images.add(image(1));
+        expect(validateDraft(onlyImages), isEmpty);
+      },
+    );
+  });
+
   group('parcours', () {
     Future<Fakes> start(WidgetTester tester, {bool archived = false}) async {
       tester.view.physicalSize = const Size(412 * 3, 915 * 3);
@@ -272,6 +370,70 @@ void main() {
       expect(find.text('Critères analysés'), findsOneWidget);
       await reveal(tester, find.text('Sources et limites'));
       expect(find.textContaining('sans intelligence artificielle'), findsOneWidget);
+    });
+
+    testWidgets('audit visuel : visuels analysés sur l’appareil avec le kit de marque (ADR-0035)', (tester) async {
+      final f = await start(tester);
+      final ws = f.workspaces.rows.single.summary;
+      f.brand.kits[ws.id] = const BrandKit(palette: ['#041B3D', '#FFFFFF'], fonts: ['Inter']);
+      await tapText(tester, 'Maison Lysa');
+      await tapText(tester, 'Nouvel audit');
+      await tester.pumpAndSettle();
+      await choose(tester, 'Type d’audit', 'Visuel');
+      await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
+      await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
+      await tapText(tester, 'Continuer');
+      await reveal(tester, find.text('Visuels publiés'));
+      expect(find.text('0 sur 20 au plus'), findsOneWidget);
+      expect(find.textContaining('Comparaison aux couleurs du kit de marque'), findsOneWidget);
+
+      f.fileSource.next = PickedFile('carre.jpg', squareImage());
+      await tapText(tester, 'Ajouter un visuel');
+      expect(find.text('carre.jpg'), findsOneWidget);
+      expect(find.text('Format et taille recommandés'), findsOneWidget);
+      expect(find.textContaining(RegExp(r'couleurs de marque : 100\s%')), findsOneWidget);
+      // Même fichier : refusé ; fichier illisible : message clair, la liste est intacte.
+      await tapText(tester, 'Ajouter un visuel');
+      expect(find.textContaining('« carre.jpg » est déjà dans la liste.'), findsOneWidget);
+      f.fileSource.next = PickedFile('illisible.png', Uint8List.fromList([1, 2, 3]));
+      await tapText(tester, 'Ajouter un visuel');
+      expect(find.textContaining('« illisible.png » : Ce fichier n’a pas pu être lu comme une image'), findsOneWidget);
+      expect(find.text('1 sur 20 au plus'), findsOneWidget);
+      expect(f.fileSource.requested.last, ['png', 'jpg', 'jpeg', 'webp']);
+
+      await tapText(tester, 'Vérifier');
+      expect(find.text('Visuels : 1 analysé sur cet appareil · kit de marque pris en compte'), findsOneWidget);
+      await tapText(tester, 'Ces données proviennent de sources que j’ai le droit d’utiliser');
+      await tapText(tester, 'Analyser');
+      expect(find.text('Étape 4 sur 4'), findsOneWidget);
+      await tapText(tester, 'Enregistrer l’audit');
+      final saved = f.audits.saveCalls.single;
+      expect(saved['type'], 'visual');
+      final provenances = [for (final s in saved['sources']! as List) (s as Map)['provenance']];
+      expect(provenances.where((p) => '$p'.startsWith('Visuel « carre.jpg », 1080 × 1080 px')), hasLength(1));
+      expect(provenances, contains('Kit de marque de l’espace (couleurs et polices renseignées)'));
+    });
+
+    testWidgets('retirer un visuel ; sans couleurs de marque, cohérence N/D', (tester) async {
+      final f = await start(tester);
+      await tapText(tester, 'Maison Lysa');
+      await tapText(tester, 'Nouvel audit');
+      await tester.pumpAndSettle();
+      await choose(tester, 'Type d’audit', 'Visuel');
+      await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
+      await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
+      await tapText(tester, 'Continuer');
+      await reveal(tester, find.textContaining('la cohérence avec la marque reste N/D'));
+      expect(find.textContaining('la cohérence avec la marque reste N/D'), findsOneWidget);
+      f.fileSource.next = PickedFile('carre.jpg', squareImage());
+      await tapText(tester, 'Ajouter un visuel');
+      expect(find.textContaining(RegExp(r'couleurs de marque : N/D')), findsOneWidget);
+      await tester.tap(find.bySemanticsLabel('Retirer carre.jpg'));
+      await tester.pumpAndSettle();
+      expect(find.text('carre.jpg'), findsNothing);
+      expect(find.text('0 sur 20 au plus'), findsOneWidget);
+      await tapText(tester, 'Vérifier');
+      expect(find.text('Visuels : aucun'), findsOneWidget);
     });
 
     testWidgets('espace archivé : pas de nouvel audit', (tester) async {

@@ -11,6 +11,8 @@ import '../../app/feedback.dart';
 import '../../app/services.dart';
 import '../../audit/describe.dart';
 import '../../audit/draft.dart';
+import '../../data/brand.dart';
+import 'audit_images.dart';
 import '../../audit/framework.dart';
 import '../../audit/payload.dart';
 import '../../audit/time.dart';
@@ -139,6 +141,9 @@ class _WizardState extends ConsumerState<_Wizard> {
 
   String? _issue(String field) => _issues.where((i) => i.field == field).firstOrNull?.message;
 
+  /// Kit de marque de l'espace (ADR-0033) : couleurs de référence des visuels et contexte de marque de l'audit.
+  BrandKit? get _brand => ref.watch(brandKitProvider(widget.w.id)).value;
+
   void _analyse() {
     final found = validateDraft(_d);
     setState(() {
@@ -151,6 +156,9 @@ class _WizardState extends ConsumerState<_Wizard> {
         _d,
         AuditContext(
           sector: widget.w.profile?.sectorId,
+          brand: _brand == null
+              ? null
+              : BrandContext(name: widget.w.name, colors: _brand!.palette, fonts: _brand!.fonts),
           timezone: _tz,
           newId: uuidV4,
           nowIso: DateTime.now().toUtc().toIso8601String(),
@@ -535,6 +543,17 @@ class _WizardState extends ConsumerState<_Wizard> {
       ],
     ]),
     const SizedBox(height: 16),
+    if (visualAuditTypes.contains(_d.type)) ...[
+      _card('Visuels publiés', [
+        AuditImages(
+          items: _d.images,
+          brandColors: _brand?.palette ?? const [],
+          platform: _d.platform?.label,
+          onChanged: () => setState(() {}),
+        ),
+      ]),
+      const SizedBox(height: 16),
+    ],
     _card('Mots-clés métier', [
       _field(
         'Mots-clés',
@@ -566,6 +585,11 @@ class _WizardState extends ConsumerState<_Wizard> {
       Text(
         'Publications : ${_d.postsEnabled ? '${_d.posts.length} (${_d.postsComplete ? 'liste complète' : 'échantillon'})' : 'aucune'}',
       ),
+      if (visualAuditTypes.contains(_d.type))
+        Text(
+          'Visuels : ${_d.images.isEmpty ? 'aucun' : '${_d.images.length} analysé${_d.images.length > 1 ? 's' : ''} sur cet appareil'}'
+          '${_brand != null && (_brand!.palette.isNotEmpty || _brand!.fonts.isNotEmpty) ? ' · kit de marque pris en compte' : ''}',
+        ),
       const SizedBox(height: 8),
       _check(
         'Ces données proviennent de sources que j’ai le droit d’utiliser',

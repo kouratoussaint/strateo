@@ -1,6 +1,6 @@
 # ADR-0035 — Visuels publiés et kit de marque dans l'audit Core
 
-- Statut : Acceptée (Web ; Android à suivre)
+- Statut : Acceptée (Web et Android)
 - Date : 2026-12-02
 - Contexte : critère d'acceptation « importer image/CSV/XLSX/PDF textuel » ; 01-produit (« Audit : complet, profil, visuel… ») ; le moteur d'audit accepte déjà des images mesurées (`ImageData` : part proche des couleurs de marque, écrêtage, formats des plateformes) et un contexte de marque (`BrandData` : nom, couleurs, polices), qui alimentent VISUAL_001, VISUAL_003, VISUAL_009 et PROFILE_001 (nom conforme à la marque). La saisie ne les proposait pas : le type « Visuel » était masqué.
 
@@ -15,4 +15,5 @@
 ## Conséquences
 
 - Tests : conversion (mesures, source, provenance sans empreinte complète, kit partiel, visuels hors périmètre ignorés, audit fait de visuels seuls) et notation réelle (VISUAL_009 = 100, VISUAL_001 = 75, VISUAL_003 notés) ; parcours (type Visuel, deux fichiers dont un illisible, aperçu des mesures, vérification, enregistrement avec les provenances), accessibilité.
-- À suivre : parité Android ; zones de texte des visuels (contraste, VISUAL_007) et OCR des captures.
+- Android à parité : sélection d'un visuel à la fois par le sélecteur du système (sans permission de stockage), décodage dans un isolat (`image`), empreinte SHA-256 (`crypto`), mêmes libellés, mêmes provenances et mêmes règles (kit partiel, visuels hors périmètre ignorés, audit fait de visuels seuls). Tests Android : conversion et notation réelle identiques au Web, parcours (type Visuel, doublon et fichier illisible signalés, mesures, vérification, enregistrement avec les provenances), retrait d'un visuel et cohérence N/D sans couleurs de marque.
+- À suivre : zones de texte des visuels (contraste, VISUAL_007) et OCR des captures.
