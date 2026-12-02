@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
 import type { ImageDecoder } from '../../lab/decode-image';
 import { axeViolations } from '../../test/axe';
-import { fakeServices } from '../../test/fakes';
+import { fakeServices, onboard } from '../../test/fakes';
 import { renderApp } from '../../test/render-app';
 import { LaboratoirePage } from './LaboratoirePage';
 
@@ -43,8 +43,11 @@ describe('laboratoire : navigation et accessibilité', () => {
   });
 
   it('est servi par la route /laboratoire en développement, avec un lien depuis le profil', async () => {
-    const { services, auth } = fakeServices();
-    auth.signInAs(auth.addAccount('awa@exemple.bf', 'Motdepasse1'));
+    const ctx = fakeServices();
+    const { services, auth } = ctx;
+    const account = auth.addAccount('awa@exemple.bf', 'Motdepasse1');
+    onboard(ctx, account);
+    auth.signInAs(account);
     const view = renderApp('/profil', services);
     expect(await screen.findByRole('link', { name: /Laboratoire des moteurs/ })).toHaveAttribute('href', '/laboratoire');
     view.unmount();

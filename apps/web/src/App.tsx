@@ -5,12 +5,14 @@ import { AppShell } from './app/AppShell';
 import { ServicesProvider, type AppServices } from './app/services';
 import { AuthProvider, useAuth } from './auth/AuthProvider';
 import { PublicOnly, RequireAuth } from './auth/guards';
+import { RequireOnboarding } from './auth/RequireOnboarding';
 import { LoadingState } from './components/ui';
 import type { ConfigProblem } from './config/supabase-config';
 import { ConfigMissingPage } from './pages/ConfigMissingPage';
 import { DesignSystemPage } from './pages/DesignSystemPage';
 import { HomePage } from './pages/HomePage';
 import { NotFoundPage } from './pages/NotFoundPage';
+import { OnboardingPage } from './pages/OnboardingPage';
 import { PrivacyPage } from './pages/PrivacyPage';
 import { ProfilePage } from './pages/ProfilePage';
 import { ConfirmEmailPage } from './pages/auth/ConfirmEmailPage';
@@ -93,7 +95,8 @@ function AppRoutes() {
       <Route path="/mot-de-passe-oublie" element={<PublicOnly><ForgotPasswordPage /></PublicOnly>} />
       <Route path="/auth/confirmation" element={<ConfirmEmailPage />} />
       <Route path="/reinitialiser" element={<ResetPasswordPage />} />
-      <Route element={<RequireAuth><AppShell /></RequireAuth>}>
+      <Route path="/bienvenue" element={<RequireAuth><OnboardingPage /></RequireAuth>} />
+      <Route element={<RequireAuth><RequireOnboarding><AppShell /></RequireOnboarding></RequireAuth>}>
         <Route index element={<HomePage />} />
         <Route path="profil" element={<ProfilePage />} />
       </Route>
