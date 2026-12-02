@@ -60,15 +60,47 @@ export function classifyAuthError(error: unknown): AuthErrorKind {
 
 const outcome = (error: unknown): AuthOutcome => (error ? { ok: false, error: classifyAuthError(error) } : { ok: true });
 
+/**
+ * Compte de la session enregistrée par Supabase Auth sur l'appareil (valeur JSON lue telle quelle), sans la
+ * renouveler : seuls l'identifiant et l'adresse sont lus, jamais les jetons. Valeur illisible ou incomplète : aucun.
+ */
+export function storedSessionUser(raw: string | null): AuthUser | null {
+  if (raw === null) return null;
+  try {
+    const session = JSON.parse(raw) as { refresh_token?: unknown; user?: { id?: unknown; email?: unknown } } | null;
+    if (typeof session?.refresh_token !== 'string' || session.refresh_token === '') return null;
+    const id = session.user?.id;
+    if (typeof id !== 'string' || id === '') return null;
+    return { id, email: typeof session.user?.email === 'string' ? session.user.email : null };
+  } catch {
+    return null;
+  }
+}
+
+export type AuthGatewayOptions = {
+  /** Compte de la session enregistrée sur l'appareil, lu sans réseau (voir storedSessionUser). */
+  readonly readStoredUser?: () => AuthUser | null;
+};
+
 /** Implémentation Supabase (flux PKCE, échange du code explicite sur les pages de retour). */
-export function createSupabaseAuthGateway(client: SupabaseClient): AuthGateway {
+export function createSupabaseAuthGateway(client: SupabaseClient, options: AuthGatewayOptions = {}): AuthGateway {
   return {
     async currentUser() {
-      const { data } = await client.auth.getSession();
-      return toUser(data.session?.user);
+      const { data, error } = await client.auth.getSession();
+      if (data.session) return toUser(data.session.user);
+      // Hors connexion, une session dont le jeton d'accès a expiré ne peut pas être renouvelée, mais Supabase la garde
+      // (le renouvellement reprend au retour du réseau) : le compte reste ouvert sur l'appareil pour relire les données
+      // déjà consultées et mettre des audits en attente (ADR-0031). Toute autre erreur : déconnecté.
+      if (error && isAuthRetryableFetchError(error)) return options.readStoredUser?.() ?? null;
+      return null;
     },
     subscribe(listener) {
-      const { data } = client.auth.onAuthStateChange((_event, session) => listener(toUser(session?.user)));
+      const { data } = client.auth.onAuthStateChange((event, session) => {
+        // L'état initial vient de currentUser() : l'événement initial, vide quand le renouvellement échoue faute de
+        // réseau, ne doit pas fermer une session encore valable.
+        if (event === 'INITIAL_SESSION') return;
+        listener(toUser(session?.user));
+      });
       return () => data.subscription.unsubscribe();
     },
     async signIn(email, password) {

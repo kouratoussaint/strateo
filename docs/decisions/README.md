@@ -35,3 +35,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0028](ADR-0028-preferences-confort.md) | Préférences de confort : animations réduites, sons (désactivés par défaut), vibrations légères | Acceptée |
 | [0029](ADR-0029-hors-connexion-file-attente.md) | Hors connexion : file d'attente des audits sur l'appareil, synchronisation idempotente, conflits explicites | Acceptée |
 | [0030](ADR-0030-application-hors-connexion.md) | Application Web chargeable sans réseau : service worker écrit à la main, préchargement limité, API jamais interceptée | Acceptée |
+| [0031](ADR-0031-donnees-hors-connexion.md) | Données déjà consultées relues sans réseau (copie de 7 jours, supprimée à la déconnexion) ; session gardée hors connexion | Acceptée |

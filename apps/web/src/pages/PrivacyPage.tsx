@@ -52,8 +52,10 @@ export function PrivacyPage() {
         <p>
           Votre session de connexion et vos préférences (thème, confort) sont conservées dans ce navigateur. La
           déconnexion supprime la session de cet appareil. Les fichiers de l’application y sont aussi gardés pour
-          l’ouvrir sans réseau ; ils ne contiennent aucune de vos données. Un audit enregistré hors connexion reste sur
-          cet appareil jusqu’à son envoi ou son abandon.
+          l’ouvrir sans réseau ; ils ne contiennent aucune de vos données. Pour relire sans réseau ce que vous avez déjà
+          consulté (profil, espaces, audits, plans d’action), une copie de ces données y est conservée sept jours au plus
+          et supprimée à la déconnexion. Un audit enregistré hors connexion reste sur cet appareil jusqu’à son envoi ou
+          son abandon.
         </p>
       </Section>
       <Section title="Résultats et recommandations">

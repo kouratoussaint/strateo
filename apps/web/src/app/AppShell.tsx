@@ -80,8 +80,8 @@ function ConnectionBanner() {
   if (online) return null;
   return (
     <OfflineBanner className="mx-auto mb-6 max-w-3xl">
-      Les audits que vous enregistrez restent sur cet appareil et seront envoyés dès le retour du réseau. Les autres modifications
-      demandent une connexion.
+      Vous voyez les données déjà consultées sur cet appareil. Les audits que vous enregistrez y restent et seront envoyés dès
+      le retour du réseau. Les autres modifications demandent une connexion.
     </OfflineBanner>
   );
 }

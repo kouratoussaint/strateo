@@ -1,4 +1,5 @@
-import { QueryClient, QueryClientProvider, useQueryClient } from '@tanstack/react-query';
+import { QueryClient, QueryClientProvider, useIsRestoring, useQueryClient } from '@tanstack/react-query';
+import { PersistQueryClientProvider, type Persister } from '@tanstack/react-query-persist-client';
 import { lazy, Suspense, useEffect, useState, type ReactNode } from 'react';
 import { Navigate, Route, Routes, useLocation } from 'react-router';
 import { AppShell } from './app/AppShell';
@@ -18,6 +19,7 @@ import { ResetPasswordPage } from './pages/auth/ResetPasswordPage';
 import { SignInPage } from './pages/auth/SignInPage';
 import { SignUpPage } from './pages/auth/SignUpPage';
 import { OutboxSync } from './offline/OutboxSync';
+import { QUERY_CACHE_MAX_AGE_MS, shouldPersistQuery } from './offline/query-cache';
 import { PreferencesProvider } from './settings/PreferencesContext';
 import type { SoundPlayer } from './settings/sounds';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
@@ -63,13 +65,20 @@ function LegacyHashRedirect({ children }: { children: ReactNode }) {
   return <>{children}</>;
 }
 
-/** Les données mises en cache d'un utilisateur ne doivent jamais être visibles par le suivant. */
-function ClearCacheOnSignOut() {
+/**
+ * Les données mises en cache d'un utilisateur ne doivent jamais être visibles par le suivant : à la déconnexion, le
+ * cache en mémoire et sa copie sur l'appareil sont supprimés (après la restauration éventuelle de cette copie, pour
+ * qu'elle ne revienne pas).
+ */
+function ClearCacheOnSignOut({ persister }: { persister?: Persister }) {
   const { state } = useAuth();
   const queryClient = useQueryClient();
+  const restoring = useIsRestoring();
   useEffect(() => {
-    if (state.status === 'signedOut') queryClient.clear();
-  }, [state.status, queryClient]);
+    if (state.status !== 'signedOut' || restoring) return;
+    queryClient.clear();
+    void Promise.resolve(persister?.removeClient()).catch(() => undefined);
+  }, [state.status, restoring, queryClient, persister]);
   return null;
 }
 
@@ -126,6 +135,10 @@ export type AppProps = (
 ) & {
   /** Lecture des sons (remplaçable en test) ; par défaut l'élément audio du navigateur. */
   readonly soundPlayer?: SoundPlayer;
+  /** Copie des données consultées sur l'appareil (ADR-0031) ; absente : cache en mémoire seulement. */
+  readonly queryPersister?: Persister;
+  /** Version de la forme des données : une copie écrite avec une autre version est ignorée. */
+  readonly dataSchema?: string;
 };
 
 /**
@@ -133,14 +146,35 @@ export type AppProps = (
  * Sans configuration Supabase valide, seules les pages publiques restent accessibles.
  */
 export function App(props: AppProps) {
+  const persister = props.queryPersister;
   const [queryClient] = useState(
     () =>
       new QueryClient({
         // Hors connexion, les requêtes sont tentées (données en cache ou erreur avec « Réessayer ») plutôt que suspendues
         // indéfiniment, et les enregistrements décident eux-mêmes de la mise en attente (file d'attente, ADR-0029).
-        defaultOptions: { queries: { retry: 1, staleTime: 30_000, networkMode: 'offlineFirst' }, mutations: { retry: 0, networkMode: 'always' } },
+        // Avec la copie sur l'appareil, les données restent en cache aussi longtemps que cette copie (ADR-0031).
+        defaultOptions: {
+          queries: { retry: 1, staleTime: 30_000, networkMode: 'offlineFirst', ...(persister ? { gcTime: QUERY_CACHE_MAX_AGE_MS } : {}) },
+          mutations: { retry: 0, networkMode: 'always' },
+        },
       }),
   );
+  const data = (children: ReactNode) =>
+    persister ? (
+      <PersistQueryClientProvider
+        client={queryClient}
+        persistOptions={{
+          persister,
+          maxAge: QUERY_CACHE_MAX_AGE_MS,
+          buster: props.dataSchema ?? import.meta.env.VITE_DATA_SCHEMA ?? 'dev',
+          dehydrateOptions: { shouldDehydrateQuery: shouldPersistQuery },
+        }}
+      >
+        {children}
+      </PersistQueryClientProvider>
+    ) : (
+      <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+    );
   return (
     <ThemeProvider>
       <PreferencesProvider player={props.soundPlayer}>
@@ -153,13 +187,13 @@ export function App(props: AppProps) {
             </Routes>
           ) : (
             <ServicesProvider services={props.services}>
-              <QueryClientProvider client={queryClient}>
+              {data(
                 <AuthProvider gateway={props.services.auth}>
-                  <ClearCacheOnSignOut />
+                  <ClearCacheOnSignOut persister={persister} />
                   <OutboxSync />
                   <AppRoutes />
-                </AuthProvider>
-              </QueryClientProvider>
+                </AuthProvider>,
+              )}
             </ServicesProvider>
           )}
         </LegacyHashRedirect>

@@ -1,6 +1,6 @@
 import { createClient } from '@supabase/supabase-js';
 import { createContext, useContext, type ReactNode } from 'react';
-import { createSupabaseAuthGateway } from '../auth/supabase-gateway';
+import { createSupabaseAuthGateway, storedSessionUser } from '../auth/supabase-gateway';
 import { createSupabaseAuditRepository, type AuditRepository } from '../data/audits';
 import type { AuthGateway } from '../auth/types';
 import type { SupabasePublicConfig } from '../config/supabase-config';
@@ -25,8 +25,11 @@ export type AppServices = {
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
+  // Clé de stockage de la session : valeur par défaut de Supabase, rendue explicite pour relire le compte hors connexion.
+  const storageKey = `sb-${new URL(config.url).hostname.split('.')[0]}-auth-token`;
   const client = createClient(config.url, config.publishableKey, {
     auth: {
+      storageKey,
       flowType: 'pkce',
       persistSession: true,
       autoRefreshToken: true,
@@ -35,7 +38,15 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     },
   });
   return {
-    auth: createSupabaseAuthGateway(client),
+    auth: createSupabaseAuthGateway(client, {
+      readStoredUser: () => {
+        try {
+          return storedSessionUser(globalThis.localStorage?.getItem(storageKey) ?? null);
+        } catch {
+          return null;
+        }
+      },
+    }),
     profiles: createSupabaseProfileRepository(client),
     workspaces: createSupabaseWorkspaceRepository(client),
     workspaceDetail: createSupabaseWorkspaceDetailRepository(client),

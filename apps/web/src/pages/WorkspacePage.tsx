@@ -559,7 +559,7 @@ function AuditsSection({ w }: { w: WorkspaceDetail }) {
       ) : null}
       <PendingAudits workspaceId={w.id} />
       {audits.isPending ? <LoadingState label="Chargement des audits…" /> : null}
-      {audits.isError ? (
+      {audits.isLoadingError ? (
         <Alert tone="danger" title="Audits indisponibles">
           {dataErrorMessage(audits.error)}
         </Alert>
@@ -602,7 +602,7 @@ export function WorkspacePage() {
   const back = managesClients(profile.data?.accountMode) ? { to: '/clients', label: 'Clients' } : { to: '/', label: 'Accueil' };
 
   if (detail.isPending) return <LoadingState label="Chargement de l’espace…" />;
-  if (detail.isError) {
+  if (detail.isLoadingError) {
     return (
       <ErrorState
         titleAs="h1"

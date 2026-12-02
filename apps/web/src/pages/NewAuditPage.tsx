@@ -579,7 +579,7 @@ export function NewAuditPage() {
   const [editing, setEditing] = useState<AuditDraft | null>(null);
 
   if (detail.isPending) return <LoadingState label="Chargement de l’espace…" />;
-  if (detail.isError) {
+  if (detail.isLoadingError) {
     return <ErrorState titleAs="h1" title="Espace indisponible" description={dataErrorMessage(detail.error)} onRetry={() => void detail.refetch()} />;
   }
   const w = detail.data;

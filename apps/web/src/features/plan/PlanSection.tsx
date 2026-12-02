@@ -96,7 +96,7 @@ export function PlanSection({ audit, editable }: { audit: AuditDetail; editable:
     <Card className="flex flex-col gap-4 p-6">
       <h2 className="text-h3 font-semibold text-fg">Plan d’action</h2>
       {plan.isPending ? <LoadingState label="Chargement du plan…" /> : null}
-      {plan.isError ? (
+      {plan.isLoadingError ? (
         <Alert tone="danger" title="Plan indisponible">
           {dataErrorMessage(plan.error)}
         </Alert>
