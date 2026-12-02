@@ -213,11 +213,11 @@ describe('application connectée', () => {
     renderApp('/', services);
     await heading('Bonjour Awa Ouédraogo');
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Profil']);
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Outils', 'Profil']);
     expect(within(nav).getByRole('link', { name: 'Accueil' })).toHaveAttribute('aria-current', 'page');
     const mobile = screen.getByRole('navigation', { name: 'Navigation principale mobile' });
-    expect(within(mobile).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Profil']);
-    for (const future of ['Audits', 'Clients', 'Conseils', 'Outils', 'Notifications']) {
+    expect(within(mobile).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Outils', 'Profil']);
+    for (const future of ['Audits', 'Clients', 'Conseils', 'Notifications']) {
       expect(screen.queryByRole('link', { name: future })).not.toBeInTheDocument();
     }
     expect(document.body.textContent).not.toMatch(/\d+\s*\/\s*100|%/);

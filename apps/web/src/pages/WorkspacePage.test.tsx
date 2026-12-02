@@ -34,7 +34,7 @@ describe('navigation selon le mode', () => {
     renderApp('/', services);
     await heading('Bonjour Awa');
     const nav = screen.getByRole('navigation', { name: 'Navigation principale' });
-    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Profil']);
+    expect(within(nav).getAllByRole('link').map((l) => l.textContent)).toEqual(['Accueil', 'Outils', 'Profil']);
     fireEvent.click(await screen.findByRole('link', { name: /Maison Lysa/ }));
     await heading('Maison Lysa');
     expect(location.current).toBe(`/espaces/${ws.id}`);

@@ -11,7 +11,7 @@ import { ImageLab } from './ImageLab';
 import { RecommendationLab } from './RecommendationLab';
 import { ScoreLab } from './ScoreLab';
 import { StatsLab } from './StatsLab';
-import { TabPanel, Tabs, type TabDef } from './tabs';
+import { TabPanel, Tabs, type TabDef } from '../../components/tabs';
 import { TextLab } from './TextLab';
 
 type TabId = 'texte' | 'image' | 'statistiques' | 'score' | 'recommandations';
