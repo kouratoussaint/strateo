@@ -9,6 +9,7 @@ import '../../app/theme_controller.dart';
 import '../../data/profiles.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
+import '../account/data_section.dart';
 
 /// Profil et paramètres du compte.
 class ProfileScreen extends ConsumerWidget {
@@ -83,6 +84,10 @@ class ProfileScreen extends ConsumerWidget {
             ),
           ),
         ]),
+        const SizedBox(height: 16),
+        section('Vos données', [const ExportData()]),
+        const SizedBox(height: 16),
+        section('Supprimer mon compte', [const DeleteAccount()]),
         const SizedBox(height: 16),
         section('Session', [
           Align(

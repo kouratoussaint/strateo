@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:strateo_app/app/services.dart';
 import 'package:strateo_app/app/theme_store.dart';
 import 'package:strateo_app/auth/auth_types.dart';
+import 'package:strateo_app/data/account.dart';
 import 'package:strateo_app/data/audits.dart';
 import 'package:strateo_app/data/plans.dart';
 import 'package:strateo_app/data/profiles.dart';
@@ -40,6 +41,9 @@ class FakeAuth implements AuthGateway {
 
   /// Session ouverte avant le démarrage de l'application (session restaurée).
   void restore(FakeAccount account) => _user = AuthUser(id: account.id, email: account.email);
+
+  /// Compte supprimé côté serveur (delete_my_account) : il ne peut plus se connecter.
+  void removeAccount(String id) => accounts.removeWhere((_, a) => a.id == id);
 
   /// Événement venu de l'extérieur : lien reçu par e-mail, expiration, autre appareil.
   void emit(AuthEvent event) {
@@ -602,10 +606,70 @@ class FakeFileSource implements FileSource {
   PickedFile? next;
   final requested = <List<String>>[];
 
+  /// Fichiers enregistrés (nom, contenu, type) ; [cancelSave] simule l'annulation par l'utilisateur.
+  final saved = <(String, Uint8List, String)>[];
+  bool cancelSave = false;
+
   @override
   Future<PickedFile?> pick(List<String> extensions) async {
     requested.add(extensions);
     return next;
+  }
+
+  @override
+  Future<bool> save(String fileName, Uint8List bytes, String mimeType) async {
+    if (cancelSave) return false;
+    saved.add((fileName, bytes, mimeType));
+    return true;
+  }
+}
+
+/// Suppressions (compte, espace) avec les mêmes règles que delete_my_account et delete_workspace.
+class FakeAccountRepo implements AccountRepository {
+  FakeAccountRepo(this.auth, this.profiles, this.store, this.audits);
+
+  final FakeAuth auth;
+  final FakeProfiles profiles;
+  final FakeWorkspaces store;
+  final FakeAudits audits;
+  final deleteCalls = <String>[];
+  DataErrorKind? failNext;
+
+  void _fail() {
+    final kind = failNext;
+    if (kind != null) {
+      failNext = null;
+      throw DataError(kind);
+    }
+  }
+
+  @override
+  Future<void> deleteAccount(String confirmation) async {
+    deleteCalls.add('account:$confirmation');
+    _fail();
+    final user = auth.currentUser;
+    if (user == null) throw const DataError(DataErrorKind.forbidden);
+    if (confirmation != 'SUPPRIMER') throw const DataError(DataErrorKind.invalid);
+    for (final w in store.rows.where((r) => r.ownerId == user.id).toList()) {
+      _drop(w.summary.id);
+    }
+    auth.removeAccount(user.id);
+    profiles.rows.remove(user.id);
+  }
+
+  @override
+  Future<void> deleteWorkspace(String workspaceId, String confirmName) async {
+    deleteCalls.add('workspace:$workspaceId');
+    _fail();
+    final w = store.rows.where((r) => r.summary.id == workspaceId).firstOrNull;
+    if (w == null || w.ownerId != auth.currentUser?.id) throw const DataError(DataErrorKind.forbidden);
+    if (confirmName != w.summary.name) throw const DataError(DataErrorKind.invalid);
+    _drop(workspaceId);
+  }
+
+  void _drop(String id) {
+    store.rows.removeWhere((r) => r.summary.id == id);
+    audits.saved.removeWhere((_, p) => p['workspace_id'] == id);
   }
 }
 
@@ -616,6 +680,7 @@ class Fakes {
     workspaceDetail = FakeWorkspaceDetail(auth, workspaces);
     audits = FakeAudits(auth, workspaces);
     plans = FakePlans(auth, workspaces, audits);
+    account = FakeAccountRepo(auth, profiles, workspaces, audits);
     audits.onRemove = (auditId) => plans.plans.removeWhere((_, p) => p.auditId == auditId);
   }
 
@@ -625,6 +690,7 @@ class Fakes {
   late final FakeWorkspaceDetail workspaceDetail;
   late final FakeAudits audits;
   late final FakePlans plans;
+  late final FakeAccountRepo account;
   final reportSharer = FakeReportSharer();
   final fileSource = FakeFileSource();
   final MemoryThemeStore themeStore;
@@ -636,6 +702,7 @@ class Fakes {
     workspaceDetail: workspaceDetail,
     audits: audits,
     plans: plans,
+    account: account,
     themeStore: themeStore,
     reportSharer: reportSharer,
     fileSource: fileSource,
