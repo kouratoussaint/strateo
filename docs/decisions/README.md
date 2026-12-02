@@ -40,4 +40,4 @@ Statuts : **Proposée**, **Acceptée**, **Remplacée par ADR-XXXX**, **En attent
 | [0033](ADR-0033-kit-de-marque.md) | Kit de marque : logos du client et du préparateur dans la base, réduits sur l'appareil (PNG 400 px, 200 Ko) | Acceptée (données, Web et Android) |
 | [0034](ADR-0034-outils.md) | Outils (texte, visuel, palette, calculateur) : moteurs des audits sur l'appareil, sans enregistrement | Acceptée (Web et Android) |
 | [0035](ADR-0035-visuels-audit.md) | Visuels publiés analysés sur l'appareil et kit de marque dans l'audit Core (type Visuel) | Acceptée (Web et Android) |
-| [0036](ADR-0036-pdf-textuel.md) | PDF textuel lu sur l'appareil : lecteur minimal maison à parité Web et Android, limites contre les fichiers piégés | Acceptée (lecteur ; saisie Web, Android à suivre) |
+| [0036](ADR-0036-pdf-textuel.md) | PDF textuel lu sur l'appareil : lecteur minimal maison à parité Web et Android, limites contre les fichiers piégés | Acceptée (Web et Android) |

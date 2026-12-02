@@ -17,6 +17,7 @@ import '../data/profiles.dart';
 import '../data/workspace_detail.dart';
 import '../data/workspaces.dart';
 import '../imports/file_source.dart';
+import '../imports/pdf.dart';
 import '../offline/connectivity.dart';
 import '../offline/outbox.dart';
 import '../offline/read_cache.dart';
@@ -45,8 +46,10 @@ class AppServices {
     ReadCache? readCache,
     Future<Logo> Function(Uint8List bytes)? prepareLogoBytes,
     Future<RgbaImage> Function(Uint8List bytes)? decodeImage,
+    Future<PdfText> Function(Uint8List bytes)? readPdf,
   }) : prepareLogoBytes = prepareLogoBytes ?? _prepareInBackground,
        decodeImage = decodeImage ?? _decodeInBackground,
+       readPdf = readPdf ?? _readPdfInBackground,
        feedbackDevice = feedbackDevice ?? SystemFeedbackDevice(),
        outbox = outbox ?? FileOutboxStore(),
        network = network ?? SystemNetworkStatus(),
@@ -68,6 +71,9 @@ class AppServices {
 
   /// Décodage d'une image pour l'outil visuel (pixels RGBA), hors du fil de l'interface ; remplaçable en test.
   final Future<RgbaImage> Function(Uint8List bytes) decodeImage;
+
+  /// Texte d'un PDF textuel (ADR-0036), lu hors du fil d'interface ; remplaçable en test.
+  final Future<PdfText> Function(Uint8List bytes) readPdf;
   final ThemeStore themeStore;
   final ReportSharer reportSharer;
   final FileSource fileSource;
@@ -113,6 +119,7 @@ class AppServices {
 /// Décodage et réduction d'une grande image : plusieurs centaines de millisecondes, hors du fil de l'interface.
 Future<Logo> _prepareInBackground(Uint8List bytes) => Isolate.run(() => prepareLogo(bytes));
 Future<RgbaImage> _decodeInBackground(Uint8List bytes) => Isolate.run(() => decodeImageBytes(bytes));
+Future<PdfText> _readPdfInBackground(Uint8List bytes) => Isolate.run(() => readPdfText(bytes));
 
 /// Fourni par `ProviderScope(overrides: …)` au démarrage ou dans les tests.
 final servicesProvider = Provider<AppServices>((ref) => throw StateError('Services non fournis'));

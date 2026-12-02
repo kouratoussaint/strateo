@@ -12,6 +12,7 @@ import '../../app/services.dart';
 import '../../audit/describe.dart';
 import '../../audit/draft.dart';
 import '../../data/brand.dart';
+import '../imports/pdf_texts.dart';
 import 'audit_images.dart';
 import '../../audit/framework.dart';
 import '../../audit/payload.dart';
@@ -334,6 +335,20 @@ class _WizardState extends ConsumerState<_Wizard> {
   }
 
   List<Widget> _stepData() => [
+    if (textAuditTypes.contains(_d.type)) ...[
+      _card('Textes d’un PDF', [
+        PdfTexts(
+          periodStart: _d.periodStart,
+          periodEnd: _d.periodEnd,
+          onUse: (choice) => setState(() {
+            applyPdfTexts(_d, choice, (_) => 'pdf-${++_postSeq}');
+            // Champ déjà affiché : son contrôleur reprend la bio tirée du PDF.
+            _controllers[_textLabels['bio']!.$1]?.text = _d.profileText['bio']!.value;
+          }),
+        ),
+      ]),
+      const SizedBox(height: 16),
+    ],
     _card('Profil', [
       _check('J’ai relevé le profil', _d.profileEnabled, (v) => _d.profileEnabled = v),
       if (_d.profileEnabled) ...[
@@ -580,10 +595,14 @@ class _WizardState extends ConsumerState<_Wizard> {
       Text(
         '${auditTypeLabels[_d.type]} · ${_d.platform?.label ?? 'réseau non précisé'} · du ${_d.periodStart} au ${_d.periodEnd}',
       ),
-      Text('Profil : ${_d.profileEnabled ? 'relevé' : 'non relevé'}'),
+      Text(
+        'Profil : ${_d.profileEnabled ? 'relevé' : 'non relevé'}'
+        '${_d.profileEnabled && _d.profileImportLabel != null ? ' (bio tirée d’un PDF)' : ''}',
+      ),
       Text('Statistiques du compte : ${_d.accountEnabled ? 'renseignées' : 'non renseignées'}'),
       Text(
-        'Publications : ${_d.postsEnabled ? '${_d.posts.length} (${_d.postsComplete ? 'liste complète' : 'échantillon'})' : 'aucune'}',
+        'Publications : ${_d.postsEnabled ? '${_d.posts.length} (${_d.postsComplete ? 'liste complète' : 'échantillon'})' : 'aucune'}'
+        '${undatedPosts(_d) > 0 ? ' · ${undatedPosts(_d)} sans date, non analysée${undatedPosts(_d) > 1 ? 's' : ''} : ajoutez la date de publication' : ''}',
       ),
       if (visualAuditTypes.contains(_d.type))
         Text(

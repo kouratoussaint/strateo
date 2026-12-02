@@ -1,6 +1,6 @@
 # ADR-0036 — PDF textuel lu sur l'appareil : lecteur minimal maison, à parité Web et Android
 
-- Statut : Acceptée (lecteur Web et Android ; saisie de l'audit sur le Web, Android à suivre)
+- Statut : Acceptée (lecteur et saisie de l'audit, Web et Android)
 - Date : 2026-12-02
 - Contexte : critère d'acceptation « importer image/CSV/XLSX/PDF textuel ; confirmer données » (07-recette) ; 02-architecture : « PDF scanné : OCR local si disponible, sinon demander captures/texte. Limiter taille/décompression des fichiers, traiter hors UI, validation manuelle des extractions » ; ADR-0026 (« À suivre : PDF textuel ») ; données externes non fiables, jamais des instructions ; offres gratuites et licences vérifiées.
 
@@ -29,4 +29,5 @@
 - Tests supplémentaires : PDF produits par pdf-lib (police standard, police intégrée en sous-ensemble, flux d'objets) et par le package `pdf` de Dart.
 - Limites connues, documentées : ordre de lecture = ordre du flux (colonnes et tableaux peuvent s'entremêler) ; polices standard sans largeurs : espaces entre segments d'une même ligne estimés ; filtres LZW et prédicteurs, écriture verticale, polices Type3 sans table ToUnicode non pris en charge. L'utilisateur vérifie et corrige toujours le texte extrait.
 - Tests de la saisie (Web) : bio et légendes versées avec leur provenance, source « saisie », légende datée analysée (SEO_004), publication sans date signalée, export complété par un PDF ; parcours complet (fichier refusé, choix, date, correction, vérification, accessibilité, enregistrement).
-- À suivre : saisie sur Android, OCR des captures et des PDF scannés.
+- Android à parité : PDF choisi par le sélecteur du système et lu dans un isolat ; mêmes choix, libellés, provenances et règles ; date contrôlée à la saisie (format et période). La carte garde son état quand elle sort de l'écran (liste paresseuse) ; même correctif pour l'import CSV/XLSX. Tests Android : conversion et notation identiques au Web, parcours complet (fichier refusé, choix, date hors période signalée, correction, vérification, enregistrement avec les provenances).
+- À suivre : OCR des captures et des PDF scannés.

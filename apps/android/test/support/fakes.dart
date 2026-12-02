@@ -14,6 +14,7 @@ import 'package:strateo_app/data/social.dart';
 import 'package:strateo_app/data/workspace_detail.dart';
 import 'package:strateo_app/data/workspaces.dart';
 import 'package:strateo_app/imports/file_source.dart';
+import 'package:strateo_app/imports/pdf.dart';
 import 'package:strateo_app/offline/connectivity.dart';
 import 'package:strateo_app/offline/outbox.dart';
 import 'package:strateo_app/offline/read_cache.dart';
@@ -843,6 +844,7 @@ class Fakes {
     brand: brand,
     themeStore: themeStore,
     decodeImage: (bytes) async => decodeImageBytes(bytes),
+    readPdf: (bytes) async => readPdfText(bytes),
     prepareLogoBytes: (bytes) async => prepareLogo(
       bytes,
       reduce: (b, format) {

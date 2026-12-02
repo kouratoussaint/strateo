@@ -1,0 +1,296 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:material_ui/material_ui.dart';
+
+import '../../app/services.dart';
+import '../../audit/draft.dart';
+import '../../design/components.dart';
+import '../../design/tokens.g.dart';
+import '../../imports/pdf.dart';
+import '../../imports/posts.dart' show sha256Hex;
+import '../../imports/table.dart';
+
+/// Paragraphes affichés à la fois (les suivants sur demande).
+const pdfBlocksPage = 50;
+
+enum _Use {
+  ignore('Ne pas utiliser'),
+  bio('Bio du profil'),
+  caption('Légende d’une publication');
+
+  const _Use(this.label);
+  final String label;
+}
+
+final _isoDate = RegExp(r'^\d{4}-\d{2}-\d{2}$');
+
+/// Textes d'un PDF textuel (parité Web, ADR-0036) : lus sur l'appareil hors du fil d'interface, choisis paragraphe par
+/// paragraphe (bio ou légendes datées), vérifiés et corrigés avant d'alimenter la saisie, qui reste modifiable ensuite.
+class PdfTexts extends ConsumerStatefulWidget {
+  const PdfTexts({super.key, required this.periodStart, required this.periodEnd, required this.onUse});
+
+  final String periodStart;
+  final String periodEnd;
+  final void Function(PdfTextsChoice choice) onUse;
+
+  @override
+  ConsumerState<PdfTexts> createState() => _PdfTextsState();
+}
+
+class _PdfTextsState extends ConsumerState<PdfTexts> with AutomaticKeepAliveClientMixin {
+  /// Formulaire en liste paresseuse : la carte garde le PDF lu et les choix quand elle sort de l'écran.
+  @override
+  bool get wantKeepAlive => true;
+
+  String? _name;
+  String? _sha256;
+  PdfText? _text;
+  String? _error;
+  String? _done;
+  bool _busy = false;
+  bool _checked = false;
+  int _shown = pdfBlocksPage;
+  final _uses = <int, _Use>{};
+  final _edits = <int, TextEditingController>{};
+  final _dates = <int, TextEditingController>{};
+
+  @override
+  void dispose() {
+    _clearControllers();
+    super.dispose();
+  }
+
+  void _clearControllers() {
+    for (final c in [..._edits.values, ..._dates.values]) {
+      c.dispose();
+    }
+    _edits.clear();
+    _dates.clear();
+  }
+
+  Future<void> _choose() async {
+    setState(() {
+      _busy = true;
+      _error = null;
+      _done = null;
+    });
+    try {
+      final services = ref.read(servicesProvider);
+      final file = await services.fileSource.pick(const ['pdf']);
+      if (file == null) return;
+      final text = await services.readPdf(file.bytes);
+      if (!mounted) return;
+      setState(() {
+        _clearControllers();
+        _uses.clear();
+        _checked = false;
+        _shown = pdfBlocksPage;
+        _name = file.name;
+        _sha256 = sha256Hex(file.bytes);
+        _text = text;
+      });
+    } on PdfError catch (e) {
+      _fail(e.kind.message);
+    } on ImportError {
+      _fail(PdfErrorKind.tooLarge.message);
+    } on Object {
+      _fail(PdfErrorKind.malformed.message);
+    } finally {
+      if (mounted) setState(() => _busy = false);
+    }
+  }
+
+  void _fail(String message) {
+    if (!mounted) return;
+    setState(() {
+      _text = null;
+      _error = message;
+    });
+  }
+
+  String _textOf(int i) => _edits[i]?.text ?? _text!.blocks[i].text;
+
+  List<int> _indexes(_Use use) => (_uses.entries.where((e) => e.value == use).map((e) => e.key).toList()..sort());
+
+  String? _dateError(int i) {
+    final v = _dates[i]?.text.trim() ?? '';
+    if (v.isEmpty) return null;
+    if (!_isoDate.hasMatch(v)) return 'Date attendue au format AAAA-MM-JJ.';
+    if (v.compareTo(widget.periodStart) < 0 || v.compareTo(widget.periodEnd) > 0) return 'Date hors de la période.';
+    return null;
+  }
+
+  void _apply() {
+    final bio = _indexes(_Use.bio);
+    final captions = _indexes(_Use.caption);
+    widget.onUse(
+      PdfTextsChoice(
+        bio: bio.isEmpty ? null : bio.map(_textOf).join('\n'),
+        captions: [for (final i in captions) (text: _textOf(i), date: _dates[i]?.text.trim() ?? '')],
+        fileName: _name!,
+        sha256: _sha256!,
+      ),
+    );
+    final parts = [
+      if (bio.isNotEmpty) 'la bio du profil',
+      if (captions.isNotEmpty) '${captions.length} légende${captions.length > 1 ? 's' : ''}',
+    ];
+    setState(() {
+      _done = 'Textes ajoutés à la saisie : ${parts.join(' et ')}. Ils restent modifiables ci-dessous.';
+      _uses.clear();
+      _clearControllers();
+      _checked = false;
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    super.build(context);
+    final theme = Theme.of(context);
+    final text = _text;
+    final blocks = text?.blocks ?? const <PdfBlock>[];
+    final bio = _indexes(_Use.bio);
+    final captions = _indexes(_Use.caption);
+    final datesOk = captions.every((i) => _dateError(i) == null);
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Text(
+          'PDF textuel (document, plaquette, liste de légendes), 10 Mo au maximum. Le fichier est lu sur cet appareil et '
+          'n’est pas envoyé. Choisissez les paragraphes à utiliser comme bio ou comme légendes, puis vérifiez-les et '
+          'corrigez-les si besoin.',
+          style: theme.textTheme.bodyMedium,
+        ),
+        const SizedBox(height: 8),
+        Align(
+          alignment: Alignment.centerLeft,
+          child: StButton(
+            label: 'Choisir un PDF',
+            icon: LucideIcons.fileText,
+            variant: StButtonVariant.secondary,
+            loading: _busy,
+            onPressed: _busy ? null : _choose,
+          ),
+        ),
+        if (_error != null) ...[
+          const SizedBox(height: 8),
+          StAlert(tone: StTone.danger, title: 'Lecture impossible', message: _error),
+        ],
+        if (_done != null) ...[
+          const SizedBox(height: 8),
+          StAlert(tone: StTone.success, title: 'Textes utilisés', message: _done),
+        ],
+        if (text != null) ...[
+          const SizedBox(height: 8),
+          Text(
+            '$_name · ${text.pages} page${text.pages > 1 ? 's' : ''} · '
+            '${blocks.length} paragraphe${blocks.length > 1 ? 's' : ''}',
+            style: theme.textTheme.bodyLarge,
+          ),
+          if (text.incomplete) ...[
+            const SizedBox(height: 8),
+            const StAlert(
+              tone: StTone.warning,
+              title: 'Lecture partielle',
+              message: 'Une partie du texte n’a pas pu être lue (police ou contenu non pris en charge) : comparez avec le document.',
+            ),
+          ],
+          if (text.truncated) ...[
+            const SizedBox(height: 8),
+            const StAlert(
+              tone: StTone.warning,
+              title: 'Texte limité',
+              message: 'Seuls les 200 000 premiers caractères sont proposés.',
+            ),
+          ],
+          for (var i = 0; i < blocks.length && i < _shown; i++) _block(context, i, blocks[i]),
+          if (blocks.length > _shown)
+            Align(
+              alignment: Alignment.centerLeft,
+              child: StButton(
+                label: 'Afficher les paragraphes suivants (${blocks.length - _shown})',
+                variant: StButtonVariant.secondary,
+                onPressed: () => setState(() => _shown += pdfBlocksPage),
+              ),
+            ),
+          const SizedBox(height: 8),
+          Semantics(
+            liveRegion: true,
+            child: Text(
+              'Retenus : ${bio.isEmpty ? 'aucune bio' : 'bio (${bio.length} paragraphe${bio.length > 1 ? 's' : ''})'} · '
+              '${captions.length} légende${captions.length > 1 ? 's' : ''}',
+            ),
+          ),
+          CheckboxListTile(
+            value: _checked,
+            contentPadding: EdgeInsets.zero,
+            controlAffinity: ListTileControlAffinity.leading,
+            title: const Text('J’ai vérifié les textes retenus'),
+            onChanged: (v) => setState(() => _checked = v ?? false),
+          ),
+          Align(
+            alignment: Alignment.centerLeft,
+            child: StButton(
+              label: 'Utiliser les textes retenus',
+              onPressed: _checked && datesOk && bio.length + captions.length > 0 ? _apply : null,
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  Widget _block(BuildContext context, int i, PdfBlock block) {
+    final theme = Theme.of(context);
+    final use = _uses[i] ?? _Use.ignore;
+    return Container(
+      margin: const EdgeInsets.only(top: 8),
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+        borderRadius: BorderRadius.circular(StRadius.button),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Text('Paragraphe ${i + 1} · page ${block.page}', style: theme.textTheme.bodySmall),
+          const SizedBox(height: 4),
+          if (use == _Use.ignore)
+            Text(block.text, maxLines: 6, overflow: TextOverflow.ellipsis)
+          else
+            StTextField(
+              key: ValueKey('pdf-texte-$i'),
+              label: 'Texte du paragraphe ${i + 1}',
+              controller: _edits.putIfAbsent(i, () => TextEditingController(text: block.text)),
+              maxLines: 6,
+              onChanged: (_) => setState(() => _checked = false),
+            ),
+          if (use == _Use.caption) ...[
+            const SizedBox(height: 8),
+            StTextField(
+              key: ValueKey('pdf-date-$i'),
+              label: 'Date de publication (paragraphe ${i + 1}, AAAA-MM-JJ)',
+              controller: _dates.putIfAbsent(i, TextEditingController.new),
+              help: 'Sans date, la publication n’est pas analysée.',
+              error: _dateError(i),
+              onChanged: (_) => setState(() => _checked = false),
+            ),
+          ],
+          const SizedBox(height: 8),
+          DropdownButtonFormField<_Use>(
+            key: ValueKey('pdf-usage-$i-${use.name}'),
+            initialValue: use,
+            isExpanded: true,
+            decoration: InputDecoration(labelText: 'Utilisation du paragraphe ${i + 1}'),
+            items: [for (final u in _Use.values) DropdownMenuItem(value: u, child: Text(u.label))],
+            onChanged: (v) => setState(() {
+              _checked = false;
+              _done = null;
+              _uses[i] = v ?? _Use.ignore;
+            }),
+          ),
+        ],
+      ),
+    );
+  }
+}

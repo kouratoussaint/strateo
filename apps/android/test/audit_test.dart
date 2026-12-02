@@ -5,6 +5,7 @@ import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:image/image.dart' as img;
+import 'package:pdf/widgets.dart' as pw;
 import 'package:material_ui/material_ui.dart';
 import 'package:strateo_app/app/app.dart';
 import 'package:strateo_app/audit/describe.dart';
@@ -66,6 +67,19 @@ Future<void> enter(WidgetTester tester, String label, String value) async {
 Future<void> choose(WidgetTester tester, String dropdownLabel, String option) async {
   final dropdown = find.byWidgetPredicate(
     (w) => w is DropdownButtonFormField<String> && w.decoration.labelText == dropdownLabel,
+  );
+  await tester.ensureVisible(dropdown);
+  await tester.pumpAndSettle();
+  await tester.tap(dropdown);
+  await tester.pumpAndSettle();
+  await tester.tap(find.text(option).last);
+  await tester.pumpAndSettle();
+}
+
+/// Liste déroulante de n'importe quel type de valeur, repérée par son libellé.
+Future<void> chooseAny(WidgetTester tester, String dropdownLabel, String option) async {
+  final dropdown = find.byWidgetPredicate(
+    (w) => w is DropdownButtonFormField && w.decoration.labelText == dropdownLabel,
   );
   await tester.ensureVisible(dropdown);
   await tester.pumpAndSettle();
@@ -318,6 +332,95 @@ void main() {
     );
   });
 
+  group('textes d’un PDF (ADR-0036)', () {
+    final sha = 'abcdef0123456789' * 4;
+
+    test('bio et légendes versées dans la saisie : source « saisie », provenance avec le fichier, mesures N/D', () {
+      final d = draft()..profileSource = sc.EvidenceSource.screenshot;
+      var k = 0;
+      applyPdfTexts(
+        d,
+        PdfTextsChoice(
+          bio: '  Pagnes tissés à Ouagadougou.\nCommandez sur WhatsApp !  ',
+          captions: const [
+            (text: 'Nouvelle collection #wax', date: '2026-11-03'),
+            (text: '   ', date: ''),
+            (text: 'Livraison offerte', date: ''),
+          ],
+          fileName: 'plaquette.pdf',
+          sha256: sha,
+        ),
+        (_) => 'pdf-${++k}',
+      );
+      expect(d.profileSource, sc.EvidenceSource.manualEntry);
+      expect(d.profileText['bio']!.value, 'Pagnes tissés à Ouagadougou.\nCommandez sur WhatsApp !');
+      expect(d.profileImportLabel, 'bio tirée du PDF « plaquette.pdf », empreinte SHA-256 abcdef012345');
+      expect(d.postsEnabled, isTrue);
+      expect(d.postsSource, sc.EvidenceSource.manualEntry);
+      expect(d.postsImportLabel, 'légendes tirées du PDF « plaquette.pdf », empreinte SHA-256 abcdef012345');
+      expect(
+        [for (final p in d.posts) '${p.key}|${p.caption}|${p.format.wire}|${p.date}|${p.reach}'],
+        ['pdf-1|Nouvelle collection #wax|other|2026-11-03|', 'pdf-2|Livraison offerte|other||'],
+      );
+      // Sans date, une publication n'est pas analysée : signalée à la vérification.
+      expect(undatedPosts(d), 1);
+
+      final (:data, :sources) = toAuditData(d, ctx());
+      expect(data.profile!.bio.value, 'Pagnes tissés à Ouagadougou.\nCommandez sur WhatsApp !');
+      expect([for (final p in data.posts!.items) p.caption], ['Nouvelle collection #wax', 'Livraison offerte']);
+      expect(data.posts!.items[1].post.publishedAtMs, isNull);
+      final provenances = [for (final s in sources) s.provenance];
+      expect(
+        provenances,
+        contains(
+          'Profil Instagram relevé le 2026-12-02 (saisie ; bio tirée du PDF « plaquette.pdf », empreinte SHA-256 abcdef012345)',
+        ),
+      );
+      expect(
+        provenances,
+        contains(
+          '2 publication(s) Instagram, échantillon de la période '
+          '(légendes tirées du PDF « plaquette.pdf », empreinte SHA-256 abcdef012345)',
+        ),
+      );
+      expect(sources.every((s) => s.evidenceSource == sc.EvidenceSource.manualEntry), isTrue);
+      // Légende datée analysée : mot-dièse présent dans la seule publication de la période → SEO_004 noté.
+      final seo = runCoreAudit(framework(), data).criteria.singleWhere((c) => c.criterionId == 'SEO_004');
+      expect((seo.status, seo.score), ('evaluated', 75));
+    });
+
+    test('publications importées d’un export puis complétées par un PDF : trace des deux fichiers ; rien retenu : rien ne change', () {
+      final d = draft()
+        ..postsEnabled = true
+        ..postsSource = sc.EvidenceSource.export
+        ..postsComplete = true
+        ..postsImportLabel = 'export « pubs.csv », empreinte SHA-256 0123456789ab';
+      d.posts.add(PostDraft('a')..date = '2026-11-03');
+      applyPdfTexts(
+        d,
+        PdfTextsChoice(bio: null, captions: const [(text: 'Promo', date: '')], fileName: 'p.pdf', sha256: sha),
+        (_) => 'pdf-x',
+      );
+      expect(d.postsSource, sc.EvidenceSource.manualEntry);
+      expect(
+        d.postsImportLabel,
+        'export « pubs.csv », empreinte SHA-256 0123456789ab, puis modifié à la saisie ; '
+        'légendes tirées du PDF « p.pdf », empreinte SHA-256 abcdef012345',
+      );
+      expect(d.posts, hasLength(2));
+      expect(d.profileImportLabel, isNull);
+
+      final untouched = draft();
+      applyPdfTexts(
+        untouched,
+        PdfTextsChoice(bio: '  ', captions: const [(text: ' ', date: '2026-11-04')], fileName: 'p.pdf', sha256: sha),
+        (_) => 'x',
+      );
+      expect((untouched.postsEnabled, untouched.posts.length, untouched.profileImportLabel), (false, 0, null));
+      expect(textAuditTypes, {'full', 'profile', 'text', 'prospect'});
+    });
+  });
+
   group('parcours', () {
     Future<Fakes> start(WidgetTester tester, {bool archived = false}) async {
       tester.view.physicalSize = const Size(412 * 3, 915 * 3);
@@ -434,6 +537,97 @@ void main() {
       expect(find.text('0 sur 20 au plus'), findsOneWidget);
       await tapText(tester, 'Vérifier');
       expect(find.text('Visuels : aucun'), findsOneWidget);
+    });
+
+    testWidgets('textes d’un PDF : paragraphes choisis, datés et corrigés, puis analysés avec leur provenance', (
+      tester,
+    ) async {
+      final f = await start(tester);
+      final doc = pw.Document()
+        ..addPage(
+          pw.Page(
+            build: (_) => pw.Column(
+              crossAxisAlignment: pw.CrossAxisAlignment.start,
+              children: [
+                pw.Text('Pagnes tissés à Ouagadougou.', style: pw.TextStyle(font: pw.Font.helvetica(), fontSize: 12)),
+                pw.SizedBox(height: 40),
+                pw.Text('Nouvelle collection #wax', style: pw.TextStyle(font: pw.Font.helvetica(), fontSize: 12)),
+                pw.SizedBox(height: 40),
+                pw.Text('Livraison offerte à Ouaga', style: pw.TextStyle(font: pw.Font.helvetica(), fontSize: 12)),
+              ],
+            ),
+          ),
+        );
+      final pdf = await tester.runAsync(doc.save);
+      await tapText(tester, 'Maison Lysa');
+      await tapText(tester, 'Nouvel audit');
+      await tester.pumpAndSettle();
+      await choose(tester, 'Type d’audit', 'Textes et légendes');
+      await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
+      await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
+      await tapText(tester, 'Continuer');
+      expect(find.text('Textes d’un PDF'), findsOneWidget);
+
+      // Fichier qui n'est pas un PDF : message clair, rien n'est ajouté.
+      f.fileSource.next = PickedFile('export.csv', Uint8List.fromList('Date;Publication'.codeUnits));
+      await tapText(tester, 'Choisir un PDF');
+      expect(find.text('Ce fichier n’est pas un PDF.'), findsOneWidget);
+      expect(f.fileSource.requested.last, ['pdf']);
+
+      f.fileSource.next = PickedFile('plaquette.pdf', Uint8List.fromList(pdf!));
+      await tapText(tester, 'Choisir un PDF');
+      expect(find.text('plaquette.pdf · 1 page · 3 paragraphes'), findsOneWidget);
+      await chooseAny(tester, 'Utilisation du paragraphe 1', 'Bio du profil');
+      await chooseAny(tester, 'Utilisation du paragraphe 2', 'Légende d’une publication');
+      await enter(tester, 'Date de publication (paragraphe 2, AAAA-MM-JJ)', '2026-12-05');
+      expect(find.text('Date hors de la période.'), findsOneWidget);
+      await enter(tester, 'Date de publication (paragraphe 2, AAAA-MM-JJ)', '2026-11-05');
+      await chooseAny(tester, 'Utilisation du paragraphe 3', 'Légende d’une publication');
+      await enter(tester, 'Texte du paragraphe 3', 'Livraison offerte à Ouagadougou');
+      await reveal(tester, find.text('Retenus : bio (1 paragraphe) · 2 légendes'));
+      expect(find.text('Retenus : bio (1 paragraphe) · 2 légendes'), findsOneWidget);
+      await tapText(tester, 'J’ai vérifié les textes retenus');
+      await tapText(tester, 'Utiliser les textes retenus');
+      final done = find.textContaining('Textes ajoutés à la saisie : la bio du profil et 2 légendes.');
+      // Paragraphes retenus repliés : la carte raccourcit et sort de l'écran ; elle garde son état (liste paresseuse).
+      final page = find.ancestor(of: find.text('J’ai relevé le profil'), matching: find.byType(Scrollable)).first;
+      await tester.scrollUntilVisible(done, -300, scrollable: page);
+      expect(done, findsOneWidget);
+      expect(find.text('Retenus : aucune bio · 0 légende'), findsOneWidget);
+      expect(tester.widget<TextField>(field('Bio ou description')).controller!.text, 'Pagnes tissés à Ouagadougou.');
+      await reveal(tester, find.text('Livraison offerte à Ouagadougou'));
+      expect(find.text('Livraison offerte à Ouagadougou'), findsOneWidget);
+
+      await tapText(tester, 'Vérifier');
+      expect(find.text('Profil : relevé (bio tirée d’un PDF)'), findsOneWidget);
+      expect(
+        find.text('Publications : 2 (échantillon) · 1 sans date, non analysée : ajoutez la date de publication'),
+        findsOneWidget,
+      );
+      await tapText(tester, 'Ces données proviennent de sources que j’ai le droit d’utiliser');
+      await tapText(tester, 'Analyser');
+      expect(find.text('Étape 4 sur 4'), findsOneWidget);
+      await tapText(tester, 'Enregistrer l’audit');
+      final provenances = [
+        for (final s in f.audits.saveCalls.single['sources']! as List) '${(s as Map)['provenance']}',
+      ];
+      expect(
+        provenances.where(
+          (p) => RegExp(
+            r'^Profil réseau non précisé relevé le .* \(saisie ; bio tirée du PDF « plaquette\.pdf », empreinte SHA-256 [0-9a-f]{12}\)$',
+          ).hasMatch(p),
+        ),
+        hasLength(1),
+      );
+      expect(
+        provenances.where(
+          (p) => RegExp(
+            r'^2 publication\(s\) réseau non précisé, échantillon de la période '
+            r'\(légendes tirées du PDF « plaquette\.pdf », empreinte SHA-256 [0-9a-f]{12}\)$',
+          ).hasMatch(p),
+        ),
+        hasLength(1),
+      );
     });
 
     testWidgets('espace archivé : pas de nouvel audit', (tester) async {
