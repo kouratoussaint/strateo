@@ -41,3 +41,9 @@ export function addDays(date: string, days: number): string {
   const [y, m, d] = date.split('-').map(Number) as [number, number, number];
   return new Date(Date.UTC(y, m - 1, d + days)).toISOString().slice(0, 10);
 }
+
+/** Instant UTC (ms) → date « AAAA-MM-JJ » et heure « HH:MM » locales dans un fuseau (parité Dart). */
+export function zonedFromUtcMs(utcMs: number, timeZone: string): { date: string; time: string } {
+  const local = new Date(utcMs + offsetMinutesAt(timeZone, utcMs) * 60000).toISOString();
+  return { date: local.slice(0, 10), time: local.slice(11, 16) };
+}

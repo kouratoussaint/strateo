@@ -90,7 +90,8 @@ export type AuditDraft = {
   readonly keywords: string;
   readonly profile: {
     readonly enabled: boolean;
-    readonly source: 'manual_entry' | 'screenshot';
+    /** « api » : lu par l'API officielle du réseau (ADR-0048). */
+    readonly source: 'manual_entry' | 'screenshot' | 'api';
     readonly text: Readonly<Record<ProfileTextField, TextCapture>>;
     readonly flags: Readonly<Record<ProfileFlag, TriState>>;
     /** Bio tirée d'un fichier (PDF textuel), reprise dans la provenance ; le fichier n'est pas conservé. */
@@ -98,7 +99,7 @@ export type AuditDraft = {
   };
   readonly account: {
     readonly enabled: boolean;
-    readonly source: 'manual_entry' | 'export';
+    readonly source: 'manual_entry' | 'export' | 'api';
     readonly followersStart: string;
     readonly followersEnd: string;
     readonly reach: string;
@@ -108,7 +109,7 @@ export type AuditDraft = {
   };
   readonly posts: {
     readonly enabled: boolean;
-    readonly source: 'manual_entry' | 'export';
+    readonly source: 'manual_entry' | 'export' | 'api';
     /** Toutes les publications de la période sont présentes (sinon : échantillon, ADR-0010). */
     readonly complete: boolean;
     readonly items: readonly PostDraft[];
@@ -165,7 +166,7 @@ export const emptyPost = (key: string): PostDraft => ({
  * et la provenance garde la trace du fichier d'origine (ADR-0026).
  */
 export function editedPosts(posts: AuditDraft['posts']): AuditDraft['posts'] {
-  if (posts.source !== 'export') return posts;
+  if (posts.source === 'manual_entry') return posts;
   return { ...posts, source: 'manual_entry', importLabel: posts.importLabel ? `${posts.importLabel}, puis modifié à la saisie` : undefined };
 }
 
@@ -174,8 +175,14 @@ export function editedPosts(posts: AuditDraft['posts']): AuditDraft['posts'] {
  * la trace du fichier (même règle que les publications, ADR-0026).
  */
 export function editedAccount(account: AuditDraft['account']): AuditDraft['account'] {
-  if (account.source !== 'export' || account.importLabel === undefined) return account;
+  if (account.source === 'manual_entry' || account.importLabel === undefined) return account;
   return { ...account, source: 'manual_entry', importLabel: `${account.importLabel}, puis modifié à la saisie` };
+}
+
+/** Profil lu par l'API puis modifié à la main : la source devient la saisie, la trace de la lecture est gardée. */
+export function editedProfile(profile: AuditDraft['profile']): AuditDraft['profile'] {
+  if (profile.source !== 'api') return profile;
+  return { ...profile, source: 'manual_entry', importLabel: profile.importLabel ? `${profile.importLabel}, puis modifié à la saisie` : undefined };
 }
 
 /** Valeurs établies depuis un export quotidien (les autres restent telles que saisies). */
@@ -314,7 +321,7 @@ export function validateDraft(d: AuditDraft): DraftIssue[] {
 export type DraftSource = {
   readonly evidenceId: string;
   readonly sourceId: string;
-  readonly kind: 'manual_entry' | 'import';
+  readonly kind: 'manual_entry' | 'import' | 'api';
   readonly evidenceSource: EvidenceSource;
   readonly provenance: string;
   readonly excerpt: string | null;
@@ -372,8 +379,8 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
     profile = withDefined({
       ...ref(
         d.profile.source,
-        d.profile.source === 'screenshot' ? 'import' : 'manual_entry',
-        `Profil ${platformLabel} relevé le ${date} (${d.profile.source === 'screenshot' ? 'capture' : 'saisie'}` +
+        d.profile.source === 'screenshot' ? 'import' : d.profile.source,
+        `Profil ${platformLabel} relevé le ${date} (${d.profile.source === 'screenshot' ? 'capture' : d.profile.source === 'api' ? 'API officielle' : 'saisie'}` +
           (d.profile.importLabel ? ` ; ${d.profile.importLabel})` : ')'),
         bio ? `Bio : ${bio.slice(0, 900)}` : null,
       ),
@@ -400,8 +407,10 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
     ? withDefined({
         ...ref(
           d.account.source,
-          d.account.source === 'export' ? 'import' : 'manual_entry',
-          `Statistiques du compte ${platformLabel}, ${d.periodStart} → ${d.periodEnd} (${d.account.source === 'export' ? 'export' : 'saisie'})` +
+          d.account.source === 'export' ? 'import' : d.account.source,
+          `Statistiques du compte ${platformLabel}, ${d.periodStart} → ${d.periodEnd} (${
+            d.account.source === 'export' ? 'export' : d.account.source === 'api' ? 'API officielle' : 'saisie'
+          })` +
             (d.account.importLabel ? ` (${d.account.importLabel})` : ''),
           null,
         ),
@@ -417,7 +426,7 @@ export function toAuditData(d: AuditDraft, ctx: AuditContext): { data: AuditData
       ? {
           ...ref(
             d.posts.source,
-            d.posts.source === 'export' ? 'import' : 'manual_entry',
+            d.posts.source === 'export' ? 'import' : d.posts.source,
             `${d.posts.items.length} publication(s) ${platformLabel}, ${d.posts.complete ? 'liste complète' : 'échantillon'} de la période` +
               (d.posts.importLabel ? ` (${d.posts.importLabel})` : ''),
             null,

@@ -1,6 +1,7 @@
 import { createSupabaseSettingsRepository, type SettingsRepository } from '../data/versions';
 import { createSupabaseAdminRepository, type AdminRepository } from '../data/admin';
 import { createSupabaseNotificationRepository, type NotificationRepository } from '../data/notifications';
+import { createSupabaseSocialSearchRepository, type SocialSearchRepository } from '../data/social-search';
 import { createClient } from '@supabase/supabase-js';
 import { createContext, useContext, type ReactNode } from 'react';
 import { createSupabaseAuthGateway, storedSessionUser } from '../auth/supabase-gateway';
@@ -44,6 +45,8 @@ export type AppServices = {
   readonly admin: AdminRepository;
   /** Réglages publics de la plateforme : versions publiées des applications (ADR-0038). */
   readonly settings: SettingsRepository;
+  /** Recherche d'un profil et lecture de ses données publiques par l'API officielle du réseau (ADR-0048). */
+  readonly socialSearch: SocialSearchRepository;
 };
 
 export function createSupabaseServices(config: SupabasePublicConfig): AppServices {
@@ -80,6 +83,7 @@ export function createSupabaseServices(config: SupabasePublicConfig): AppService
     notifications: createSupabaseNotificationRepository(client),
     admin: createSupabaseAdminRepository(client),
     settings: createSupabaseSettingsRepository(client),
+    socialSearch: createSupabaseSocialSearchRepository(client),
     logoCodec: browserLogoCodec,
     imageDecoder: decodeImageInBrowser,
     ocr: tesseractOcr,

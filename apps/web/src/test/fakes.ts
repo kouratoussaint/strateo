@@ -15,7 +15,8 @@ import type {
   WorkspaceDetail,
   WorkspaceDetailRepository,
 } from '../data/workspace-detail';
-import { checkProfileUrl } from '../data/social';
+import { checkProfileUrl, type Platform } from '../data/social';
+import { SocialSearchError, type SocialChannel, type SocialRead, type SocialSearchRepository } from '../data/social-search';
 import { byPriority, type AdviceItem, type AuditDetail, type AuditListItem, type AuditRepository, type AuditSummary, type StoredRecommendation } from '../data/audits';
 import type { SaveAuditPayload } from '../audit/payload';
 import type { AccountRepository } from '../data/account';
@@ -941,6 +942,28 @@ export const TINY_PNG = Uint8Array.from(
   (c) => c.charCodeAt(0),
 );
 
+/** Recherche de profils simulée (ADR-0048) : résultats, lecture et erreurs fournis par le test, appels enregistrés. */
+export class FakeSocialSearch implements SocialSearchRepository {
+  results: SocialChannel[] | Error = [];
+  reads = new Map<string, SocialRead>();
+  readError: Error | null = null;
+  readonly calls: string[] = [];
+
+  async search(platform: Platform, query: string): Promise<SocialChannel[]> {
+    this.calls.push(`search ${platform} ${query}`);
+    if (this.results instanceof Error) throw this.results;
+    return [...this.results];
+  }
+
+  async read(platform: Platform, id: string, since: string, until: string): Promise<SocialRead> {
+    this.calls.push(`read ${platform} ${id} ${since} ${until}`);
+    if (this.readError) throw this.readError;
+    const read = this.reads.get(id);
+    if (!read) throw new SocialSearchError('not_found');
+    return read;
+  }
+}
+
 export function fakeServices(): {
   services: AppServices;
   auth: FakeAuth;
@@ -957,6 +980,7 @@ export function fakeServices(): {
   notifications: FakeNotifications;
   admin: FakeAdmin;
   ocr: FakeOcr;
+  socialSearch: FakeSocialSearch;
 } {
   const auth = new FakeAuth();
   const profiles = new FakeProfiles(auth);
@@ -975,6 +999,7 @@ export function fakeServices(): {
   const notifications = new FakeNotifications(auth);
   const admin = new FakeAdmin(auth);
   const ocr = new FakeOcr();
+  const socialSearch = new FakeSocialSearch();
   // Versions publiées : celles enregistrées par l'administration en mémoire.
   const settings = { publishedVersions: async () => admin.versions };
   return {
@@ -994,7 +1019,9 @@ export function fakeServices(): {
       notifications,
       admin,
       settings,
+      socialSearch,
     },
+    socialSearch,
     imageDecoder,
     ocr,
     notifications,
