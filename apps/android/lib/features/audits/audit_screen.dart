@@ -9,6 +9,7 @@ import '../../data/audits.dart';
 import '../../data/profiles.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
+import '../plan/plan_section.dart';
 import 'audit_labels.dart';
 
 /// Résultat d'un audit enregistré (parité avec le Web) : score, dimensions, recommandations, critères, sources.
@@ -22,7 +23,11 @@ class AuditScreen extends ConsumerWidget {
     final audit = ref.watch(auditProvider(auditId));
     final framework = ref.watch(frameworkProvider).value;
     return switch (audit) {
-      AsyncValue(:final value?) => _Body(a: value, framework: framework),
+      AsyncValue(:final value?) => _Body(
+        a: value,
+        framework: framework,
+        editable: ref.watch(workspaceDetailProvider(value.summary.workspaceId)).value?.canWrite ?? false,
+      ),
       AsyncValue(hasError: true) => StErrorState(
         title: 'Audit indisponible',
         message: dataErrorMessage(audit.error),
@@ -34,10 +39,11 @@ class AuditScreen extends ConsumerWidget {
 }
 
 class _Body extends StatelessWidget {
-  const _Body({required this.a, required this.framework});
+  const _Body({required this.a, required this.framework, required this.editable});
 
   final AuditDetail a;
   final sc.Framework? framework;
+  final bool editable;
 
   @override
   Widget build(BuildContext context) {
@@ -106,11 +112,19 @@ class _Body extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  if (r.priorityLevel != null)
-                    StBadge(
-                      label: priorityLabels[r.priorityLevel] ?? r.priorityLevel!,
-                      tone: priorityTones[r.priorityLevel] ?? StTone.neutral,
-                    ),
+                  Wrap(
+                    spacing: 8,
+                    runSpacing: 4,
+                    children: [
+                      if (r.priorityLevel != null)
+                        StBadge(
+                          label: priorityLabels[r.priorityLevel] ?? r.priorityLevel!,
+                          tone: priorityTones[r.priorityLevel] ?? StTone.neutral,
+                        ),
+                      if (recommendationStatusLabels[r.status] != null)
+                        StBadge(label: recommendationStatusLabels[r.status]!, tone: StTone.success),
+                    ],
+                  ),
                   const SizedBox(height: 4),
                   Text(r.observation, style: theme.textTheme.bodyLarge),
                   Text(r.action),
@@ -128,6 +142,8 @@ class _Body extends StatelessWidget {
               ),
             ),
         ]),
+        const SizedBox(height: 16),
+        card('Plan d’action', [PlanSection(audit: a, editable: editable)]),
         const SizedBox(height: 16),
         card('Critères analysés', [
           Text(

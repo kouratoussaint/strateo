@@ -91,6 +91,10 @@ class WorkspaceDetail {
   final List<Objective> objectives;
   final List<SocialAccount> socialAccounts;
 
+  /// Saisie du travail (audits, plans, tâches) sur un espace actif, comme private.can_write.
+  bool get canWrite =>
+      !archived && (role == MemberRole.owner || role == MemberRole.manager || role == MemberRole.collaborator);
+
   /// Gestion de l'espace (propriétaire ou manager) sur un espace actif, comme private.can_manage.
   bool get canManage => !archived && (role == MemberRole.owner || role == MemberRole.manager);
 }

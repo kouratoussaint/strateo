@@ -64,3 +64,6 @@ String formatIsoDate(String iso) {
   final p = iso.substring(0, 10).split('-').map(int.parse).toList();
   return '${p[2]} ${_months[p[1] - 1]} ${p[0]}';
 }
+
+/// États d'une recommandation autres que « ouverte » (parité Web).
+const recommendationStatusLabels = {'accepted': 'Retenue dans le plan', 'dismissed': 'Écartée', 'done': 'Réalisée'};

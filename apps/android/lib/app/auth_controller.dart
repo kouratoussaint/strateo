@@ -3,6 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../auth/auth_types.dart';
 import '../audit/framework.dart';
 import '../data/audits.dart';
+import '../data/plans.dart';
 import '../data/workspace_detail.dart';
 
 import 'package:strateo_score_engine/strateo_score_engine.dart' as sc;
@@ -96,3 +97,8 @@ final auditProvider = FutureProvider.family<AuditDetail, String>(
 
 /// Référentiel embarqué (copie de frameworks/reference.json).
 final frameworkProvider = FutureProvider<sc.Framework>((ref) => loadFramework());
+
+/// Plan d'action créé à partir d'un audit (null s'il n'existe pas encore).
+final planForAuditProvider = FutureProvider.family<ActionPlan?, String>(
+  (ref, auditId) => ref.watch(servicesProvider).plans.forAudit(auditId),
+);
