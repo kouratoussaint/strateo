@@ -7,6 +7,7 @@ import '../../data/social.dart';
 import '../../data/social_search.dart';
 import '../../design/components.dart';
 import '../../design/tokens.g.dart';
+import 'facebook_search.dart';
 
 /// Entier groupé par milliers (espace fine insécable, comme le Web en français).
 String groupedFr(int n) {
@@ -42,17 +43,21 @@ class ProfileSearch extends ConsumerStatefulWidget {
   const ProfileSearch({
     super.key,
     required this.platform,
-    required this.periodStart,
-    required this.periodEnd,
+    required this.period,
     required this.memory,
     required this.onRead,
+    required this.onFacebookRead,
+    this.facebookPollInterval = const Duration(seconds: 2),
   });
 
   final Platform? platform;
-  final String periodStart;
-  final String periodEnd;
+
+  /// Période lue au moment de la lecture : les dates peuvent changer sans reconstruire la recherche.
+  final ({String start, String end}) Function() period;
   final ProfileSearchMemory memory;
   final void Function(SocialRead read) onRead;
+  final void Function(FacebookRead read) onFacebookRead;
+  final Duration facebookPollInterval;
 
   @override
   ConsumerState<ProfileSearch> createState() => _ProfileSearchState();
@@ -62,12 +67,46 @@ class _ProfileSearchState extends ConsumerState<ProfileSearch> {
   String? _busy;
   String? _error;
 
-  /// Réseau non précisé : la recherche porte sur YouTube, seul réseau pris en charge aujourd'hui.
+  /// Réseau choisi quand il n'est pas précisé dans les paramètres (YouTube par défaut).
+  Platform _chosen = Platform.youtube;
+
+  /// Réseau lu : celui des paramètres s'il est pris en charge, sinon le choix de la personne.
   Platform? get _target {
     final p = widget.platform;
-    if (p == null) return Platform.youtube;
+    if (p == null) return _chosen;
     return searchablePlatforms.contains(p) ? p : null;
   }
+
+  /// Réseau non précisé : choix du réseau à lire (parité Web).
+  Widget _chooser(ThemeData theme) => Column(
+    crossAxisAlignment: CrossAxisAlignment.start,
+    children: [
+      Semantics(header: true, child: Text('Réseau à lire', style: theme.textTheme.titleSmall)),
+      const SizedBox(height: 4),
+      Wrap(
+        spacing: 8,
+        runSpacing: 8,
+        children: [
+          for (final p in searchablePlatforms)
+            Semantics(
+              inMutuallyExclusiveGroup: true,
+              checked: _chosen == p,
+              child: ChoiceChip(
+                avatar: ExcludeSemantics(child: StSocialIcon(platform: p.label, size: 22)),
+                label: Text(p.label),
+                selected: _chosen == p,
+                showCheckmark: false,
+                onSelected: (_) => setState(() {
+                  _chosen = p;
+                  _error = null;
+                }),
+              ),
+            ),
+        ],
+      ),
+      const SizedBox(height: 12),
+    ],
+  );
 
   void _fail(Object e) {
     if (!mounted) return;
@@ -105,7 +144,7 @@ class _ProfileSearchState extends ConsumerState<ProfileSearch> {
       final read = await ref
           .read(servicesProvider)
           .socialSearch
-          .read(_target!, c.id, widget.periodStart, widget.periodEnd);
+          .read(_target!, c.id, widget.period().start, widget.period().end);
       if (mounted) widget.onRead(read);
     } on Object catch (e) {
       _fail(e);
@@ -120,15 +159,30 @@ class _ProfileSearchState extends ConsumerState<ProfileSearch> {
     final target = _target;
     if (target == null) {
       return Text(
-        'La recherche automatique d’un profil est disponible pour YouTube. Pour ${widget.platform!.label}, continuez : '
+        'La recherche automatique d’un profil est disponible pour YouTube et Facebook. Pour ${widget.platform!.label}, continuez : '
         'saisie guidée, capture d’écran ou export.',
         style: theme.textTheme.bodyMedium,
+      );
+    }
+    final chooser = widget.platform == null ? _chooser(theme) : null;
+    if (target == Platform.facebook) {
+      return Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          ?chooser,
+          FacebookSearch(
+            period: widget.period,
+            onRead: widget.onFacebookRead,
+            pollInterval: widget.facebookPollInterval,
+          ),
+        ],
       );
     }
     final results = widget.memory.results;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
+        ?chooser,
         Text(
           'Tapez le nom du profil ${target.label}, son @nom ou son adresse, puis choisissez-le : ses données publiques sont '
           'lues par l’API officielle du réseau et préparées pour l’audit. Vous les vérifiez avant l’analyse. Aucun mot de '

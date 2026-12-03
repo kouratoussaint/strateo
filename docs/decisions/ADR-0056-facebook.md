@@ -1,6 +1,6 @@
 # ADR-0056 — Facebook : connexion de la Page et lecture par l'adresse, par la Graph API de Meta
 
-- Statut : Acceptée (serveur) ; applications Web et Android en cours
+- Statut : Acceptée (serveur, Web, Android)
 - Date : 2026-12-03
 - Contexte : le propriétaire demande « Ajoute Facebook » et choisit les deux modes : connexion de la Page, et recherche
   d'une Page par son nom. Meta impose une application Meta (gratuite) créée par le propriétaire. Sans validation de Meta
@@ -61,3 +61,8 @@
   textes hostiles, erreurs, échange du code, état signé, chiffrement) et 7 tests du parcours complet (connexion, retour,
   Pages, lecture, droits, expiration, origines). pgTAP : 11 assertions (remises réservées au serveur, durée bornée,
   quotas Facebook séparés, YouTube inchangé).
+- Applications : Web, fenêtre de Facebook puis page `/facebook-connecte` ; Android, connexion ouverte dans le
+  navigateur par `url_launcher` (BSD-3, équipe Flutter, déjà dépendance indirecte de supabase_flutter), sans lien de
+  retour : la page de Facebook invite à revenir, l'application relit les Pages gérées toutes les 2 s pendant 10 minutes.
+  Les deux lisent la période au moment de la lecture. Tests : Web, analyse des réponses, erreurs, deux parcours et page
+  de retour ; Android, analyse, versement dans la saisie, dépôt, erreurs et deux parcours.
