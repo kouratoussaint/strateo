@@ -16,7 +16,7 @@ function setup() {
 
 const brandCard = async () => {
   const h = await screen.findByRole('heading', { level: 2, name: 'Kit de marque' });
-  const card = h.closest('div')?.parentElement;
+  const card = h.closest<HTMLElement>('.rounded-card');
   if (!card) throw new Error('carte absente');
   return card;
 };
@@ -92,7 +92,7 @@ describe('logo des rapports du préparateur', () => {
     const { services, brand, account } = setup();
     const { container } = renderApp('/profil', services);
     const h = await screen.findByRole('heading', { level: 2, name: 'Logo de vos rapports' });
-    const card = h.closest('div')?.parentElement as HTMLElement;
+    const card = h.closest<HTMLElement>('.rounded-card') as HTMLElement;
     pick(await within(card).findByLabelText('Choisir votre logo'), TINY_PNG);
     expect(await within(card).findByRole('img', { name: 'Votre logo' })).toBeInTheDocument();
     await waitFor(() => expect(brand.logos.get(account.id)).toBeDefined());

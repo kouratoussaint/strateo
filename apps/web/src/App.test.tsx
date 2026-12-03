@@ -247,15 +247,15 @@ describe('application connectée', () => {
     await heading('Bonjour Awa O.');
   });
 
-  it('utilise le thème clair par défaut puis mémorise sombre et système', async () => {
+  it('utilise le thème sombre par défaut (ADR-0055) puis mémorise clair et système', async () => {
     const { services } = signedIn();
     renderApp('/profil', services);
     await heading('Profil');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
-    expect(screen.getByRole('button', { name: 'Clair' })).toHaveAttribute('aria-pressed', 'true');
-    click('Sombre');
     expect(document.documentElement.getAttribute('data-theme')).toBe('dark');
-    expect(readThemePreference()).toBe('dark');
+    expect(screen.getByRole('button', { name: 'Sombre' })).toHaveAttribute('aria-pressed', 'true');
+    click('Clair');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('light');
+    expect(readThemePreference()).toBe('light');
     click('Système');
     expect(document.documentElement.hasAttribute('data-theme')).toBe(false);
     expect(readThemePreference()).toBe('system');

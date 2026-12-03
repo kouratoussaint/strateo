@@ -103,9 +103,9 @@ describe('accueil actif (phase 10)', () => {
 
     await waitFor(() => expect(screen.getByRole('region', { name: 'Conseils prioritaires' })).toBeInTheDocument());
     expect(linksIn('Conseils prioritaires')).toEqual([
-      'Priorité très hautePhoto de profil absenteMaquis Le Baobab',
-      'Priorité hauteBio sans appel à l’actionMaquis Le Baobab',
-      'Priorité hautePublications irrégulièresBoutique Awa',
+      'Photo de profil absentePriorité très hauteMaquis Le Baobab',
+      'Bio sans appel à l’actionPriorité hauteMaquis Le Baobab',
+      'Publications irrégulièresPriorité hauteBoutique Awa',
       'Voir tous les conseils',
     ]);
     expect(screen.queryByText('Couleurs hors charte')).not.toBeInTheDocument();

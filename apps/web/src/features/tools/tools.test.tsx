@@ -27,7 +27,7 @@ describe('outils', () => {
     unmount();
     const smm = setup('smm');
     renderApp('/', smm.services);
-    fireEvent.click(await screen.findByRole('link', { name: 'Ouvrir les outils' }));
+    fireEvent.click(within(await screen.findByRole('navigation', { name: 'Raccourcis' })).getByRole('link', { name: 'Outils' }));
     expect(await screen.findByRole('heading', { level: 1, name: 'Outils' })).toBeInTheDocument();
   });
 

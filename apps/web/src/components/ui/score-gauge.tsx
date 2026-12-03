@@ -8,17 +8,12 @@ import {
   type ScoreLevel,
   type ScoreStatus,
 } from '@strateo/score-engine';
-import type { CSSProperties } from 'react';
+import { useId, type CSSProperties } from 'react';
 import { cn } from '../../lib/cn';
+import { LEVEL_TONES, TONES } from '../visual';
 import { Badge } from './badge';
 
-const RING_COLORS: Record<ScoreLevel, string> = {
-  excellent: 'var(--st-success-fill)',
-  very_good: 'var(--st-success-fill)',
-  good: 'var(--st-info)',
-  needs_improvement: 'var(--st-warning-fill)',
-  insufficient: 'var(--st-error-fill)',
-};
+const ringStops = (level: ScoreLevel) => TONES[LEVEL_TONES[level]];
 
 const UNPUBLISHED_REASON: Partial<Record<ScoreStatus, string>> = {
   insufficient_coverage: 'Données insuffisantes pour publier un score : moins de 40 % des critères ont pu être évalués.',
@@ -51,11 +46,28 @@ export function ScoreGauge({ score, coverage, status, reliability = null, label 
   // l'animation CSS part de l'anneau vide et s'arrête sur cette valeur.
   const offset = score !== null ? CIRCUMFERENCE * (1 - score / 100) : CIRCUMFERENCE;
   const ringStyle = { '--st-ring-from': `${CIRCUMFERENCE}` } as CSSProperties;
+  const gradientId = useId();
 
   return (
     <div role="group" aria-label={label} className={cn('flex flex-col items-center gap-3 text-center', className)}>
       <div className="relative" style={{ width: SIZE, height: SIZE }}>
-        <svg aria-hidden width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="-rotate-90">
+        {level ? (
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-full opacity-40 blur-xl"
+            style={{ background: ringStops(level)[0] }}
+          />
+        ) : null}
+        <svg aria-hidden width={SIZE} height={SIZE} viewBox={`0 0 ${SIZE} ${SIZE}`} className="relative -rotate-90">
+          {level ? (
+            <defs>
+              <linearGradient id={gradientId} x1="0" y1="0" x2="1" y2="1">
+                <stop offset="0" stopColor={ringStops(level)[0]} />
+                <stop offset="1" stopColor={ringStops(level)[1]} />
+              </linearGradient>
+            </defs>
+          ) : null}
+          <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS - STROKE / 2} fill="var(--st-surface)" />
           <circle cx={SIZE / 2} cy={SIZE / 2} r={RADIUS} fill="none" stroke="var(--st-border)" strokeWidth={STROKE} />
           {level ? (
             <circle
@@ -64,7 +76,7 @@ export function ScoreGauge({ score, coverage, status, reliability = null, label 
               cy={SIZE / 2}
               r={RADIUS}
               fill="none"
-              stroke={RING_COLORS[level]}
+              stroke={`url(#${gradientId})`}
               strokeWidth={STROKE}
               strokeLinecap="round"
               strokeDasharray={CIRCUMFERENCE}
@@ -75,7 +87,7 @@ export function ScoreGauge({ score, coverage, status, reliability = null, label 
           ) : null}
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center">
-          <span data-testid="score-value" className="text-h1 font-bold text-fg">{formatScoreFr(score)}</span>
+          <span data-testid="score-value" className="text-[2.75rem] leading-none font-bold text-fg">{formatScoreFr(score)}</span>
           {score !== null ? <span className="text-secondary text-fg-muted">sur 100</span> : null}
         </div>
       </div>

@@ -10,7 +10,7 @@ export const myLogoKey = (userId: string) => ['myLogo', userId] as const;
 export function useBrandKit(workspaceId: string) {
   const user = useCurrentUser();
   const { brand } = useServices();
-  return useQuery({ queryKey: brandKitKey(user.id, workspaceId), queryFn: () => brand.kit(workspaceId) });
+  return useQuery({ queryKey: brandKitKey(user.id, workspaceId), queryFn: () => brand.kit(workspaceId), enabled: workspaceId !== '' });
 }
 
 export function useSaveBrandKit(workspaceId: string) {

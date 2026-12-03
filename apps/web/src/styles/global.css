@@ -76,6 +76,46 @@
   }
 }
 
+/* Direction artistique (ADR-0055) : halos de marque derrière le thème sombre, en-têtes en dégradé, cartes en relief. */
+:root[data-theme='dark'] body {
+  background:
+    radial-gradient(1200px 600px at 0% -10%, rgb(101 64 245 / 0.22), transparent 60%),
+    radial-gradient(900px 500px at 100% 0%, rgb(70 153 245 / 0.12), transparent 55%),
+    radial-gradient(800px 600px at 80% 110%, rgb(89 223 190 / 0.08), transparent 60%),
+    var(--st-background);
+  background-attachment: fixed;
+}
+
+@layer components {
+  /* En-tête de marque : texte blanc sur dégradé violet → bleu (contraste ≥ 4,5:1 sur toute la surface). */
+  .st-hero {
+    background:
+      radial-gradient(500px 220px at 100% 0%, rgb(89 223 190 / 0.28), transparent 60%),
+      linear-gradient(135deg, #6540f5 0%, #4b3ad8 50%, #2a5bd8 100%);
+    color: #fff;
+  }
+
+  .st-raised {
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(4 27 61 / 0.35);
+  }
+
+  :root[data-theme='dark'] .st-raised {
+    background-image: linear-gradient(180deg, rgb(255 255 255 / 0.035), transparent 40%);
+    box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.06) inset, 0 18px 40px -20px rgb(0 0 0 / 0.7);
+  }
+
+  .st-link-card {
+    transition:
+      transform var(--st-motion-tap) var(--st-motion-easing),
+      border-color var(--st-motion-tap) var(--st-motion-easing);
+  }
+
+  .st-link-card:hover {
+    border-color: color-mix(in srgb, var(--st-primary) 55%, var(--st-border));
+    transform: translateY(-2px);
+  }
+}
+
 @layer utilities {
   .motion-enter {
     animation: st-enter var(--st-motion-navigation) var(--st-motion-easing) both;

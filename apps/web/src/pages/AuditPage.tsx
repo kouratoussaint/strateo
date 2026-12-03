@@ -1,9 +1,13 @@
-import { ArrowLeft, Info } from 'lucide-react';
+import { ArrowLeft, Gauge, Info, ListChecks, Target } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { AUDIT_TYPE_LABELS } from '../audit/draft';
 import { criterionDimension, criterionLabel, DIMENSION_LABELS } from '../audit/framework';
 import { EVIDENCE_SOURCE_LABELS } from '../audit/labels';
+import { dimensionVisual } from '../audit/dimension-visuals';
+import { logoDataUrl } from '../brand/logo';
 import { Alert, Badge, Card, ErrorState, LoadingState, ScoreGauge } from '../components/ui';
+import { canonicalPlatform, GradientBar, IconTile, SocialIcon, WorkspaceAvatar } from '../components/visual';
+import { useBrandKit } from '../data/useBrand';
 import type { AuditDetail, StoredCriterion } from '../data/audits';
 import { dataErrorMessage } from '../data/messages';
 import { useAudit } from '../data/useAudits';
@@ -43,14 +47,18 @@ function Criteria({ audit }: { audit: AuditDetail }) {
   }
   return (
     <Card className="flex flex-col gap-4 p-6">
-      <h2 className="text-h3 font-semibold text-fg">Critères analysés</h2>
+      <div className="flex items-center gap-3">
+        <IconTile icon={ListChecks} tone="blue" />
+        <h2 className="text-h3 font-semibold text-fg">Critères analysés</h2>
+      </div>
       <p className="text-secondary text-fg-muted">
         Chaque note indique ce qui a été observé. Les critères hors du périmètre de cet audit ne sont pas affichés.
       </p>
       {evaluated.length === 0 ? <p className="text-fg-muted">Aucun critère n’a pu être noté avec les données fournies.</p> : null}
       {[...groups.entries()].map(([dim, list]) => (
         <section key={dim} className="flex flex-col gap-2" aria-labelledby={`dim-${dim}`}>
-          <h3 id={`dim-${dim}`} className="font-semibold text-fg">
+          <h3 id={`dim-${dim}`} className="flex items-center gap-2 font-semibold text-fg">
+            <IconTile icon={dimensionVisual(dim).icon} tone={dimensionVisual(dim).tone} variant="soft" size="sm" />
             {DIMENSION_LABELS[dim] ?? dim}
           </h3>
           <ul className="flex flex-col gap-2">
@@ -98,7 +106,10 @@ function Recommendations({ audit }: { audit: AuditDetail }) {
   const rest = list.slice(TOP_RECOMMENDATIONS);
   return (
     <Card className="flex flex-col gap-4 p-6">
-      <h2 className="text-h3 font-semibold text-fg">Priorités ({list.length})</h2>
+      <div className="flex items-center gap-3">
+        <IconTile icon={Target} tone="yellow" />
+        <h2 className="text-h3 font-semibold text-fg">Priorités ({list.length})</h2>
+      </div>
       {list.length === 0 ? <p className="text-fg-muted">Aucune recommandation ne peut être justifiée par les données de cet audit.</p> : null}
       <ol className="flex flex-col gap-3">
         {top.map((r) => (
@@ -129,6 +140,7 @@ export function AuditPage() {
   const plan = usePlanForAudit(id);
   const profile = useProfile();
   usePageTitle('Résultat de l’audit');
+  const kit = useBrandKit(audit.data?.workspaceId ?? '');
 
   if (audit.isPending) return <LoadingState label="Chargement de l’audit…" />;
   if (audit.isLoadingError) {
@@ -139,20 +151,31 @@ export function AuditPage() {
   const withoutData = dims.filter((d) => d.score === null).map((d) => DIMENSION_LABELS[d.dimensionId] ?? d.dimensionId);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-2">
+      <div className="flex flex-col gap-3">
         <Link to={`/espaces/${a.workspaceId}`} className="inline-flex items-center gap-1 text-secondary text-primary-fg underline underline-offset-4">
           <ArrowLeft aria-hidden className="size-4" /> {workspace.data?.name ?? 'Espace'}
         </Link>
-        <h1 className="text-h1 font-bold text-fg">{AUDIT_TYPE_LABELS[a.type as AuditType] ?? a.type}</h1>
-        <p className="text-fg-muted">
-          {a.platform ?? 'Réseau non précisé'} · du {fmtDate(a.periodStart)} au {fmtDate(a.periodEnd)}
-          {a.completedAt ? ` · réalisé le ${fmtDate(a.completedAt)}` : ''}
-        </p>
+        <div className="flex items-center gap-4">
+          <span className="relative">
+            <WorkspaceAvatar name={workspace.data?.name ?? '?'} logoSrc={kit.data?.logo ? logoDataUrl(kit.data.logo) : null} size={64} />
+            {a.platform ? <SocialIcon platform={a.platform} size={28} className="absolute -right-1 -bottom-1" /> : null}
+          </span>
+          <div className="flex min-w-0 flex-col gap-1">
+            <h1 className="text-h1 font-bold text-fg">{AUDIT_TYPE_LABELS[a.type as AuditType] ?? a.type}</h1>
+            <p className="text-fg-muted">
+              {a.platform ? canonicalPlatform(a.platform) : 'Réseau non précisé'} · du {fmtDate(a.periodStart)} au {fmtDate(a.periodEnd)}
+              {a.completedAt ? ` · réalisé le ${fmtDate(a.completedAt)}` : ''}
+            </p>
+          </div>
+        </div>
         <ReportButton audit={a} plan={plan.data} workspace={workspace.data} preparedBy={profile.data?.displayName ?? null} />
       </div>
 
-      <Card className="flex flex-col gap-4 p-6">
-        <h2 className="text-h3 font-semibold text-fg">Stratéo Score</h2>
+      <Card className="flex flex-col gap-4 overflow-hidden p-6">
+        <div className="flex items-center gap-3">
+          <IconTile icon={Gauge} tone="violet" />
+          <h2 className="text-h3 font-semibold text-fg">Stratéo Score</h2>
+        </div>
         <ScoreGauge score={a.globalScore} coverage={a.coverage} status={(a.scoreStatus ?? 'unavailable') as ScoreStatus} reliability={a.reliability} />
         {a.globalScore === null ? (
           <Alert tone="info" icon={Info} title="Score global non calculé">
@@ -162,27 +185,33 @@ export function AuditPage() {
           </Alert>
         ) : null}
         {dims.length > 0 ? (
-          <table className="w-full text-left">
-            <caption className="sr-only">Score par dimension</caption>
-            <thead>
-              <tr className="text-secondary text-fg-muted">
-                <th scope="col" className="py-1 font-medium">Dimension</th>
-                <th scope="col" className="py-1 font-medium">Score</th>
-                <th scope="col" className="py-1 font-medium">Couverture</th>
-              </tr>
-            </thead>
-            <tbody>
-              {dims.map((d) => (
-                <tr key={d.dimensionId} className="border-t border-border">
-                  <th scope="row" className="py-2 font-normal text-fg">{DIMENSION_LABELS[d.dimensionId] ?? d.dimensionId}</th>
-                  <td className={d.score === null ? 'py-2 text-fg-muted' : 'py-2 text-h3 font-semibold text-fg'}>
-                    {d.score === null ? 'N/D' : `${nf.format(d.score)} / 100`}
-                  </td>
-                  <td className="py-2 text-fg">{d.coverage === null ? 'N/D' : `${nf.format(d.coverage)} %`}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
+          <section aria-labelledby="titre-dimensions" className="flex flex-col gap-1">
+            <h3 id="titre-dimensions" className="sr-only">
+              Score par dimension
+            </h3>
+            <ul className="grid gap-2 sm:grid-cols-2">
+              {dims.map((d) => {
+                const v = dimensionVisual(d.dimensionId);
+                return (
+                  <li key={d.dimensionId} className="flex items-center gap-3 rounded-card border border-border bg-background/50 p-3">
+                    <IconTile icon={v.icon} tone={v.tone} size="sm" />
+                    <span className="flex min-w-0 flex-1 flex-col gap-1.5">
+                      <span className="flex items-baseline justify-between gap-2">
+                        <span className="text-secondary font-medium text-fg">{DIMENSION_LABELS[d.dimensionId] ?? d.dimensionId}</span>
+                        <span className={d.score === null ? 'text-secondary text-fg-muted' : 'font-bold text-fg'}>
+                          {d.score === null ? 'N/D' : `${nf.format(d.score)} / 100`}
+                        </span>
+                      </span>
+                      <GradientBar value={d.score} />
+                      <span className="text-[0.75rem] text-fg-muted">
+                        Couverture {d.coverage === null ? 'N/D' : `${nf.format(d.coverage)} %`}
+                      </span>
+                    </span>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
         ) : null}
       </Card>
 

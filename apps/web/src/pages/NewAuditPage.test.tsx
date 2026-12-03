@@ -94,7 +94,7 @@ describe('nouvel audit', () => {
     expect(at(/^Priorités/)).toBeLessThan(at(/^Critères analysés$/));
     expect(at(/^Critères analysés$/)).toBeLessThan(at(/^Plan d/));
     // Au plus 5 priorités dépliées ; critères N/D regroupés avec ce qui manque, sans la grille ni code interne.
-    const priorities = screen.getByRole('heading', { level: 2, name: /^Priorités/ }).parentElement as HTMLElement;
+    const priorities = screen.getByRole('heading', { level: 2, name: /^Priorités/ }).closest('.rounded-card') as HTMLElement;
     expect(within(priorities).getAllByRole('listitem').filter((li) => li.closest('details') === null).length).toBeLessThanOrEqual(5);
     const nd = screen.getByText(/^Non évalué faute de données/).closest('details') as HTMLElement;
     expect(within(nd).getAllByText('N/D').length).toBeGreaterThan(0);

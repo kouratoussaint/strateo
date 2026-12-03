@@ -65,6 +65,69 @@ if (situation !== 'deconnecte' && situation !== 'nouveau') {
     ],
   });
   ctx.audits.seed('audit-1', 'ws-1', recs);
+  // Démonstration visuelle (ADR-0055) : un audit complet noté et son prédécesseur, données fictives du banc d'essai.
+  const dim = (id: string, score: number | null, coverage: number | null) => ({
+    dimension_id: id,
+    weight: 1,
+    excluded: false,
+    score,
+    coverage,
+    evaluated_count: score === null ? 0 : 3,
+    unavailable_count: score === null ? 3 : 1,
+    not_applicable_count: 0,
+  });
+  const crit = (id: string, score: number | null, justification: string) => ({
+    criterion_id: id,
+    status: score === null ? 'unavailable' : 'evaluated',
+    score,
+    method: 'algorithmic',
+    justification,
+    evidence_ids: [],
+  });
+  const rec = (criterion: string, observation: string, action: string, level: string, priority: number, effort = 'low') => ({
+    criterion_id: criterion,
+    rule_id: `DEMO_${criterion}`,
+    observation,
+    action,
+    priority,
+    priority_level: level,
+    effort,
+    kpi: null,
+    basis: 'criterion',
+  });
+  ctx.audits.seed('audit-0', 'ws-1', [], {
+    type: 'full',
+    platform: 'Instagram',
+    period_start: '2026-09-01',
+    period_end: '2026-09-30',
+    completed_at: '2026-10-02T10:00:00Z',
+    score: { status: 'complete', global_score: 52, coverage: 78, weights_source: 'default', engine_version: 'demo' },
+  });
+  ctx.audits.seed(
+    'audit-2',
+    'ws-1',
+    [
+      rec('VISUAL_001', 'Couleurs hors de la charte sur 5 visuels', 'Reprendre la palette du kit de marque sur chaque visuel', 'high', 82),
+      rec('REGULARITY_001', 'Publication irrégulière', 'Publier 3 contenus par semaine, les mêmes jours', 'high', 78, 'medium'),
+      rec('COMMERCE_001', 'Peu d’appels à l’action', 'Terminer chaque publication par une invitation à commander', 'medium', 60),
+      rec('CONTENT_002', 'Légendes trop longues', 'Garder l’essentiel dans les deux premières lignes', 'low', 35),
+    ],
+    {
+      type: 'full',
+      platform: 'Instagram',
+      period_start: '2026-11-01',
+      period_end: '2026-11-30',
+      completed_at: '2026-12-02T10:00:00Z',
+      score: { status: 'complete', global_score: 64, coverage: 86, reliability: 0.82, weights_source: 'default', engine_version: 'demo' },
+      dimensions: [dim('profile', 72, 100), dim('visual', 58, 90), dim('content', 61, 85), dim('engagement', 67, 80), dim('regularity', 49, 100), dim('commerce', 45, 75)],
+      criteria: [
+        crit('PROFILE_001', 100, 'Nom commercial présent : oui · Identique au nom de marque : oui'),
+        crit('VISUAL_001', 40, 'Part des visuels aux couleurs de la charte : 58 %'),
+        crit('ENGAGEMENT_002', 70, 'Réactions par publication : 34'),
+        crit('SERVICE_002', null, 'Données manquantes pour le noter : « Taux de réponse aux messages ».'),
+      ],
+    },
+  );
   ctx.brand.kits.set('ws-1', { brandName: 'Maison Lysa', palette: ['#041B3D', '#FFFFFF', '#E8A33D'], fonts: ['Inter', 'Playfair Display'], notes: 'Ton chaleureux.', logo: null });
   ctx.notifications.add(account.id, {
     type: 'task_due',
