@@ -1,3 +1,4 @@
+import { IconTile } from '../components/visual';
 import { Bell, CalendarClock, CloudUpload, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '../components/ui';
@@ -24,7 +25,10 @@ export function NotificationsPage() {
     <div className="mx-auto flex w-full max-w-3xl flex-col gap-6">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div className="flex flex-col gap-1">
-          <h1 className="text-h1 font-semibold text-fg">Notifications</h1>
+          <h1 className="flex items-center gap-3 text-h1 font-semibold text-fg">
+          <IconTile icon={Bell} tone="violet" size="lg" />
+          Notifications
+        </h1>
           <p className="text-fg-muted">
             Rappels des tâches de vos plans d’action (en retard ou à échéance demain) et audits enregistrés après une reconnexion.
           </p>

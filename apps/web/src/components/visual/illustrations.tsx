@@ -1,3 +1,4 @@
+import type { LucideIcon } from 'lucide-react';
 import { useId } from 'react';
 import { cn } from '../../lib/cn';
 
@@ -123,5 +124,34 @@ export function CoverPattern({ className }: Props) {
       ))}
       <circle cx="120" cy="40" r="60" fill="#FFFFFF" opacity=".05" />
     </svg>
+  );
+}
+
+/** Icône mise en scène (états vides) : halo, tuile en dégradé et étincelles autour d'une icône Lucide. */
+export function IllustratedIcon({ icon: Icon, className }: Props & { icon: LucideIcon }) {
+  const p = useId().replace(/:/g, '');
+  return (
+    <span aria-hidden className={cn('relative inline-grid size-36 place-items-center', className)}>
+      <svg viewBox="0 0 144 144" className="absolute inset-0 size-full" fill="none">
+        <defs>
+          <radialGradient id={`${p}g`} cx=".5" cy=".5" r=".5">
+            <stop offset="0" stopColor="#6540F5" stopOpacity=".4" />
+            <stop offset="1" stopColor="#6540F5" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+        <circle cx="72" cy="72" r="70" fill={`url(#${p}g)`} />
+        <circle cx="72" cy="72" r="52" stroke="#8B6FF7" strokeOpacity=".25" strokeDasharray="4 6" />
+        <path d="M120 22l3 8 8 3-8 3-3 8-3-8-8-3 8-3z" fill="#59DFBE" />
+        <path d="M20 96l2 5 5 2-5 2-2 5-2-5-5-2 5-2z" fill="#FFC857" />
+        <circle cx="122" cy="104" r="3.5" fill="#4699F5" />
+        <circle cx="26" cy="36" r="3" fill="#8B6FF7" />
+      </svg>
+      <span
+        className="relative grid size-20 place-items-center rounded-[22px] text-white"
+        style={{ background: 'linear-gradient(135deg, #8B6FF7, #5135E0)', boxShadow: '0 14px 30px -12px #5135E0' }}
+      >
+        <Icon className="size-10" strokeWidth={1.75} />
+      </span>
+    </span>
   );
 }

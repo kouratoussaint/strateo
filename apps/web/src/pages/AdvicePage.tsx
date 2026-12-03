@@ -1,3 +1,4 @@
+import { IconTile } from '../components/visual';
 import type { AuditType } from '@strateo/audit-engine';
 import { Lightbulb } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -52,7 +53,10 @@ export function AdvicePage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-h1 font-bold text-fg">Conseils</h1>
+        <h1 className="flex items-center gap-3 text-h1 font-bold text-fg">
+          <IconTile icon={Lightbulb} tone="yellow" size="lg" />
+          Conseils
+        </h1>
         <p className="text-fg-muted">
           Les recommandations du dernier audit de chaque espace, de la plus prioritaire à la moins prioritaire. Chacune est justifiée par les données
           de son audit ; aucune ne garantit de résultat.

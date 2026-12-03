@@ -1,4 +1,5 @@
-import { LogOut } from 'lucide-react';
+import { IconTile } from '../components/visual';
+import { LogOut, UserRound } from 'lucide-react';
 import { useState, type FormEvent } from 'react';
 import { Link } from 'react-router';
 import { useAuth, useCurrentUser } from '../auth/AuthProvider';
@@ -101,7 +102,10 @@ export function ProfilePage() {
 
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <h1 className="text-h1 font-bold text-fg">Profil</h1>
+      <h1 className="flex items-center gap-3 text-h1 font-bold text-fg">
+          <IconTile icon={UserRound} tone="violet" size="lg" />
+          Profil
+        </h1>
 
       <Card className="flex flex-col gap-4 p-6">
         <h2 className="text-h3 font-medium text-fg">Informations</h2>

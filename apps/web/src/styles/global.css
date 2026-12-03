@@ -95,6 +95,12 @@
     color: #fff;
   }
 
+  /* Élément actif de la navigation : dégradé de marque (texte blanc ≥ 4,5:1). */
+  .st-nav-active {
+    background: linear-gradient(135deg, #6540f5, #4b3ad8);
+    box-shadow: 0 8px 20px -10px rgb(101 64 245 / 0.8);
+  }
+
   .st-raised {
     box-shadow: 0 1px 0 0 rgb(255 255 255 / 0.04) inset, 0 12px 32px -16px rgb(4 27 61 / 0.35);
   }

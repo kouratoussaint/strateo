@@ -1,5 +1,9 @@
-import { Plus } from 'lucide-react';
-import { useState } from 'react';
+import { canonicalPlatform, IconTile, ScoreRing, SocialIcon, WorkspaceAvatar } from '../components/visual';
+import { latestAuditPerWorkspace } from '../data/audit-lists';
+import { useAllAudits } from '../data/useAudits';
+import { latestAuditLine } from './HomePage';
+import { Plus, Users } from 'lucide-react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { Badge, Button, Card, EmptyState, ErrorState, Skeleton } from '../components/ui';
 import { countryByCode } from '../data/geo';
@@ -16,6 +20,8 @@ export function ClientsPage() {
   usePageTitle('Clients');
   const workspaces = useWorkspaces();
   const sectors = useSectors();
+  const audits = useAllAudits();
+  const latestByWorkspace = useMemo(() => new Map(latestAuditPerWorkspace(audits.data ?? []).map((a) => [a.workspaceId, a])), [audits.data]);
   const add = useAddWorkspace();
   const [adding, setAdding] = useState(false);
   const [formKey, setFormKey] = useState(0);
@@ -28,7 +34,10 @@ export function ClientsPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-h1 font-bold text-fg">Clients</h1>
+        <h1 className="flex items-center gap-3 text-h1 font-bold text-fg">
+          <IconTile icon={Users} tone="pink" size="lg" />
+          Clients
+        </h1>
         {!adding ? (
           <Button icon={<Plus aria-hidden className="size-5" />} onClick={() => setAdding(true)}>
             Ajouter un client
@@ -106,16 +115,35 @@ export function ClientsPage() {
         <ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           {shown.map((w) => {
             const place = [w.city, countryByCode(w.country)?.label ?? w.country].filter(Boolean).join(', ');
+            const latest = latestByWorkspace.get(w.id);
+            const platforms = [...new Set((audits.data ?? []).filter((a) => a.workspaceId === w.id && a.platform).map((a) => canonicalPlatform(a.platform as string)))];
             return (
               <li key={w.id}>
-                <Link to={`/espaces/${w.id}`} className="block rounded-card focus-visible:outline-2">
-                  <Card className="flex flex-col gap-2 p-5 transition-colors hover:bg-background">
-                    <div className="flex flex-wrap items-center gap-2">
-                      <h2 className="text-h3 font-semibold text-fg">{w.name}</h2>
-                      <Badge tone={w.type === 'prospect' ? 'warning' : 'primary'}>{WORKSPACE_TYPE_LABELS[w.type]}</Badge>
+                <Link to={`/espaces/${w.id}`} className="block h-full rounded-card focus-visible:outline-2">
+                  <Card className="st-link-card flex h-full items-center gap-4 p-5">
+                    <WorkspaceAvatar name={w.name} size={52} />
+                    <div className="flex min-w-0 flex-1 flex-col gap-2">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h2 className="text-h3 font-semibold text-fg">{w.name}</h2>
+                        <Badge tone={w.type === 'prospect' ? 'warning' : 'primary'}>{WORKSPACE_TYPE_LABELS[w.type]}</Badge>
+                      </div>
+                      <p className="text-secondary text-fg-muted">{sectorLabel(w.sectorId)}</p>
+                      {place ? <p className="text-secondary text-fg-muted">{place}</p> : null}
+                      {platforms.length > 0 ? (
+                        <p className="flex items-center gap-1">
+                          <span className="sr-only">Réseaux audités : {platforms.join(', ')}</span>
+                          {platforms.map((p) => (
+                            <SocialIcon key={p} platform={p} size={24} />
+                          ))}
+                        </p>
+                      ) : null}
                     </div>
-                    <p className="text-secondary text-fg-muted">{sectorLabel(w.sectorId)}</p>
-                    {place ? <p className="text-secondary text-fg-muted">{place}</p> : null}
+                    {latest ? (
+                      <span className="flex flex-col items-center gap-1">
+                        <ScoreRing score={latest.globalScore} size={56} decorative />
+                        <span className="sr-only">{latestAuditLine(latest)}</span>
+                      </span>
+                    ) : null}
                   </Card>
                 </Link>
               </li>
