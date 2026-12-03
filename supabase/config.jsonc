@@ -484,6 +484,14 @@
       "verify_jwt": true,
       "import_map": "./functions/deno.json",
       "entrypoint": "./functions/social-search/index.ts"
+    },
+    // Retour de la fenêtre de connexion Facebook (ADR-0056) : appelé par le navigateur, sans compte Stratéo ;
+    // l'état signé par social-search désigne la personne.
+    "facebook-callback": {
+      "enabled": true,
+      "verify_jwt": false,
+      "import_map": "./functions/deno.json",
+      "entrypoint": "./functions/facebook-callback/index.ts"
     }
   },
   "edge_runtime": {

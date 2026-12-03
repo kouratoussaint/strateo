@@ -3,7 +3,10 @@
     "target": "ES2022",
     "module": "ESNext",
     "moduleResolution": "bundler",
-    "lib": ["ES2022", "DOM"],
+    "lib": [
+      "ES2022",
+      "DOM"
+    ],
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
@@ -13,7 +16,15 @@
     "verbatimModuleSyntax": true,
     "allowImportingTsExtensions": true,
     "noEmit": true,
-    "types": ["node"]
+    "types": [
+      "node"
+    ]
   },
-  "include": ["test", "../../../supabase/functions/_shared/social"]
+  "include": [
+    "test",
+    "../../../supabase/functions/_shared/social"
+  ],
+  "exclude": [
+    "../../../supabase/functions/_shared/social/supabase.ts"
+  ]
 }

@@ -10,6 +10,7 @@ on:
         type: choice
         options:
           - social-search
+          - facebook-callback
 
 permissions:
   contents: read
@@ -55,4 +56,8 @@ jobs:
       - name: Déployer
         env:
           FUNCTION: ${{ inputs.function }}
-        run: supabase functions deploy "$FUNCTION" --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes
+        # facebook-callback : appelée par le navigateur au retour de Facebook, sans compte Stratéo (ADR-0056).
+        run: |
+          extra=""
+          if [ "$FUNCTION" = "facebook-callback" ]; then extra="--no-verify-jwt"; fi
+          supabase functions deploy "$FUNCTION" --project-ref "$SUPABASE_PROJECT_REF" --use-api --yes $extra
