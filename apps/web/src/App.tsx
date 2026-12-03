@@ -21,6 +21,7 @@ import { OutboxSync } from './offline/OutboxSync';
 import { QUERY_CACHE_MAX_AGE_MS, shouldPersistQuery } from './offline/query-cache';
 import { PreferencesProvider } from './settings/PreferencesContext';
 import type { SoundPlayer } from './settings/sounds';
+import { FacebookConnectedPage } from './pages/FacebookConnectedPage';
 import { ThemeProvider, useTheme } from './theme/ThemeContext';
 
 // Pages hors du chemin critique, chargées à la demande (paquet initial plus léger).
@@ -98,6 +99,7 @@ function publicRoutes() {
   return [
     <Route key="ds" path="/design-system" element={page(<DesignSystemRoute />)} />,
     <Route key="conf" path="/confidentialite" element={page(<PrivacyPage />)} />,
+    <Route key="fb" path="/facebook-connecte" element={page(<FacebookConnectedPage />)} />,
     LaboratoirePage !== null ? (
       <Route
         key="labo"

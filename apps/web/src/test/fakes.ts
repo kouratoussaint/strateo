@@ -16,7 +16,7 @@ import type {
   WorkspaceDetailRepository,
 } from '../data/workspace-detail';
 import { checkProfileUrl, type Platform } from '../data/social';
-import { SocialSearchError, type SocialChannel, type SocialRead, type SocialSearchRepository } from '../data/social-search';
+import { SocialSearchError, type SocialChannel, type SocialRead, type SocialSearchRepository, type FacebookLogin, type FacebookPage, type FacebookRead, type FacebookRepository } from '../data/social-search';
 import { byPriority, type AdviceItem, type AuditDetail, type AuditListItem, type AuditRepository, type AuditSummary, type StoredRecommendation } from '../data/audits';
 import type { SaveAuditPayload } from '../audit/payload';
 import type { AccountRepository } from '../data/account';
@@ -960,6 +960,54 @@ export class FakeSocialSearch implements SocialSearchRepository {
 
   async read(platform: Platform, id: string, since: string, until: string): Promise<SocialRead> {
     this.calls.push(`read ${platform} ${id} ${since} ${until}`);
+    if (this.readError) throw this.readError;
+    const read = this.reads.get(id);
+    if (!read) throw new SocialSearchError('not_found');
+    return read;
+  }
+  readonly facebook = new FakeFacebook(this.calls);
+}
+
+/** Facebook simulé (ADR-0056) : connexion terminée après `pendingPolls` interrogations, Pages et lectures fournies. */
+export class FakeFacebook implements FacebookRepository {
+  constructor(private readonly calls: string[]) {}
+  /** Interrogations « pages » renvoyant « pending » avant la fin de la connexion. */
+  pendingPolls = 0;
+  managed: FacebookPage[] = [];
+  found: FacebookPage[] | Error = [];
+  reads = new Map<string, FacebookRead>();
+  readError: Error | null = null;
+  connectError: Error | null = null;
+  lastOrigin: string | null | undefined;
+
+  async connect(origin: string | null): Promise<FacebookLogin> {
+    this.calls.push(`facebook connect ${origin ?? 'android'}`);
+    this.lastOrigin = origin;
+    if (this.connectError) throw this.connectError;
+    return { url: 'https://www.facebook.com/v27.0/dialog/oauth?client_id=1', connection: 'c'.repeat(32) };
+  }
+
+  async pages(connection: string): Promise<FacebookPage[]> {
+    this.calls.push(`facebook pages ${connection.slice(0, 4)}`);
+    if (this.pendingPolls > 0) {
+      this.pendingPolls -= 1;
+      throw new SocialSearchError('pending');
+    }
+    return [...this.managed];
+  }
+
+  async disconnect(connection: string): Promise<void> {
+    this.calls.push(`facebook disconnect ${connection.slice(0, 4)}`);
+  }
+
+  async search(query: string): Promise<FacebookPage[]> {
+    this.calls.push(`facebook search ${query}`);
+    if (this.found instanceof Error) throw this.found;
+    return [...this.found];
+  }
+
+  async read(id: string, since: string, until: string, connection: string | null): Promise<FacebookRead> {
+    this.calls.push(`facebook read ${id} ${since} ${until} ${connection ? 'connectée' : 'publique'}`);
     if (this.readError) throw this.readError;
     const read = this.reads.get(id);
     if (!read) throw new SocialSearchError('not_found');

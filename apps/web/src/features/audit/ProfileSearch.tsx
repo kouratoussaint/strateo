@@ -3,7 +3,16 @@ import { useId, useState } from 'react';
 import { useServices } from '../../app/services';
 import { Alert, Button, TextField } from '../../components/ui';
 import type { Platform } from '../../data/social';
-import { SEARCHABLE_PLATFORMS, SOCIAL_SEARCH_MESSAGES, SocialSearchError, type SocialChannel, type SocialRead } from '../../data/social-search';
+import {
+  SEARCHABLE_PLATFORMS,
+  SOCIAL_SEARCH_MESSAGES,
+  SocialSearchError,
+  type FacebookRead,
+  type SocialChannel,
+  type SocialRead,
+} from '../../data/social-search';
+import { SocialIcon } from '../../components/visual';
+import { FacebookSearch } from './FacebookSearch';
 
 /** Saisie et résultats gardés par l'assistant : on les retrouve en revenant à la recherche (ADR-0049). */
 export type ProfileSearchMemory = { readonly query: string; readonly results: readonly SocialChannel[] | null };
@@ -27,6 +36,8 @@ export function ProfileSearch({
   memory,
   onMemory,
   onRead,
+  onFacebookRead,
+  facebookPollMs,
 }: {
   platform: Platform | '';
   periodStart: string;
@@ -34,20 +45,51 @@ export function ProfileSearch({
   memory: ProfileSearchMemory;
   onMemory: (memory: ProfileSearchMemory) => void;
   onRead: (read: SocialRead) => void;
+  onFacebookRead: (read: FacebookRead) => void;
+  facebookPollMs?: number;
 }) {
   const id = useId();
   const { socialSearch } = useServices();
   const { query, results } = memory;
   const [busy, setBusy] = useState<'search' | string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  // Réseau non précisé : la recherche porte sur YouTube, seul réseau pris en charge aujourd'hui.
-  const target: Platform | null = platform === '' ? 'YouTube' : SEARCHABLE_PLATFORMS.includes(platform) ? platform : null;
+  // Réseau non précisé : la personne choisit le réseau à lire parmi ceux pris en charge.
+  const [chosen, setChosen] = useState<'YouTube' | 'Facebook'>('YouTube');
+  const target: Platform | null = platform === '' ? chosen : SEARCHABLE_PLATFORMS.includes(platform) ? platform : null;
 
   if (target === null) {
     return (
       <p className="text-fg-muted">
-        La recherche automatique d’un profil est disponible pour YouTube. Pour {platform}, continuez : saisie guidée, capture d’écran ou export.
+        La lecture automatique est disponible pour YouTube et Facebook. Pour {platform}, continuez : saisie guidée, capture d’écran ou export.
       </p>
+    );
+  }
+
+  const chooser =
+    platform === '' ? (
+      <fieldset className="flex flex-col gap-2">
+        <legend className="mb-1 font-medium text-fg">Réseau à lire</legend>
+        <div className="flex flex-wrap gap-2">
+          {(['YouTube', 'Facebook'] as const).map((p) => (
+            <label
+              key={p}
+              className={`inline-flex min-h-12 cursor-pointer items-center gap-2 rounded-full border px-4 ${chosen === p ? 'border-primary bg-primary/10' : 'border-border'}`}
+            >
+              <input type="radio" name={`${id}-reseau`} value={p} checked={chosen === p} onChange={() => setChosen(p)} className="sr-only" />
+              <SocialIcon platform={p} size={26} />
+              <span className="font-medium text-fg">{p}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+    ) : null;
+
+  if (target === 'Facebook') {
+    return (
+      <div className="flex flex-col gap-4">
+        {chooser}
+        <FacebookSearch periodStart={periodStart} periodEnd={periodEnd} onRead={onFacebookRead} pollMs={facebookPollMs} />
+      </div>
     );
   }
 
@@ -84,6 +126,7 @@ export function ProfileSearch({
 
   return (
     <div className="flex flex-col gap-4">
+      {chooser}
       <p className="text-fg-muted">
         Tapez le nom du profil {target}, son @nom ou son adresse, puis choisissez-le : ses données publiques sont lues par l’API officielle du réseau
         et préparées pour l’audit. Vous les vérifiez avant l’analyse. Aucun mot de passe n’est demandé.

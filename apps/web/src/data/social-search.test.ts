@@ -1,6 +1,14 @@
 import { FunctionsFetchError, FunctionsHttpError, type SupabaseClient } from '@supabase/supabase-js';
 import { describe, expect, it } from 'vitest';
-import { createSupabaseSocialSearchRepository, parseSocialRead, parseSocialResults, SocialSearchError } from './social-search';
+import {
+  createSupabaseSocialSearchRepository,
+  parseFacebookPages,
+  parseFacebookRead,
+  parseSocialRead,
+  parseSocialResults,
+  SocialSearchError,
+  socialSearchMessage,
+} from './social-search';
 
 const ID = 'UCaaaaaaaaaaaaaaaaaaaaaa';
 
@@ -99,5 +107,81 @@ describe('dépôt : appel de la fonction et erreurs traduites', () => {
       const { c } = client(answer);
       expect(await kindOf(createSupabaseSocialSearchRepository(c).search('YouTube', 'lysa'))).toBe(kind);
     }
+  });
+});
+
+describe('Facebook : réponses revérifiées et appels (ADR-0056)', () => {
+  const PAGE = '102938475610293';
+  it('Pages : identifiants numériques seulement, jamais de jeton, abonnés invalides → N/D', () => {
+    expect(
+      parseFacebookPages({
+        results: [
+          { id: PAGE, name: 'Maison Lysa', username: 'maisonlysa', followers: 2450, access_token: 'secret' },
+          { id: 'pas-un-id', name: 'X' },
+          { id: '998877665544', name: '', username: 'a b', followers: -1 },
+        ],
+      }),
+    ).toEqual([
+      { id: PAGE, name: 'Maison Lysa', username: 'maisonlysa', category: null, about: '', followers: 2450 },
+      { id: '998877665544', name: '998877665544', username: null, category: null, about: '', followers: null },
+    ]);
+    expect(parseFacebookPages({})).toBeNull();
+  });
+
+  it('lecture : vues ignorées sans statistiques de la Page, formats et adresses vérifiés', () => {
+    const r = parseFacebookRead({
+      profile: { id: PAGE, name: 'Maison Lysa', url: 'https://evil.example', coverPresent: 'oui' },
+      posts: [
+        { id: `${PAGE}_100001`, publishedAt: '2026-11-20T09:30:00.000Z', message: 'x', format: 'photo', reactions: 3, viewers: 99 },
+        { id: 'mauvais', publishedAt: '2026-11-20T09:30:00.000Z' },
+        { id: `${PAGE}_100002`, publishedAt: '2026-11-21T09:30:00.000Z', format: '<script>' },
+      ],
+      complete: true,
+      insights: false,
+      fetchedAt: '2026-11-30T10:00:00.000Z',
+    });
+    expect(r?.profile.url).toBe(`https://www.facebook.com/${PAGE}`);
+    expect(r?.profile.coverPresent).toBeNull();
+    expect(r?.posts.map((p) => [p.id, p.format, p.viewers])).toEqual([
+      [`${PAGE}_100001`, 'photo', null],
+      [`${PAGE}_100002`, null, null],
+    ]);
+    expect(parseFacebookRead({ profile: { id: PAGE }, posts: [], complete: true, fetchedAt: 'x' })).toBeNull();
+  });
+
+  it('connexion : adresse de Facebook et identifiant vérifiés ; erreurs Facebook reconnues', async () => {
+    const ok = client(() => ({
+      data: { url: 'https://www.facebook.com/v27.0/dialog/oauth?x=1', connection: 'a'.repeat(32) },
+      error: null,
+    }));
+    expect(await createSupabaseSocialSearchRepository(ok.c).facebook.connect('https://app.strateo.bf')).toEqual({
+      url: 'https://www.facebook.com/v27.0/dialog/oauth?x=1',
+      connection: 'a'.repeat(32),
+    });
+    expect(ok.calls[0]).toEqual({
+      name: 'social-search',
+      body: { action: 'connect', platform: 'Facebook', origin: 'https://app.strateo.bf' },
+    });
+    const evil = client(() => ({ data: { url: 'https://evil.example/login', connection: 'a'.repeat(32) }, error: null }));
+    expect(await kindOf(createSupabaseSocialSearchRepository(evil.c).facebook.connect(null))).toBe('upstream');
+    const pending = client(() => ({ data: null, error: httpError(409, { error: 'pending' }) }));
+    expect(await kindOf(createSupabaseSocialSearchRepository(pending.c).facebook.pages('a'.repeat(32)))).toBe('pending');
+    const expired = client(() => ({ data: null, error: httpError(401, { error: 'expired' }) }));
+    expect(await kindOf(createSupabaseSocialSearchRepository(expired.c).facebook.pages('a'.repeat(32)))).toBe('expired');
+    const session = client(() => ({ data: null, error: httpError(401, { msg: 'Invalid JWT' }) }));
+    expect(await kindOf(createSupabaseSocialSearchRepository(session.c).facebook.pages('a'.repeat(32)))).toBe('auth');
+    const read = client(() => ({ data: null, error: httpError(403, { error: 'forbidden' }) }));
+    expect(await kindOf(createSupabaseSocialSearchRepository(read.c).facebook.read(PAGE, '2026-11-01', '2026-11-30', null))).toBe(
+      'forbidden',
+    );
+    expect(read.calls[0]?.body).toEqual({ action: 'read', platform: 'Facebook', id: PAGE, since: '2026-11-01', until: '2026-11-30' });
+    // YouTube ne passe pas par les méthodes Facebook, et inversement.
+    expect(await kindOf(createSupabaseSocialSearchRepository(read.c).search('Facebook', 'x'))).toBe('unavailable');
+  });
+
+  it('messages propres à Facebook', () => {
+    expect(socialSearchMessage('Facebook', 'invalid')).toMatch(/adresse de la Page/);
+    expect(socialSearchMessage('YouTube', 'invalid')).toMatch(/au moins 2 caractères/);
+    expect(socialSearchMessage('Facebook', 'quota')).toMatch(/Limite de recherches/);
   });
 });
