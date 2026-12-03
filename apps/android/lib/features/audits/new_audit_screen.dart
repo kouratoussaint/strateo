@@ -366,19 +366,10 @@ class _WizardState extends ConsumerState<_Wizard> {
       _card('Audit automatique : trouver le profil', [
         ProfileSearch(
           platform: _d.platform,
-          periodStart: _d.periodStart,
-          periodEnd: _d.periodEnd,
+          period: () => (start: _d.periodStart, end: _d.periodEnd),
           memory: _search,
-          onRead: (read) => setState(() {
-            _imported = applySocialRead(_d, read, _tz);
-            // Champs déjà affichés : leurs contrôleurs reprennent les valeurs lues.
-            for (final c in _controllers.values) {
-              c.dispose();
-            }
-            _controllers.clear();
-            _issues = [];
-            _goTo(3);
-          }),
+          onRead: (read) => _afterImport(applySocialRead(_d, read, _tz)),
+          onFacebookRead: (read) => _afterImport(applyFacebookRead(_d, read, _tz)),
         ),
       ]),
       const SizedBox(height: 16),
@@ -736,11 +727,25 @@ class _WizardState extends ConsumerState<_Wizard> {
     ),
   ];
 
+  /// Données lues versées dans la saisie : les champs déjà affichés reprennent les valeurs lues, puis vérification.
+  void _afterImport(SocialImportSummary summary) => setState(() {
+    _imported = summary;
+    for (final c in _controllers.values) {
+      c.dispose();
+    }
+    _controllers.clear();
+    _issues = [];
+    _goTo(3);
+  });
+
   String _importedMessage(SocialImportSummary s) {
-    final v = s.videosInPeriod;
+    final v = s.postsInPeriod;
+    final youtube = s.platform == Platform.youtube;
+    final unit = youtube ? 'vidéo' : 'publication';
     return 'Profil${s.subscribersHidden || s.subscribersOutdated ? '' : ', abonnés'} et '
-        '${v == 0 ? 'aucune vidéo publiée sur la période' : '$v vidéo${v > 1 ? 's' : ''} de la période (${s.complete ? 'liste complète' : 'les plus récentes seulement'})'}. '
-        '${s.subscribersHidden ? 'Le nombre d’abonnés est masqué par la chaîne (N/D). ' : ''}'
+        '${v == 0 ? 'aucune ${youtube ? 'vidéo publiée' : 'publication'} sur la période' : '$v $unit${v > 1 ? 's' : ''} de la période (${s.complete ? 'liste complète' : 'les plus récentes seulement'})'}'
+        '${s.viewers ? ', avec les vues uniques mesurées par Meta (à la place de la portée)' : ''}. '
+        '${s.subscribersHidden ? 'Le nombre d’abonnés est ${youtube ? 'masqué par la chaîne' : 'indisponible'} (N/D). ' : ''}'
         '${s.subscribersOutdated ? 'La période est terminée : le nombre actuel d’abonnés n’est pas repris (N/D). ' : ''}'
         '${v == 0 ? 'Élargissez la période pour analyser la régularité et l’engagement. ' : ''}'
         'Vérifiez puis lancez l’analyse. « Retour » ramène à la recherche, « Compléter la saisie » permet de corriger '
@@ -752,7 +757,7 @@ class _WizardState extends ConsumerState<_Wizard> {
       if (_imported != null) ...[
         StAlert(
           tone: StTone.success,
-          title: 'Données lues sur YouTube : « ${_imported!.name} »',
+          title: 'Données lues sur ${_imported!.platform.label} : « ${_imported!.name} »',
           message: _importedMessage(_imported!),
         ),
         const SizedBox(height: 8),

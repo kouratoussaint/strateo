@@ -4,6 +4,7 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:strateo_visual_engine/strateo_visual_engine.dart' show RgbaImage;
 import 'package:supabase_flutter/supabase_flutter.dart' as sb;
+import 'package:url_launcher/url_launcher.dart';
 
 import '../auth/auth_types.dart';
 import '../auth/supabase_auth_gateway.dart';
@@ -59,7 +60,9 @@ class AppServices {
     Future<PdfScanFiles> Function(Uint8List bytes)? scanPdf,
     OcrEngine? ocr,
     SocialSearchRepository? socialSearch,
+    Future<bool> Function(Uri url)? openUrl,
   }) : socialSearch = socialSearch ?? const _NoSocialSearch(),
+       openUrl = openUrl ?? _openExternal,
        prepareLogoBytes = prepareLogoBytes ?? _prepareInBackground,
        ocr = ocr ?? TesseractOcr(),
        decodeImage = decodeImage ?? _decodeInBackground,
@@ -104,6 +107,9 @@ class AppServices {
 
   /// Recherche d'un profil et lecture de ses données publiques par l'API officielle du réseau (ADR-0048).
   final SocialSearchRepository socialSearch;
+
+  /// Ouverture d'une adresse dans le navigateur (connexion Facebook, ADR-0056) ; remplaçable en test.
+  final Future<bool> Function(Uri url) openUrl;
   final ThemeStore themeStore;
   final ReportSharer reportSharer;
   final FileSource fileSource;
@@ -155,6 +161,8 @@ Future<RgbaImage> _decodeInBackground(Uint8List bytes) => Isolate.run(() => deco
 Future<PdfText> _readPdfInBackground(Uint8List bytes) => Isolate.run(() => readPdfText(bytes));
 Future<PdfScanFiles> _scanPdfInBackground(Uint8List bytes) => Isolate.run(() => readPdfPageFiles(bytes));
 
+Future<bool> _openExternal(Uri url) => launchUrl(url, mode: LaunchMode.externalApplication);
+
 /// Sans serveur configuré : recherche indisponible, expliquée (la saisie reste possible).
 class _NoSocialSearch implements SocialSearchRepository {
   const _NoSocialSearch();
@@ -166,6 +174,30 @@ class _NoSocialSearch implements SocialSearchRepository {
   @override
   Future<SocialRead> read(Platform platform, String id, String since, String until) =>
       Future.error(const SocialSearchError(SocialSearchErrorKind.unavailable));
+
+  @override
+  FacebookRepository get facebook => const _NoFacebook();
+}
+
+class _NoFacebook implements FacebookRepository {
+  const _NoFacebook();
+
+  static Future<T> _off<T>() => Future.error(const SocialSearchError(SocialSearchErrorKind.unavailable));
+
+  @override
+  Future<FacebookLogin> connect(String? origin) => _off();
+
+  @override
+  Future<List<FacebookPage>> pages(String connection) => _off();
+
+  @override
+  Future<void> disconnect(String connection) async {}
+
+  @override
+  Future<List<FacebookPage>> search(String query) => _off();
+
+  @override
+  Future<FacebookRead> read(String id, String since, String until, String? connection) => _off();
 }
 
 /// Fourni par `ProviderScope(overrides: …)` au démarrage ou dans les tests.

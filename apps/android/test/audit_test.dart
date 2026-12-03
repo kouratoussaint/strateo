@@ -1023,7 +1023,7 @@ void main() {
 
         // Réseau sans recherche officielle : la saisie reste proposée.
         await chooseAny(tester, 'Réseau', 'Instagram');
-        expect(find.textContaining('disponible pour YouTube. Pour Instagram, continuez'), findsOneWidget);
+        expect(find.textContaining('disponible pour YouTube et Facebook. Pour Instagram, continuez'), findsOneWidget);
         await chooseAny(tester, 'Réseau', 'YouTube');
         const query = 'Nom du profil YouTube, @nom ou adresse';
 
@@ -1141,6 +1141,108 @@ void main() {
         semantics.dispose();
       },
     );
+
+    testWidgets(
+      'audit automatique Facebook : connexion dans le navigateur, Pages gérées relues, lecture vérifiée (ADR-0056)',
+      (tester) async {
+        final semantics = tester.ensureSemantics();
+        final f = await start(tester);
+        await tapText(tester, 'Maison Lysa');
+        await tapText(tester, 'Nouvel audit');
+        await tester.pumpAndSettle();
+        await enter(tester, 'Début de la période (AAAA-MM-JJ)', '2026-11-01');
+        await enter(tester, 'Fin de la période (AAAA-MM-JJ)', '2026-11-30');
+        // Réseau non précisé : choix du réseau à lire.
+        expect(find.text('Réseau à lire'), findsOneWidget);
+        await tapText(tester, 'Facebook');
+        expect(find.text('Connecter la Page (recommandé)'), findsOneWidget);
+
+        const page = FacebookPage(
+          id: '102938475610293',
+          name: 'Page Lysa',
+          username: 'maisonlysa',
+          category: 'Boutique',
+          about: 'Pagnes sur mesure.',
+          followers: 2450,
+        );
+        final fb = f.socialSearch.facebook
+          ..pendingPolls = 1
+          ..managed = const [page];
+        fb.reads[page.id] = const FacebookRead(
+          page: page,
+          url: 'https://www.facebook.com/maisonlysa',
+          website: null,
+          coverPresent: true,
+          picturePresent: true,
+          posts: [
+            FacebookPost(
+              id: '102938475610293_100001',
+              publishedAt: '2026-11-20T09:30:00.000Z',
+              message: 'Nouvelle collection',
+              format: FacebookFormat.photo,
+              reactions: 41,
+              comments: 5,
+              shares: 2,
+              viewers: 812,
+            ),
+          ],
+          complete: true,
+          insights: true,
+          fetchedAt: '2026-11-30T10:00:00.000Z',
+        );
+        await tapText(tester, 'Se connecter avec Facebook');
+        expect(f.opened, ['https://www.facebook.com/v27.0/dialog/oauth?client_id=1']);
+        expect(fb.originSent, isFalse);
+        expect(find.textContaining('Terminez la connexion dans Facebook'), findsOneWidget);
+        // Première interrogation : connexion en attente ; la seconde trouve la Page.
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pump(const Duration(seconds: 3));
+        await tester.pumpAndSettle();
+        expect(find.text('1 Page gérée'), findsOneWidget);
+        expect(find.text('@maisonlysa · Boutique · 2\u202f450 abonnés'), findsOneWidget);
+        final audit = find.bySemanticsLabel('Auditer cette Page : Page Lysa');
+        await tester.ensureVisible(audit);
+        await tester.pumpAndSettle();
+        await tester.tap(audit);
+        await tester.pumpAndSettle();
+        expect(f.socialSearch.calls, [
+          'facebook connect -',
+          'facebook pages cccc',
+          'facebook pages cccc',
+          'facebook read 102938475610293 2026-11-01 2026-11-30 connectée',
+        ]);
+        expect(find.text('Étape 3 sur 4'), findsOneWidget);
+        expect(find.text('Données lues sur Facebook : « Page Lysa »'), findsOneWidget);
+        expect(
+          find.textContaining(
+            'Profil, abonnés et 1 publication de la période (liste complète), avec les vues uniques mesurées par Meta',
+          ),
+          findsOneWidget,
+        );
+        expect(find.text('Publications : 1 (liste complète)'), findsOneWidget);
+        semantics.dispose();
+      },
+    );
+
+    testWidgets('audit automatique Facebook : Page lue par son adresse ; refus de Meta expliqué (ADR-0056)', (
+      tester,
+    ) async {
+      final f = await start(tester);
+      await tapText(tester, 'Maison Lysa');
+      await tapText(tester, 'Nouvel audit');
+      await tester.pumpAndSettle();
+      await chooseAny(tester, 'Réseau', 'Facebook');
+      expect(find.text('Réseau à lire'), findsNothing);
+      const address = 'Adresse de la Page Facebook, @nom ou identifiant';
+      await enter(tester, address, 'a');
+      await tapText(tester, 'Lire la Page');
+      expect(find.text(SocialSearchErrorKind.invalid.messageFor(Platform.facebook)), findsOneWidget);
+      f.socialSearch.facebook.found = const SocialSearchError(SocialSearchErrorKind.forbidden);
+      await enter(tester, address, 'https://www.facebook.com/autrepage');
+      await tapText(tester, 'Lire la Page');
+      expect(find.text(SocialSearchErrorKind.forbidden.message), findsOneWidget);
+      expect(f.socialSearch.calls, ['facebook search https://www.facebook.com/autrepage']);
+    });
 
     testWidgets('objectifs chiffrés : saisis, contrôlés, repris dans la vérification et l’enregistrement', (
       tester,

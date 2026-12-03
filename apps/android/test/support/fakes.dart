@@ -1035,6 +1035,63 @@ class FakeSocialSearch implements SocialSearchRepository {
     if (e != null) throw e;
     return reads[id] ?? (throw const SocialSearchError(SocialSearchErrorKind.notFound));
   }
+
+  @override
+  late final FakeFacebook facebook = FakeFacebook(calls);
+}
+
+/// Facebook simulé (ADR-0056) : connexion en attente pendant [pendingPolls] interrogations, Pages gérées, Pages trouvées,
+/// lectures et erreurs fournies par le test ; appels enregistrés dans le journal commun.
+class FakeFacebook implements FacebookRepository {
+  FakeFacebook(this.calls);
+
+  final List<String> calls;
+  static const connection = 'cccccccccccccccccccccccccccccccc';
+  int pendingPolls = 0;
+  List<FacebookPage> managed = const [];
+  Object found = const <FacebookPage>[];
+  final reads = <String, FacebookRead>{};
+  Object? readError;
+  Object? connectError;
+  bool originSent = false;
+
+  @override
+  Future<FacebookLogin> connect(String? origin) async {
+    calls.add('facebook connect ${origin ?? '-'}');
+    originSent = origin != null;
+    final e = connectError;
+    if (e != null) throw e;
+    return (url: 'https://www.facebook.com/v27.0/dialog/oauth?client_id=1', connection: connection);
+  }
+
+  @override
+  Future<List<FacebookPage>> pages(String connection) async {
+    calls.add('facebook pages ${connection.substring(0, 4)}');
+    if (pendingPolls > 0) {
+      pendingPolls--;
+      throw const SocialSearchError(SocialSearchErrorKind.pending);
+    }
+    return [...managed];
+  }
+
+  @override
+  Future<void> disconnect(String connection) async => calls.add('facebook disconnect');
+
+  @override
+  Future<List<FacebookPage>> search(String query) async {
+    calls.add('facebook search $query');
+    final r = found;
+    if (r is Exception) throw r;
+    return [...(r as List<FacebookPage>)];
+  }
+
+  @override
+  Future<FacebookRead> read(String id, String since, String until, String? connection) async {
+    calls.add('facebook read $id $since $until ${connection == null ? 'publique' : 'connectée'}');
+    final e = readError;
+    if (e != null) throw e;
+    return reads[id] ?? (throw const SocialSearchError(SocialSearchErrorKind.notFound));
+  }
 }
 
 class Fakes {
@@ -1062,6 +1119,9 @@ class Fakes {
   /// Formats reçus par la préparation des logos (exécutée sans isolat en test).
   final logoFormats = <ImageFormat>[];
   final reportSharer = FakeReportSharer();
+
+  /// Adresses ouvertes dans le navigateur (connexion Facebook).
+  final opened = <String>[];
   final ocr = FakeOcr();
   final socialSearch = FakeSocialSearch();
   final fileSource = FakeFileSource();
@@ -1088,6 +1148,10 @@ class Fakes {
     scanPdf: (bytes) async => readPdfPageFiles(bytes),
     ocr: ocr,
     socialSearch: socialSearch,
+    openUrl: (url) async {
+      opened.add('$url');
+      return true;
+    },
     prepareLogoBytes: (bytes) async => prepareLogo(
       bytes,
       reduce: (b, format) {
