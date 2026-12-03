@@ -16,7 +16,7 @@ import { animatePageChange } from '../lib/motion';
 const navLinkClass = ({ isActive }: { isActive: boolean }) =>
   cn(
     'flex min-h-(--st-size-touch-min) items-center gap-3 rounded-button px-3 font-medium transition-colors duration-(--st-motion-tab) ease-out motion-reduce:transition-none',
-    isActive ? 'bg-primary text-on-primary' : 'text-fg hover:bg-background',
+    isActive ? 'st-nav-active text-on-primary' : 'text-fg-muted hover:bg-background hover:text-fg',
   );
 
 /**
@@ -47,7 +47,7 @@ export function AppShell() {
   return (
     <div className="flex min-h-screen flex-col">
       <FocusMainOnNavigation page={page} />
-      <header className="sticky top-0 z-10 flex h-16 items-center justify-between border-b border-border bg-surface px-(--st-screen-margin)">
+      <header className="sticky top-0 z-20 flex h-16 items-center justify-between border-b border-border bg-surface/85 px-(--st-screen-margin) backdrop-blur-md">
         <Link to="/" className="flex items-center gap-3 rounded-button" aria-label="Stratéo, accueil">
           <img src="/brand/symbole.svg" alt="" width={28} height={33} className="h-8 w-auto" />
           <span className="text-h3 font-semibold text-fg">Stratéo</span>
@@ -64,7 +64,7 @@ export function AppShell() {
         </div>
       </header>
       <div className="flex flex-1">
-        <nav aria-label="Navigation principale" className="hidden w-60 shrink-0 border-r border-border bg-surface p-3 lg:block">
+        <nav aria-label="Navigation principale" className="hidden w-60 shrink-0 border-r border-border bg-surface/60 p-3 lg:block">
           <ul className="flex flex-col gap-1">
             {items.map(({ to, label, icon: Icon, end }) => (
               <li key={to}>
@@ -84,7 +84,7 @@ export function AppShell() {
           </div>
         </main>
       </div>
-      <nav aria-label="Navigation principale mobile" className="fixed inset-x-0 bottom-0 z-10 border-t border-border bg-surface lg:hidden">
+      <nav aria-label="Navigation principale mobile" className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-surface/90 backdrop-blur-md lg:hidden">
         <ul className="flex justify-around">
           {items.map(({ to, label, short, icon: Icon, end }) => (
             <li key={to} className="min-w-0 flex-1">
@@ -98,8 +98,14 @@ export function AppShell() {
                   )
                 }
               >
-                <Icon aria-hidden className="size-6" />
-                {short ?? label}
+                {({ isActive }) => (
+                  <>
+                    <span className={cn('grid h-8 w-full max-w-14 place-items-center rounded-full transition-colors', isActive ? 'st-nav-active text-on-primary' : '')}>
+                      <Icon aria-hidden className="size-5" />
+                    </span>
+                    {short ?? label}
+                  </>
+                )}
               </NavLink>
             </li>
           ))}

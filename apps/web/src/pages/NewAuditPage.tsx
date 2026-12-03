@@ -1,6 +1,7 @@
+import { IconTile } from '../components/visual';
 import { runCoreAudit, type CoreAuditResult } from '@strateo/audit-engine';
 import { POST_FORMATS, type PostFormat } from '@strateo/analytics-engine';
-import { ArrowLeft, Plus, Trash2 } from 'lucide-react';
+import { ArrowLeft, ClipboardPlus, Plus, Trash2 } from 'lucide-react';
 import { useEffect, useId, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import {
@@ -810,7 +811,10 @@ export function NewAuditPage() {
         <Link to={`/espaces/${w.id}`} className="inline-flex items-center gap-1 text-secondary text-primary-fg underline underline-offset-4">
           <ArrowLeft aria-hidden className="size-4" /> {w.name}
         </Link>
-        <h1 className="text-h1 font-bold text-fg">Nouvel audit</h1>
+        <h1 className="flex items-center gap-3 text-h1 font-bold text-fg">
+          <IconTile icon={ClipboardPlus} tone="violet" size="lg" />
+          Nouvel audit
+        </h1>
         <p className="text-fg-muted">Analyse par le moteur Stratéo Core, sur cet appareil, à partir des données que vous fournissez.</p>
       </div>
       {w.archived ? (

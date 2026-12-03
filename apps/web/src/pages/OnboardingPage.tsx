@@ -9,6 +9,7 @@ import { useProfile } from '../data/useProfile';
 import { useCompleteOnboarding } from '../data/useWorkspaces';
 import { SpaceForm } from '../features/workspaces/SpaceForm';
 import { usePageTitle } from '../hooks/usePageTitle';
+import { BrandPanel } from './auth/BrandPanel';
 import { cn } from '../lib/cn';
 
 const MODES: readonly { mode: AccountMode; icon: LucideIcon; description: string }[] = [
@@ -110,9 +111,10 @@ export function OnboardingPage() {
   if (profile.data.accountMode !== null) return <Navigate to="/" replace />;
 
   return (
-    <main id="contenu" tabIndex={-1} className="grid min-h-screen place-items-center p-(--st-screen-margin) py-10">
-      <div className="motion-enter flex w-full max-w-xl flex-col gap-6">
-        <div className="flex items-center gap-3">
+    <main id="contenu" tabIndex={-1} className="grid min-h-screen grid-cols-1 gap-8 p-(--st-screen-margin) py-10 lg:grid-cols-2 lg:p-8">
+      <BrandPanel />
+      <div className="motion-enter mx-auto flex w-full max-w-xl flex-col gap-6 self-center">
+        <div className="flex items-center gap-3 lg:hidden">
           <img src="/brand/symbole.svg" alt="" width={36} height={42} className="h-10 w-auto" />
           <span className="text-h3 font-semibold text-fg">Stratéo</span>
         </div>

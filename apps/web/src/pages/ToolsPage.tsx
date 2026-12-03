@@ -1,4 +1,5 @@
-import { Calculator, Image, Palette, ScanText } from 'lucide-react';
+import { IconTile } from '../components/visual';
+import { Calculator, Image, Palette, ScanText, Wrench } from 'lucide-react';
 import { useState } from 'react';
 import { TabPanel, Tabs, type TabDef } from '../components/tabs';
 import { CalculatorTool } from '../features/tools/CalculatorTool';
@@ -23,7 +24,10 @@ export function ToolsPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-4">
       <div className="flex flex-col gap-1">
-        <h1 className="text-h1 font-bold text-fg">Outils</h1>
+        <h1 className="flex items-center gap-3 text-h1 font-bold text-fg">
+          <IconTile icon={Wrench} tone="mint" size="lg" />
+          Outils
+        </h1>
         <p className="text-fg-muted">Analyses rapides faites sur cet appareil, avec les mêmes moteurs que les audits. Rien n’est envoyé ni enregistré.</p>
       </div>
       <Tabs tabs={TOOLS} selected={selected} onSelect={setSelected} prefix="outils" label="Outils" />

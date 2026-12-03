@@ -1,3 +1,5 @@
+import { LifeBuoy } from 'lucide-react';
+import { IconTile } from '../components/visual';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { Card } from '../components/ui';
@@ -25,7 +27,10 @@ export function HelpPage() {
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-h1 font-bold text-fg">Aide</h1>
+        <h1 className="flex items-center gap-3 text-h1 font-bold text-fg">
+          <IconTile icon={LifeBuoy} tone="blue" size="lg" />
+          Aide
+        </h1>
         <p className="text-fg-muted">Comment Stratéo analyse vos réseaux sociaux, et ce que veulent dire ses résultats.</p>
       </div>
 

@@ -1,3 +1,5 @@
+import { IconTile } from '../components/visual';
+import { IllustrationEmptyFolder } from '../components/visual/illustrations';
 import { ClipboardList, FilePlus2 } from 'lucide-react';
 import { useMemo, useState, type FormEvent } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -86,7 +88,10 @@ export function AuditsPage() {
   return (
     <div className="mx-auto flex max-w-4xl flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-h1 font-bold text-fg">Audits</h1>
+        <h1 className="flex items-center gap-3 text-h1 font-bold text-fg">
+          <IconTile icon={ClipboardList} tone="blue" size="lg" />
+          Audits
+        </h1>
         <p className="text-fg-muted">Les audits de vos espaces, du plus récent au plus ancien. Chacun reste consultable et comparable.</p>
       </div>
 
@@ -115,7 +120,7 @@ export function AuditsPage() {
         ) : null}
         {audits.data && audits.data.length === 0 ? (
           <EmptyState
-            icon={ClipboardList}
+            illustration={<IllustrationEmptyFolder className="max-w-[220px]" />}
             title="Aucun audit pour l’instant"
             description="Un audit analyse les données que vous fournissez (profil, publications, statistiques) et en tire un score et des conseils justifiés."
           />

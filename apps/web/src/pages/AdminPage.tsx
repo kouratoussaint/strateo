@@ -1,4 +1,5 @@
-import { ShieldAlert } from 'lucide-react';
+import { IconTile } from '../components/visual';
+import { ShieldAlert, ShieldCheck } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { StatGrid } from '../components/stats';
 import { Alert, Badge, Button, Card, EmptyState, ErrorState, LoadingState, Skeleton, TextField } from '../components/ui';
@@ -95,7 +96,10 @@ export function AdminPage() {
   return (
     <div className="mx-auto flex w-full max-w-5xl flex-col gap-6">
       <div className="flex flex-col gap-1">
-        <h1 className="text-h1 font-semibold text-fg">Administration</h1>
+        <h1 className="flex items-center gap-3 text-h1 font-semibold text-fg">
+          <IconTile icon={ShieldCheck} tone="mint" size="lg" />
+          Administration
+        </h1>
         <p className="text-fg-muted">
           Comptages seulement : aucune identité ni aucun contenu. Chaque modification est journalisée.
           {o?.generatedAt ? ` Données du ${dateTime.format(new Date(o.generatedAt))}.` : ''}

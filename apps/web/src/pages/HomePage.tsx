@@ -22,7 +22,7 @@ import { PRIORITY_LABELS, PRIORITY_TONES } from '../audit/labels';
 import { criterionDimension } from '../audit/framework';
 import { dimensionVisual } from '../audit/dimension-visuals';
 import { Alert, Badge, Button, Card, ErrorState, Skeleton } from '../components/ui';
-import { IconTile, ScoreRing, SocialIcon, WorkspaceAvatar, type Tone } from '../components/visual';
+import { canonicalPlatform, IconTile, ScoreRing, SocialIcon, WorkspaceAvatar, type Tone } from '../components/visual';
 import { IllustrationGrowth } from '../components/visual/illustrations';
 import { latestAuditPerWorkspace } from '../data/audit-lists';
 import type { AdviceItem, AuditListItem } from '../data/audits';
@@ -311,7 +311,7 @@ export function HomePage() {
   const clients = profile.data?.accountMode === 'smm' || profile.data?.accountMode === 'agency';
   const sectorLabel = (id: string | null) => sectors.data?.find((s) => s.id === id)?.label ?? null;
   const platformsOf = (workspaceId: string) => [
-    ...new Set((audits.data ?? []).filter((a) => a.workspaceId === workspaceId && a.platform).map((a) => a.platform as string)),
+    ...new Set((audits.data ?? []).filter((a) => a.workspaceId === workspaceId && a.platform).map((a) => canonicalPlatform(a.platform as string))),
   ];
   const activeWorkspaces = (workspaces.data ?? []).filter((w) => !w.archived);
   const newAuditTo =
