@@ -3,7 +3,11 @@
 // non fiables : chaînes nettoyées et bornées, nombres vérifiés (valeur absente ou masquée = null, jamais 0), rien n'est
 // interprété comme une instruction.
 
-export type SocialErrorKind = 'invalid' | 'not_found' | 'quota' | 'unavailable' | 'upstream';
+/**
+ * Erreurs communes aux connecteurs. expired : connexion Facebook expirée ou annulée (se reconnecter) ; forbidden :
+ * Page inaccessible tant que Meta n'a pas validé l'application (ADR-0056) ; pending : connexion pas encore terminée.
+ */
+export type SocialErrorKind = 'invalid' | 'not_found' | 'quota' | 'unavailable' | 'upstream' | 'expired' | 'forbidden' | 'pending';
 
 export class SocialError extends Error {
   constructor(readonly kind: SocialErrorKind) {

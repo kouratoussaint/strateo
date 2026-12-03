@@ -2,7 +2,7 @@
   "name": "@strateo/social-search",
   "version": "0.1.0",
   "private": true,
-  "description": "Tests du connecteur officiel YouTube (supabase/functions/_shared/social) : saisie, nettoyage, quotas, erreurs, pagination.",
+  "description": "Tests des connecteurs officiels YouTube et Facebook (supabase/functions/_shared/social) : saisie, nettoyage, quotas, erreurs, pagination, connexion de la Page.",
   "type": "module",
   "scripts": {
     "typecheck": "tsc -p tsconfig.json --noEmit",

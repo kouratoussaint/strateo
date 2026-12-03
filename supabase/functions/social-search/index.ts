@@ -1,8 +1,10 @@
-// Edge Function social-search (Deno) — ADR-0048.
-// Recherche d'un profil et lecture de ses données publiques par les API officielles (YouTube Data API v3) :
-// clé côté serveur seulement, compte Stratéo connecté requis, quotas quotidiens atomiques, aucune donnée conservée.
+// Edge Function social-search (Deno) — ADR-0048, ADR-0056.
+// Recherche d'un profil et lecture de ses données par les API officielles (YouTube Data API v3, Graph API de Meta) :
+// clés et secrets côté serveur seulement, compte Stratéo connecté requis, quotas quotidiens atomiques. Seule la
+// connexion Facebook en cours est conservée (jeton chiffré, 15 minutes au plus, table facebook_handoffs).
 import { createClient } from '@supabase/supabase-js';
 import { type Connector, handleSocialRequest, parseSocialRequest } from '../_shared/social/handler.ts';
+import { facebookConfig, handoffStore } from '../_shared/social/supabase.ts';
 
 const MAX_BODY = 4 * 1024;
 
@@ -58,6 +60,10 @@ Deno.serve(async (req) => {
   const result = await handleSocialRequest(request, {
     apiKey: Deno.env.get('YOUTUBE_API_KEY'),
     fetch: (input, init) => fetch(input, init),
+    user: userId,
+    allowedOrigins: (Deno.env.get('ALLOWED_ORIGINS') ?? '').split(',').map((o) => o.trim()).filter(Boolean),
+    facebook: facebookConfig(url),
+    handoffs: handoffStore(server),
     async consume(connector: Connector, scope, limit) {
       const { data, error } = await server.rpc('consume_connector_quota', {
         p_connector: connector,
