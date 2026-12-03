@@ -1,7 +1,30 @@
-import { Archive, ArchiveRestore, ArrowLeft, ExternalLink, FilePlus2, Trash2, UserCheck } from 'lucide-react';
+import {
+  Archive,
+  ArchiveRestore,
+  ArrowLeft,
+  Briefcase,
+  ClipboardList,
+  ExternalLink,
+  FilePlus2,
+  IdCard,
+  MapPin,
+  Palette,
+  Share2,
+  Target,
+  Trash2,
+  TrendingDown,
+  TrendingUp,
+  UserCheck,
+  type LucideIcon,
+} from 'lucide-react';
 import { useState, type FormEvent, type ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
 import { Alert, Badge, Button, Card, ErrorState, LoadingState, SelectField, TextArea, TextField } from '../components/ui';
+import { IconTile, ScoreRing, SocialIcon, WorkspaceAvatar, type Tone } from '../components/visual';
+import { CoverPattern } from '../components/visual/illustrations';
+import { logoDataUrl } from '../brand/logo';
+import { useBrandKit } from '../data/useBrand';
+import type { AuditSummary } from '../data/audits';
 import { managesClients } from '../app/navigation';
 import { COUNTRIES, countryByCode, TIMEZONES } from '../data/geo';
 import { dataErrorMessage } from '../data/messages';
@@ -35,12 +58,28 @@ import { usePageTitle } from '../hooks/usePageTitle';
 import { useWorkspaceAudits } from '../data/useAudits';
 import { AuditLink } from '../features/audits/AuditLink';
 
+type SectionVisual = { id: string; icon: LucideIcon; tone: Tone };
+
+/** Sections de la fiche, dans l'ordre d'affichage : ancres du sommaire et tuiles d'icônes (ADR-0055). */
+const SECTIONS: Readonly<Record<string, SectionVisual & { label: string }>> = {
+  Audits: { id: 'audits', icon: ClipboardList, tone: 'violet', label: 'Audits' },
+  Identité: { id: 'identite', icon: IdCard, tone: 'blue', label: 'Identité' },
+  'Profil d’activité': { id: 'activite', icon: Briefcase, tone: 'mint', label: 'Activité' },
+  'Kit de marque': { id: 'marque', icon: Palette, tone: 'pink', label: 'Marque' },
+  Objectifs: { id: 'objectifs', icon: Target, tone: 'yellow', label: 'Objectifs' },
+  'Profils sociaux': { id: 'reseaux', icon: Share2, tone: 'blue', label: 'Réseaux' },
+};
+
 function Section({ title, children, description }: { title: string; description?: string; children: ReactNode }) {
+  const v = SECTIONS[title];
   return (
-    <Card className="flex flex-col gap-4 p-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-h3 font-semibold text-fg">{title}</h2>
-        {description ? <p className="text-secondary text-fg-muted">{description}</p> : null}
+    <Card id={v?.id} className="flex scroll-mt-24 flex-col gap-4 p-6">
+      <div className="flex items-start gap-3">
+        {v ? <IconTile icon={v.icon} tone={v.tone} /> : null}
+        <div className="flex flex-col gap-1">
+          <h2 className="text-h3 font-semibold text-fg">{title}</h2>
+          {description ? <p className="text-secondary text-fg-muted">{description}</p> : null}
+        </div>
       </div>
       {children}
     </Card>
@@ -575,6 +614,102 @@ function AuditsSection({ w }: { w: WorkspaceDetail }) {
   );
 }
 
+const scoreFmt = new Intl.NumberFormat('fr-FR', { maximumFractionDigits: 1, signDisplay: 'always' });
+
+/** Écart entre les deux derniers scores publiés de l'espace ; null s'il en manque un (jamais d'écart inventé). */
+export function scoreTrend(audits: readonly AuditSummary[]): { latest: AuditSummary; delta: number | null } | null {
+  const published = audits.filter((a) => a.status === 'completed' && a.globalScore !== null);
+  const [latest, previous] = published;
+  if (!latest) return null;
+  return { latest, delta: previous && previous.globalScore !== null && latest.globalScore !== null ? latest.globalScore - previous.globalScore : null };
+}
+
+/** En-tête de la fiche : bandeau, logo du kit (ou initiales), réseaux déclarés, dernier score publié et son évolution. */
+function WorkspaceHeader({ w, back }: { w: WorkspaceDetail; back: { to: string; label: string } }) {
+  const kit = useBrandKit(w.id);
+  const sectors = useSectors();
+  const audits = useWorkspaceAudits(w.id);
+  const sector = sectors.data?.find((s) => s.id === w.profile?.sectorId)?.label ?? null;
+  const place = [w.profile?.city, w.profile ? (countryByCode(w.profile.country)?.label ?? w.profile.country) : null].filter(Boolean).join(', ');
+  const platforms = [...new Set(w.socialAccounts.map((a) => a.platform))];
+  const trend = audits.data ? scoreTrend(audits.data) : null;
+  const logo = kit.data?.logo ? logoDataUrl(kit.data.logo) : null;
+  return (
+    <div className="flex flex-col gap-3">
+      <Link to={back.to} className="inline-flex items-center gap-1 text-secondary text-primary-fg underline underline-offset-4">
+        <ArrowLeft aria-hidden className="size-4" /> {back.label}
+      </Link>
+      <Card className="overflow-hidden p-0">
+        <div className="relative h-28 overflow-hidden [clip-path:inset(0)] sm:h-36">
+          <CoverPattern className="absolute inset-0" />
+        </div>
+        <div className="flex flex-col gap-4 px-5 pb-5 sm:px-6">
+          <div className="relative z-10 -mt-12 flex flex-wrap items-end justify-between gap-3">
+            <WorkspaceAvatar name={w.name} logoSrc={logo} size={96} className="ring-4 ring-surface" />
+          </div>
+          <div className="flex flex-col gap-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <h1 className="text-h1 font-bold text-fg">{w.name}</h1>
+              <Badge tone={w.type === 'prospect' ? 'warning' : 'primary'}>{WORKSPACE_TYPE_LABELS[w.type]}</Badge>
+              {w.archived ? <Badge>Archivé</Badge> : null}
+            </div>
+            {sector || place ? (
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-secondary text-fg-muted">
+                {sector ? <span>{sector}</span> : null}
+                {place ? (
+                  <span className="inline-flex items-center gap-1">
+                    <MapPin aria-hidden className="size-4" /> {place}
+                  </span>
+                ) : null}
+              </p>
+            ) : null}
+            {platforms.length > 0 ? (
+              <p className="flex items-center gap-1.5">
+                <span className="sr-only">Réseaux déclarés : {platforms.join(', ')}</span>
+                {platforms.map((p) => (
+                  <SocialIcon key={p} platform={p} size={30} />
+                ))}
+              </p>
+            ) : null}
+          </div>
+          {trend ? (
+            <Link
+              to={`/audits/${trend.latest.id}`}
+              className="st-link-card flex items-center gap-4 rounded-card border border-border bg-background/60 p-4"
+            >
+              <ScoreRing score={trend.latest.globalScore} size={72} stroke={8} />
+              <span className="flex flex-col gap-1">
+                <span className="font-semibold text-fg">Stratéo Score</span>
+                {trend.delta !== null ? (
+                  <span className={trend.delta >= 0 ? 'inline-flex items-center gap-1 text-success-fg' : 'inline-flex items-center gap-1 text-danger-fg'}>
+                    {trend.delta >= 0 ? <TrendingUp aria-hidden className="size-5" /> : <TrendingDown aria-hidden className="size-5" />}
+                    {scoreFmt.format(trend.delta)} pts depuis l’audit précédent
+                  </span>
+                ) : (
+                  <span className="text-secondary text-fg-muted">Dernier score publié ; l’évolution apparaîtra au prochain audit.</span>
+                )}
+              </span>
+            </Link>
+          ) : null}
+          <ActionsBar w={w} />
+        </div>
+      </Card>
+      <nav aria-label="Sur cette fiche" className="flex flex-wrap gap-2">
+        {Object.values(SECTIONS).map((v) => (
+          <a
+            key={v.id}
+            href={`#${v.id}`}
+            className="inline-flex min-h-11 items-center gap-2 rounded-full border border-border bg-surface px-3 text-secondary font-medium text-fg hover:border-primary"
+          >
+            <IconTile icon={v.icon} tone={v.tone} variant="soft" size="sm" className="size-7 rounded-full [&>svg]:size-4" />
+            {v.label}
+          </a>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
 /** Fiche d'un espace : identité, profil d'activité, objectifs, profils sociaux, archivage. */
 export function WorkspacePage() {
   const { id = '' } = useParams();
@@ -598,17 +733,7 @@ export function WorkspacePage() {
   const editable = canManage(w);
   return (
     <div className="mx-auto flex max-w-3xl flex-col gap-6">
-      <div className="flex flex-col gap-3">
-        <Link to={back.to} className="inline-flex items-center gap-1 text-secondary text-primary-fg underline underline-offset-4">
-          <ArrowLeft aria-hidden className="size-4" /> {back.label}
-        </Link>
-        <div className="flex flex-wrap items-center gap-2">
-          <h1 className="text-h1 font-bold text-fg">{w.name}</h1>
-          <Badge tone={w.type === 'prospect' ? 'warning' : 'primary'}>{WORKSPACE_TYPE_LABELS[w.type]}</Badge>
-          {w.archived ? <Badge>Archivé</Badge> : null}
-        </div>
-        <ActionsBar w={w} />
-      </div>
+      <WorkspaceHeader w={w} back={back} />
       {w.archived ? (
         <Alert tone="warning" title="Espace archivé">
           Il est conservé en lecture seule. Réactivez-le pour le modifier.

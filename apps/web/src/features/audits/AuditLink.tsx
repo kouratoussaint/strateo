@@ -1,5 +1,6 @@
 import type { AuditType } from '@strateo/audit-engine';
 import { Link } from 'react-router';
+import { canonicalPlatform, ScoreRing, SocialIcon } from '../../components/visual';
 import { AUDIT_TYPE_LABELS } from '../../audit/draft';
 import { Badge } from '../../components/ui';
 import type { AuditSummary } from '../../data/audits';
@@ -13,11 +14,12 @@ export function AuditLink({ audit: a, workspace }: { audit: AuditSummary; worksp
   return (
     <Link
       to={`/audits/${a.id}`}
-      className="flex flex-wrap items-center justify-between gap-2 rounded-button border border-border px-4 py-3 hover:bg-background"
+      className="st-link-card flex items-center gap-3 rounded-card border border-border bg-surface px-4 py-3"
     >
-      <span className="flex flex-col">
+      {a.platform ? <SocialIcon platform={a.platform} size={36} /> : null}
+      <span className="flex min-w-0 flex-1 flex-col">
         <span className="font-medium text-fg">
-          {AUDIT_TYPE_LABELS[a.type as AuditType] ?? a.type} · {a.platform ?? 'réseau non précisé'}
+          {AUDIT_TYPE_LABELS[a.type as AuditType] ?? a.type} · {a.platform ? canonicalPlatform(a.platform) : 'réseau non précisé'}
         </span>
         {workspace ? (
           <span className="text-secondary text-fg">
@@ -30,7 +32,8 @@ export function AuditLink({ audit: a, workspace }: { audit: AuditSummary; worksp
         </span>
       </span>
       <span className="flex flex-col items-end gap-1">
-        <span className="font-semibold text-fg">{a.globalScore === null ? 'Score non publié' : `${scoreFmt.format(a.globalScore)} / 100`}</span>
+        <ScoreRing score={a.globalScore} size={52} decorative />
+        <span className="sr-only">{a.globalScore === null ? 'Score non publié' : `${scoreFmt.format(a.globalScore)} / 100`}</span>
         {a.scoreStatus === 'partial' ? <Badge tone="warning">Score partiel</Badge> : null}
       </span>
     </Link>

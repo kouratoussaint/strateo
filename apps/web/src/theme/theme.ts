@@ -1,8 +1,8 @@
-/** Préférence de thème : clair par défaut, sombre ou système (docs/05-ux-design.md). */
+/** Préférence de thème : sombre par défaut (choix du propriétaire, ADR-0055), clair ou système. */
 export type ThemePreference = 'light' | 'dark' | 'system';
 
 const STORAGE_KEY = 'strateo.theme';
-export const DEFAULT_THEME: ThemePreference = 'light';
+export const DEFAULT_THEME: ThemePreference = 'dark';
 
 const isPreference = (v: unknown): v is ThemePreference => v === 'light' || v === 'dark' || v === 'system';
 

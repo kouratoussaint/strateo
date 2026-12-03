@@ -1,6 +1,7 @@
-import { Plus, X } from 'lucide-react';
+import { Palette, Plus, X } from 'lucide-react';
 import { useState, type ReactNode } from 'react';
 import { Alert, Button, Card, ErrorState, Skeleton, TextArea, TextField } from '../../components/ui';
+import { IconTile } from '../../components/visual';
 import { BRAND_NAME_MAX, BRAND_NOTES_MAX, EMPTY_BRAND_KIT, FONTS_MAX, PALETTE_MAX, parseFonts, type BrandKit } from '../../data/brand';
 import { dataErrorMessage } from '../../data/messages';
 import { useBrandKit, useSaveBrandKit, useSetKitLogo } from '../../data/useBrand';
@@ -8,10 +9,13 @@ import { LogoPicker } from './LogoPicker';
 
 function Section({ children }: { children: ReactNode }) {
   return (
-    <Card className="flex flex-col gap-4 p-6">
-      <div className="flex flex-col gap-1">
-        <h2 className="text-h3 font-semibold text-fg">Kit de marque</h2>
-        <p className="text-secondary text-fg-muted">Logo, couleurs, polices et règles d’usage ; le logo figure sur les rapports PDF de cet espace.</p>
+    <Card id="marque" className="flex scroll-mt-24 flex-col gap-4 p-6">
+      <div className="flex items-start gap-3">
+        <IconTile icon={Palette} tone="pink" />
+        <div className="flex flex-col gap-1">
+          <h2 className="text-h3 font-semibold text-fg">Kit de marque</h2>
+          <p className="text-secondary text-fg-muted">Logo, couleurs, polices et règles d’usage ; le logo figure sur les rapports PDF de cet espace.</p>
+        </div>
       </div>
       {children}
     </Card>
