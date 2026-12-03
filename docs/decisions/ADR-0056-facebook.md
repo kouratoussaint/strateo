@@ -41,7 +41,10 @@
    a aucun, ce qui compte alors pour 0. Les textes sont nettoyés et bornés. La pagination n'est suivie que sur
    `graph.facebook.com`.
 4. **Quotas quotidiens** : `facebook_connect` (20 par personne, 500 au total), `facebook_search` (40 / 1 000),
-   `facebook_read` (60 / 1 500), consommés avant l'appel.
+   `facebook_read` (60 / 1 500), consommés avant l'appel. Ils sont rangés dans une table dédiée, `facebook_quotas`, et
+   `consume_connector_quota` y oriente les connecteurs `facebook_*`. La migration reste purement additive : la
+   contrainte des connecteurs YouTube n'est ni retirée ni redéfinie, car le contrôle des migrations destructrices
+   l'interdit.
 5. **Secrets** (tableau de bord Supabase, jamais dans le dépôt ni les applications) : `FACEBOOK_APP_ID`,
    `FACEBOOK_APP_SECRET`, `FACEBOOK_CONFIG_ID`. Sans eux, le service est « indisponible » et le message l'explique.
    Adresse de retour à déclarer dans l'application Meta : `https://<projet>.supabase.co/functions/v1/facebook-callback`.
@@ -54,5 +57,5 @@
   préparée avec le propriétaire.
 - Tests : 14 tests du connecteur (adresses, lecture, vues, refus de la statistique, données publiques, pagination,
   textes hostiles, erreurs, échange du code, état signé, chiffrement) et 7 tests du parcours complet (connexion, retour,
-  Pages, lecture, droits, expiration, origines). pgTAP : 8 assertions (remises réservées au serveur, durée bornée,
-  quotas Facebook).
+  Pages, lecture, droits, expiration, origines). pgTAP : 11 assertions (remises réservées au serveur, durée bornée,
+  quotas Facebook séparés, YouTube inchangé).
