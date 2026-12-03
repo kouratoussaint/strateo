@@ -239,14 +239,14 @@ void main() {
       expect(find.text('Bonjour Awa O.'), findsOneWidget);
     });
 
-    testWidgets('thème clair par défaut, puis sombre et système, mémorisé', (tester) async {
+    testWidgets('thème sombre par défaut (ADR-0055), puis clair et système, mémorisé', (tester) async {
       final f = await start(tester, fakes: signedIn());
       MaterialApp app() => tester.widget<MaterialApp>(find.byType(MaterialApp));
-      expect(app().themeMode, ThemeMode.light);
-      await tapText(tester, 'Profil');
-      await tapText(tester, 'Sombre');
       expect(app().themeMode, ThemeMode.dark);
-      expect(f.themeStore.read(), ThemeMode.dark);
+      await tapText(tester, 'Profil');
+      await tapText(tester, 'Clair');
+      expect(app().themeMode, ThemeMode.light);
+      expect(f.themeStore.read(), ThemeMode.light);
       await tapText(tester, 'Système');
       expect(app().themeMode, ThemeMode.system);
       expect(f.themeStore.read(), ThemeMode.system);

@@ -80,7 +80,7 @@ void main() {
   testWidgets('onglets : Retour ramène à l’accueil, qui seul ferme l’application', (tester) async {
     await start(tester);
     expect(selectedTab(tester), 0);
-    await tester.tap(find.text('Conseils'));
+    await tester.tap(find.widgetWithText(NavigationDestination, 'Conseils'));
     await tester.pumpAndSettle();
     expect(selectedTab(tester), 2);
     expect(await systemBack(tester), isTrue);

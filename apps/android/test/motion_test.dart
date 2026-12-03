@@ -36,6 +36,8 @@ void main() {
   group('transitions de page', () {
     testWidgets('sous-écran : fondu de 250 ms ; onglet : fondu de 180 ms', (tester) async {
       await start(tester);
+      await tester.scrollUntilVisible(find.text('Maison Lysa'), 300);
+      await tester.pumpAndSettle();
       await tester.tap(find.text('Maison Lysa'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 120));
@@ -44,7 +46,7 @@ void main() {
       expect(moving(fades(tester, find.byType(WorkspaceScreen))), isFalse);
       await tester.pumpAndSettle();
 
-      await tester.tap(find.text('Conseils'));
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Conseils'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 90));
       expect(moving(fades(tester, find.text('Conseils').first)), isTrue);
@@ -61,6 +63,8 @@ void main() {
           addTearDown(tester.platformDispatcher.clearAccessibilityFeaturesTestValue);
         }
         await start(tester, comfort: how == 'système' ? null : const ComfortPreferences(reduceMotion: true));
+        await tester.scrollUntilVisible(find.text('Maison Lysa'), 300);
+        await tester.pumpAndSettle();
         await tester.tap(find.text('Maison Lysa'));
         await tester.pump();
         await tester.pump(const Duration(milliseconds: 120));
@@ -125,7 +129,7 @@ void main() {
 
     testWidgets('ouverture : son « startup », une fois, si les sons sont activés', (tester) async {
       final f = await start(tester, comfort: const ComfortPreferences(sounds: true, volume: 0.4));
-      await tester.tap(find.text('Conseils'));
+      await tester.tap(find.widgetWithText(NavigationDestination, 'Conseils'));
       await tester.pumpAndSettle();
       expect(f.feedback.played, [(Sound.startup, 0.4)]);
     });

@@ -1,5 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../design/components.dart';
+
 import '../../design/tokens.g.dart';
 
 /// Gabarit des écrans d'accès : symbole validé, titre, contenu et actions secondaires.
@@ -26,7 +28,12 @@ class AuthScaffold extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
                     const BrandRow(),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 16),
+                    // Illustration originale (ADR-0055), seulement si l'écran a la hauteur nécessaire.
+                    if (MediaQuery.sizeOf(context).height >= 700) ...[
+                      const Center(child: StIllustration(StIllustrationKind.growth, width: 240)),
+                      const SizedBox(height: 16),
+                    ],
                     Card(
                       child: Padding(
                         padding: const EdgeInsets.all(StSpace.cardPadding),

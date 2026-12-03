@@ -91,6 +91,32 @@ abstract final class StTheme {
           side: BorderSide(color: border),
         ),
       ),
+      // Direction artistique (ADR-0055) : barres translucides, élément actif sur la couleur de marque.
+      appBarTheme: AppBarTheme(
+        backgroundColor: surface.withValues(alpha: 0.85),
+        surfaceTintColor: Colors.transparent,
+        scrolledUnderElevation: 0,
+        foregroundColor: text,
+      ),
+      navigationBarTheme: NavigationBarThemeData(
+        backgroundColor: surface.withValues(alpha: 0.92),
+        surfaceTintColor: Colors.transparent,
+        indicatorColor: StSemantic.primary,
+        iconTheme: WidgetStateProperty.resolveWith(
+          (states) =>
+              IconThemeData(color: states.contains(WidgetState.selected) ? StSemantic.onPrimary : secondaryText),
+        ),
+        labelTextStyle: WidgetStateProperty.resolveWith(
+          (states) => _style(
+            StType.secondarySize,
+            StType.secondaryHeight,
+            states.contains(WidgetState.selected) ? 600 : 500,
+            states.contains(WidgetState.selected) ? primaryText : secondaryText,
+          ),
+        ),
+      ),
+      // Liens et boutons texte : violet accessible du thème (≥ 4,5:1 sur le fond, clair ou sombre).
+      textButtonTheme: TextButtonThemeData(style: TextButton.styleFrom(foregroundColor: primaryText)),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(StSize.touchMin, StSize.button),

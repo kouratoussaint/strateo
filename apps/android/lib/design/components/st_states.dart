@@ -2,6 +2,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../tokens.g.dart';
+import '../visual.dart';
 import 'motion.dart';
 import 'st_button.dart';
 
@@ -11,8 +12,17 @@ Color _errorText(BuildContext c) => Theme.of(c).brightness == Brightness.dark ? 
 
 /// État vide : pourquoi c'est vide et quoi faire. Jamais de chiffres fictifs.
 class StEmptyState extends StatelessWidget {
-  const StEmptyState({super.key, required this.title, this.message, this.icon = LucideIcons.inbox, this.action});
+  const StEmptyState({
+    super.key,
+    required this.title,
+    this.message,
+    this.icon = LucideIcons.inbox,
+    this.action,
+    this.illustration,
+  });
 
+  /// Illustration à la place de l'icône mise en scène (ADR-0055).
+  final Widget? illustration;
   final String title;
   final String? message;
   final IconData icon;
@@ -26,7 +36,7 @@ class StEmptyState extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          ExcludeSemantics(child: Icon(icon, size: 32, color: _primaryText(context))),
+          illustration ?? StIllustratedIcon(icon: icon),
           const SizedBox(height: 12),
           Text(title, style: theme.textTheme.titleLarge, textAlign: TextAlign.center),
           if (message != null) ...[

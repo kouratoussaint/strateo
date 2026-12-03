@@ -291,6 +291,8 @@ void main() {
     Future<void> share(WidgetTester tester) async {
       await tester.runAsync(() async {
         await tester.tap(find.text('Partager le rapport PDF'));
+        // Le message précédent (nouvelle tentative) disparaît au premier rendu qui suit le toucher.
+        await tester.pump();
         for (
           var i = 0;
           i < 100 && find.textContaining(RegExp('Rapport prêt|Rapport non généré')).evaluate().isEmpty;

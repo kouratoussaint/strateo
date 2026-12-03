@@ -930,7 +930,15 @@ class _WizardState extends ConsumerState<_Wizard> {
         controller: _scroll,
         padding: const EdgeInsets.all(StSpace.screenMargin),
         children: [
-          Semantics(header: true, child: Text('Nouvel audit', style: theme.textTheme.headlineLarge)),
+          Row(
+            children: [
+              const StIconTile(icon: LucideIcons.clipboardPlus, tone: StHue.violet, size: StTileSize.lg),
+              const SizedBox(width: 12),
+              Expanded(
+                child: Semantics(header: true, child: Text('Nouvel audit', style: theme.textTheme.headlineLarge)),
+              ),
+            ],
+          ),
           const SizedBox(height: 4),
           Text(
             'Analyse par le moteur Stratéo Core, sur cet appareil, à partir des données que vous fournissez.',

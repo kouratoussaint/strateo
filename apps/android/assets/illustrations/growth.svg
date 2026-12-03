@@ -1,0 +1,28 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 220" fill="none">
+  <defs>
+    <linearGradient id="v" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#8B6FF7"/><stop offset="1" stop-color="#5135E0"/></linearGradient>
+    <linearGradient id="m" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#6BF0CF"/><stop offset="1" stop-color="#2BB596"/></linearGradient>
+    <linearGradient id="b" x1="0" y1="1" x2="0" y2="0"><stop offset="0" stop-color="#4699F5" stop-opacity=".35"/><stop offset="1" stop-color="#4699F5"/></linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#1D2650"/><stop offset="1" stop-color="#141B36"/></linearGradient>
+    <radialGradient id="g" cx=".5" cy=".5" r=".5"><stop offset="0" stop-color="#6540F5" stop-opacity=".45"/><stop offset="1" stop-color="#6540F5" stop-opacity="0"/></radialGradient>
+  </defs>
+  <ellipse cx="160" cy="118" rx="150" ry="100" fill="url(#g)"/>
+  <rect x="44" y="34" width="200" height="146" rx="18" fill="url(#s)" stroke="#3A4778"/>
+  <rect x="60" y="50" width="60" height="8" rx="4" fill="#3A4778"/>
+  <rect x="60" y="64" width="36" height="6" rx="3" fill="#2C3866"/>
+  <rect x="66" y="124" width="16" height="26" rx="5" fill="url(#b)"/>
+  <rect x="96" y="110" width="16" height="40" rx="5" fill="url(#b)"/>
+  <rect x="126" y="116" width="16" height="34" rx="5" fill="url(#b)"/>
+  <rect x="156" y="94" width="16" height="56" rx="5" fill="url(#b)"/>
+  <rect x="186" y="80" width="16" height="70" rx="5" fill="url(#m)"/>
+  <path d="M62 128 C92 120 104 104 128 108 S170 96 186 82 S214 66 228 58" stroke="url(#v)" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="228" cy="58" r="7" fill="#FFFFFF" stroke="#6540F5" stroke-width="4"/>
+  <circle cx="262" cy="150" r="38" fill="#141B36" stroke="#2C3866" stroke-width="2"/>
+  <circle cx="262" cy="150" r="27" stroke="#2C3866" stroke-width="9"/>
+  <path d="M262 123 a27 27 0 1 1 -25.7 35.4" stroke="url(#m)" stroke-width="9" stroke-linecap="round"/>
+  <rect x="248" y="145" width="28" height="6" rx="3" fill="#B6C7E0"/>
+  <path d="M282 34l3.5 9 9 3.5-9 3.5-3.5 9-3.5-9-9-3.5 9-3.5z" fill="#FFC857"/>
+  <path d="M30 86l2.4 6 6 2.4-6 2.4-2.4 6-2.4-6-6-2.4 6-2.4z" fill="#59DFBE"/>
+  <circle cx="300" cy="96" r="4" fill="#8B6FF7"/>
+  <circle cx="24" cy="150" r="3" fill="#4699F5"/>
+</svg>

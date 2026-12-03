@@ -41,7 +41,15 @@ class ProfileScreen extends ConsumerWidget {
     return ListView(
       padding: const EdgeInsets.all(StSpace.screenMargin),
       children: [
-        Semantics(header: true, child: Text('Profil', style: theme.textTheme.headlineLarge)),
+        Row(
+          children: [
+            const StIconTile(icon: LucideIcons.userRound, tone: StHue.violet, size: StTileSize.lg),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(header: true, child: Text('Profil', style: theme.textTheme.headlineLarge)),
+            ),
+          ],
+        ),
         const SizedBox(height: 16),
         section('Informations', [
           Text('Adresse e-mail', style: theme.textTheme.bodyMedium),

@@ -23,6 +23,20 @@
 
 6. **Généralisation Web** (après validation) : navigation au dégradé de marque (barre latérale et pastille de la barre inférieure), en-têtes translucides ; titres des pages avec leur tuile d'icône ; états vides illustrés (icône mise en scène, dossier pour les audits) ; cartes clients avec avatar, réseaux audités et anneau ; écrans d'accès et premier accueil avec un panneau de marque (promesse, illustration, trois fonctions réelles).
 
+7. **Parité Android** :
+   - sombre par défaut ;
+   - mêmes éléments dans `lib/design/visual.dart` (tuiles, pastilles, avatars, anneaux et barres en dégradé, illustrations, en-tête de marque) ;
+   - jauge en dégradé avec halo ; barres d'application et de navigation translucides, élément actif sur la couleur de marque ;
+   - liens et boutons texte au violet accessible du thème.
+
+   Écrans repris : accueil, fiche client, résultats d'audit, conseils, audits, clients, titres des pages, états vides illustrés et écrans d'accès.
+
+   Dépendance ajoutée : **flutter_svg 2.5.1** (licence MIT, équipe Flutter), pour les tracés des réseaux et les illustrations. Celles-ci sont des fichiers SVG statiques identiques aux dessins du Web, dans `assets/illustrations`.
+
+   Contrainte `xml` élargie de ^7.1.0 à >=7.0.0 <8.0.0 : `vector_graphics_compiler` plafonne `xml` à 7.0.1. Les imports CSV/XLSX, y compris les archives hostiles, restent verts.
+
+8. **Halos limités au haut de l'écran sur Android** : les contenus défilants restent sur un fond uni. Les lignes de liste ne sont pas encadrées de cartes arrondies : la vérification automatique de contraste lisait le fond visible aux coins comme une couleur de texte.
+
 ## Conséquences
 
 - La règle « thème clair par défaut » de `CLAUDE.md` est remplacée par « sombre par défaut » (décision du propriétaire).
