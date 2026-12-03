@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import type { SocialRead } from '../data/social-search';
+import type { FacebookRead, SocialRead } from '../data/social-search';
 import { editedAccount, editedPosts, editedProfile, emptyDraft, toAuditData, validateDraft } from './draft';
-import { applySocialRead } from './social-import';
+import { applyFacebookRead, applySocialRead } from './social-import';
 import { zonedFromUtcMs } from './time';
 
 const base = () => ({ ...emptyDraft({ type: 'full', platform: '', periodStart: '2026-11-01', periodEnd: '2026-11-30' }), attested: true });
@@ -69,7 +69,15 @@ describe('données lues par l’API officielle versées dans la saisie (ADR-0048
     ]);
     expect(draft.posts.items[0]?.caption).toBe('Titre vid00000003\n\nNouvelle collection #wax');
     expect(draft.posts).toMatchObject({ enabled: true, source: 'api', complete: true });
-    expect(summary).toEqual({ name: 'Maison Lysa', videosInPeriod: 2, complete: true, subscribersHidden: false, subscribersOutdated: false });
+    expect(summary).toEqual({
+      platform: 'YouTube',
+      name: 'Maison Lysa',
+      postsInPeriod: 2,
+      viewers: false,
+      complete: true,
+      subscribersHidden: false,
+      subscribersOutdated: false,
+    });
   });
 
   it('abonnés masqués ou période terminée : N/D ; description vide : absence constatée ; aucune vidéo', () => {
@@ -78,7 +86,7 @@ describe('données lues par l’API officielle versées dans la saisie (ADR-0048
     expect(hidden.draft.profile.text.bio).toEqual({ value: '', absent: true });
     expect(hidden.draft.profile.flags.coverPresent).toBe('unknown');
     expect(hidden.draft.posts.enabled).toBe(false);
-    expect(hidden.summary).toMatchObject({ subscribersHidden: true, videosInPeriod: 0 });
+    expect(hidden.summary).toMatchObject({ subscribersHidden: true, postsInPeriod: 0 });
 
     const past = applySocialRead({ ...base(), periodStart: '2026-09-01', periodEnd: '2026-09-30' }, read(), 'Africa/Ouagadougou');
     expect(past.draft.account.enabled).toBe(false);
@@ -111,5 +119,72 @@ describe('données lues par l’API officielle versées dans la saisie (ADR-0048
     expect(editedPosts(draft.posts)).toMatchObject({ source: 'manual_entry' });
     const manual = base();
     expect(editedProfile(manual.profile)).toBe(manual.profile);
+  });
+});
+
+describe('Page Facebook versée dans la saisie (ADR-0056)', () => {
+  const fb = (o: Partial<FacebookRead> = {}, profile: Partial<FacebookRead['profile']> = {}): FacebookRead => ({
+    profile: {
+      id: '102938475610293',
+      name: 'Maison Lysa',
+      username: 'maisonlysa',
+      category: 'Boutique de vêtements',
+      about: 'Pagnes tissés de Ouagadougou.',
+      followers: 2450,
+      url: 'https://www.facebook.com/maisonlysa',
+      website: 'https://maisonlysa.bf',
+      coverPresent: true,
+      picturePresent: false,
+      ...profile,
+    },
+    posts: [
+      { id: '102938475610293_1', publishedAt: '2026-11-20T09:30:00.000Z', message: 'Nouvelle collection', format: 'photo', reactions: 41, comments: 5, shares: 2, viewers: 812 },
+      { id: '102938475610293_2', publishedAt: '2026-11-03T08:00:00.000Z', message: '', format: null, reactions: null, comments: 0, shares: null, viewers: null },
+      { id: '102938475610293_3', publishedAt: '2026-10-31T23:30:00.000Z', message: 'Hors période', format: 'video', reactions: 3, comments: 0, shares: 0, viewers: 10 },
+    ],
+    complete: true,
+    insights: true,
+    fetchedAt: '2026-11-30T10:00:00.000Z',
+    ...o,
+  });
+
+  it('profil, abonnés, publications de la période ; vues uniques à la place de la portée ; N/D jamais 0', () => {
+    const { draft, summary } = applyFacebookRead(base(), fb(), 'Africa/Ouagadougou');
+    expect(draft.platform).toBe('Facebook');
+    expect(draft.profile.source).toBe('api');
+    expect(draft.profile.text.name).toEqual({ value: 'Maison Lysa', absent: false });
+    expect(draft.profile.text.category).toEqual({ value: 'Boutique de vêtements', absent: false });
+    expect(draft.profile.text.links).toEqual({ value: 'https://maisonlysa.bf', absent: false });
+    expect(draft.profile.flags).toMatchObject({ coverPresent: 'yes', photoPresent: 'no' });
+    expect(draft.account).toMatchObject({ enabled: true, source: 'api', followersEnd: '2450' });
+    expect(draft.posts.items.map((p) => [p.date, p.format, p.reactions, p.comments, p.shares, p.reach])).toEqual([
+      ['2026-11-03', 'other', '', '0', '', ''],
+      ['2026-11-20', 'image', '41', '5', '2', '812'],
+    ]);
+    expect(draft.posts.importLabel).toContain('vues uniques (Meta)');
+    expect(summary).toMatchObject({ platform: 'Facebook', postsInPeriod: 2, viewers: true });
+    expect(validateDraft(draft)).toEqual([]);
+    let n = 0;
+    const audit = toAuditData(draft, {
+      sector: null,
+      timezone: 'Africa/Ouagadougou',
+      newId: () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`,
+      nowIso: '2026-11-30T12:00:00Z',
+    });
+    expect(audit.data.posts?.items).toHaveLength(2);
+  });
+
+  it('données publiques : ni vues ni portée ; abonnés absents ou période terminée → N/D', () => {
+    const pub = applyFacebookRead(base(), fb({ insights: false }, { followers: null }), 'Africa/Ouagadougou');
+    expect(pub.draft.posts.items.every((p) => p.reach === '')).toBe(true);
+    expect(pub.draft.account.enabled).toBe(false);
+    expect(pub.summary).toMatchObject({ viewers: false, subscribersHidden: true });
+    const old = applyFacebookRead(
+      { ...base(), periodStart: '2026-09-01', periodEnd: '2026-09-30' },
+      fb({ fetchedAt: '2026-11-30T10:00:00.000Z' }),
+      'Africa/Ouagadougou',
+    );
+    expect(old.summary.subscribersOutdated).toBe(true);
+    expect(old.draft.account.enabled).toBe(false);
   });
 });

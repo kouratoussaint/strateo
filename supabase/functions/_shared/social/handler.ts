@@ -239,9 +239,9 @@ export type CallbackResult = { readonly location: string | null; readonly ok: bo
 
 /**
  * Retour de Facebook (Edge Function facebook-callback, sans compte Stratéo : l'état signé désigne la personne) :
- * code échangé contre un jeton, chiffré dans une remise de 15 minutes, puis retour à l'application (Web : page
- * /facebook-connecte de l'origine signée ; Android : com.strateo.app://facebook-callback). Rien n'est affiché par
- * la fonction elle-même.
+ * code échangé contre un jeton, chiffré dans une remise de 15 minutes. Web : retour à la page /facebook-connecte de
+ * l'origine signée. Android (sans origine) : simple message ; l'application détecte seule la connexion (elle
+ * interroge « pages »), sans lien profond qui ferait perdre l'audit en cours.
  */
 export async function handleFacebookCallback(
   params: URLSearchParams,
@@ -254,7 +254,7 @@ export async function handleFacebookCallback(
   if (!state) return { location: null, ok: false };
   const back = (ok: boolean) => {
     const status = ok ? 'ok' : 'annule';
-    return state.origin ? `${state.origin}/facebook-connecte?statut=${status}` : `com.strateo.app://facebook-callback?statut=${status}`;
+    return state.origin ? `${state.origin}/facebook-connecte?statut=${status}` : null;
   };
   const code = params.get('code');
   if (!code || params.has('error')) return { location: back(false), ok: false };

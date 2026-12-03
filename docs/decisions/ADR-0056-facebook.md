@@ -21,7 +21,9 @@
       - échange le code contre un jeton d'utilisateur, côté serveur ;
       - le chiffre (AES-GCM, clé dérivée du secret, données associées = identifiant de connexion) ;
       - le dépose dans `facebook_handoffs` pour **15 minutes au plus** (table réservée au serveur, durée bornée par contrainte) ;
-      - renvoie le navigateur vers `/facebook-connecte` (Web) ou `com.strateo.app://facebook-callback` (Android).
+      - renvoie le navigateur vers `/facebook-connecte` (Web). Sur Android, un simple message invite à fermer la
+        page ; l'application détecte seule la connexion en interrogeant `pages`. Aucun lien profond n'est utilisé : il
+        ramènerait le routeur à l'accueil et ferait perdre l'audit en cours.
    3. L'application interroge `pages`. Les Pages gérées s'affichent sans leurs jetons. Elle lit ensuite la Page choisie
       avec le jeton de cette Page (`read` avec `connection`), joint de la preuve du secret (`appsecret_proof`). Une Page
       non gérée par la personne est refusée.

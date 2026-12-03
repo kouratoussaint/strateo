@@ -173,7 +173,7 @@ describe('connexion de la Page, de bout en bout', () => {
     expect(h.rows.has(connection)).toBe(false);
   });
 
-  it('origine non autorisée refusée ; Android revient par le schéma de l’application', async () => {
+  it('origine non autorisée refusée ; Android : pas de redirection, l’application détecte la connexion', async () => {
     const d = deps();
     expect(await handleSocialRequest({ action: 'connect', platform: 'Facebook', origin: 'https://evil.example' }, d)).toEqual({
       status: 400,
@@ -188,7 +188,7 @@ describe('connexion de la Page, de bout en bout', () => {
       fetch: g.fetch,
       now: () => NOW,
     });
-    expect(back.location).toBe('com.strateo.app://facebook-callback?statut=ok');
+    expect(back).toEqual({ ok: true, location: null });
   });
 
   it('retour sans état valide, annulé, ou expiré : aucune remise', async () => {
@@ -213,7 +213,7 @@ describe('connexion de la Page, de bout en bout', () => {
       fetch: g.fetch,
       now: () => NOW,
     });
-    expect(cancelled).toEqual({ ok: false, location: 'com.strateo.app://facebook-callback?statut=annule' });
+    expect(cancelled).toEqual({ ok: false, location: null });
     const late = await handleFacebookCallback(new URLSearchParams({ code: 'AQD-code_valide', state }), {
       facebook,
       handoffs: h.store,

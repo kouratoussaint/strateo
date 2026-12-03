@@ -49,7 +49,7 @@ import { ImportAccountStats } from '../features/imports/ImportAccountStats';
 import { ImportPdfTexts } from '../features/imports/ImportPdfTexts';
 import { AuditImages } from '../features/audit/AuditImages';
 import { EMPTY_SEARCH, ProfileSearch, type ProfileSearchMemory } from '../features/audit/ProfileSearch';
-import { applySocialRead, type SocialImportSummary } from '../audit/social-import';
+import { applyFacebookRead, applySocialRead, type SocialImportSummary } from '../audit/social-import';
 import { useBrandKit } from '../data/useBrand';
 import { useSaveAuditOrQueue } from '../offline/useOutbox';
 import { useSound } from '../settings/PreferencesContext';
@@ -233,6 +233,13 @@ function Editor({ w }: { w: WorkspaceDetail }) {
             onMemory={setSearch}
             onRead={(read) => {
               const { draft: next, summary } = applySocialRead(draft, read, tz);
+              setDraft(next);
+              setImported(summary);
+              setIssues([]);
+              wizard.goTo(3);
+            }}
+            onFacebookRead={(read) => {
+              const { draft: next, summary } = applyFacebookRead(draft, read, tz);
               setDraft(next);
               setImported(summary);
               setIssues([]);
@@ -578,15 +585,16 @@ function Editor({ w }: { w: WorkspaceDetail }) {
       {step === 3 ? (
         <Step title="Vérification">
           {imported ? (
-            <Alert tone="success" title={`Données lues sur YouTube : « ${imported.name} »`}>
+            <Alert tone="success" title={`Données lues sur ${imported.platform} : « ${imported.name} »`}>
               Profil
               {imported.subscribersHidden || imported.subscribersOutdated ? '' : ', abonnés'} et{' '}
-              {imported.videosInPeriod === 0
-                ? 'aucune vidéo publiée sur la période'
-                : `${imported.videosInPeriod} vidéo${imported.videosInPeriod > 1 ? 's' : ''} de la période (${imported.complete ? 'liste complète' : 'les plus récentes seulement'})`}
-              . {imported.subscribersHidden ? 'Le nombre d’abonnés est masqué par la chaîne (N/D). ' : ''}
+              {imported.postsInPeriod === 0
+                ? `aucune ${imported.platform === 'YouTube' ? 'vidéo publiée' : 'publication'} sur la période`
+                : `${imported.postsInPeriod} ${imported.platform === 'YouTube' ? 'vidéo' : 'publication'}${imported.postsInPeriod > 1 ? 's' : ''} de la période (${imported.complete ? 'liste complète' : 'les plus récentes seulement'})`}
+              {imported.viewers ? ', avec les vues uniques mesurées par Meta (à la place de la portée)' : ''}
+              . {imported.subscribersHidden ? `Le nombre d’abonnés est ${imported.platform === 'YouTube' ? 'masqué par la chaîne' : 'indisponible'} (N/D). ` : ''}
               {imported.subscribersOutdated ? 'La période est terminée : le nombre actuel d’abonnés n’est pas repris (N/D). ' : ''}
-              {imported.videosInPeriod === 0 ? 'Élargissez la période pour analyser la régularité et l’engagement. ' : ''}
+              {imported.postsInPeriod === 0 ? 'Élargissez la période pour analyser la régularité et l’engagement. ' : ''}
               Vérifiez puis lancez l’analyse. « Retour » ramène à la recherche, « Compléter la saisie » permet de corriger ou d’ajouter des données.
             </Alert>
           ) : null}

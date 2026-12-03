@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import { PDFDocument, StandardFonts } from 'pdf-lib';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { axeViolations } from '../test/axe';
 import { OcrError } from '../imports/ocr';
 import { encodeGrayPng } from '../imports/page-image';
@@ -426,6 +426,73 @@ describe('nouvel audit', () => {
     );
   });
 
+  it('audit automatique Facebook : connexion de la Page, Pages gérées, lecture puis vérification (ADR-0056)', async () => {
+    const { services, ws, socialSearch } = setup();
+    const opened: string[] = [];
+    const open = vi.spyOn(window, 'open').mockImplementation((url) => {
+      opened.push(String(url));
+      return null;
+    });
+    renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    type('Début de la période', '2026-11-01');
+    type('Fin de la période', '2026-11-30');
+    // Réseau non précisé : choix du réseau à lire.
+    fireEvent.click(screen.getByRole('radio', { name: 'Facebook' }));
+    const page = { id: '102938475610293', name: 'Maison Lysa', username: 'maisonlysa', category: 'Boutique', about: '', followers: 2450 };
+    socialSearch.facebook.pendingPolls = 1;
+    socialSearch.facebook.managed = [page];
+    socialSearch.facebook.reads.set(page.id, {
+      profile: { ...page, url: 'https://www.facebook.com/maisonlysa', website: null, coverPresent: true, picturePresent: true },
+      posts: [
+        {
+          id: '102938475610293_1',
+          publishedAt: '2026-11-20T09:30:00.000Z',
+          message: 'Nouvelle collection',
+          format: 'photo',
+          reactions: 41,
+          comments: 5,
+          shares: 2,
+          viewers: 812,
+        },
+      ],
+      complete: true,
+      insights: true,
+      fetchedAt: '2026-11-30T10:00:00.000Z',
+    });
+    click('Se connecter avec Facebook');
+    expect(await screen.findByText(/Terminez la connexion dans la fenêtre de Facebook/)).toBeInTheDocument();
+    expect(opened).toEqual(['https://www.facebook.com/v27.0/dialog/oauth?client_id=1']);
+    expect(socialSearch.facebook.lastOrigin).toBe(window.location.origin);
+    const pick = await screen.findByRole('button', { name: 'Auditer cette Page : Maison Lysa' }, { timeout: 8000 });
+    fireEvent.click(pick);
+    await screen.findByRole('heading', { level: 2, name: 'Vérification' });
+    expect(screen.getByText('Données lues sur Facebook : « Maison Lysa »')).toBeInTheDocument();
+    expect(screen.getByText(/1 publication de la période \(liste complète\), avec les vues uniques mesurées par Meta/)).toBeInTheDocument();
+    expect(socialSearch.calls.filter((c) => c.startsWith('facebook'))).toEqual([
+      'facebook connect ' + window.location.origin,
+      'facebook pages cccc',
+      'facebook pages cccc',
+      'facebook read 102938475610293 2026-11-01 2026-11-30 connectée',
+    ]);
+    open.mockRestore();
+  }, 15000);
+
+  it('audit automatique Facebook : Page lue par son adresse ; refus de Meta expliqué (ADR-0056)', async () => {
+    const { services, ws, socialSearch } = setup();
+    renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
+    await heading('Nouvel audit');
+    fireEvent.change(screen.getByLabelText(label('Réseau')), { target: { value: 'Facebook' } });
+    const field = () => screen.getByLabelText(label('Adresse de la Page Facebook, @nom ou identifiant'));
+    socialSearch.facebook.found = new SocialSearchError('forbidden');
+    fireEvent.change(field(), { target: { value: 'https://www.facebook.com/autrepage' } });
+    click('Lire la Page');
+    expect(await screen.findByText(/Tant que Meta n’a pas validé l’application Stratéo/)).toBeInTheDocument();
+    socialSearch.facebook.found = new SocialSearchError('invalid');
+    click('Lire la Page');
+    expect(await screen.findByText(/La recherche par nom attend la validation de Meta/)).toBeInTheDocument();
+  });
+
   it('audit automatique : noms et descriptions hostiles affichés comme du texte (ADR-0052)', async () => {
     const { services, ws, socialSearch } = setup();
     const { container } = renderApp(`/espaces/${ws.id}/audits/nouveau`, services);
@@ -458,7 +525,7 @@ describe('nouvel audit', () => {
 
     // Réseau sans recherche officielle : la saisie reste proposée.
     fireEvent.change(screen.getByLabelText(label('Réseau')), { target: { value: 'Instagram' } });
-    expect(screen.getByText(/disponible pour YouTube\. Pour Instagram, continuez/)).toBeInTheDocument();
+    expect(screen.getByText(/disponible pour YouTube et Facebook\. Pour Instagram, continuez/)).toBeInTheDocument();
     fireEvent.change(screen.getByLabelText(label('Réseau')), { target: { value: 'YouTube' } });
     const field = () => screen.getByLabelText(label('Nom du profil YouTube, @nom ou adresse'));
 

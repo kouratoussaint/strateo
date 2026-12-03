@@ -26,5 +26,6 @@ Deno.serve(async (req) => {
   if (result.location) {
     return new Response(null, { status: 302, headers: { location: result.location, 'cache-control': 'no-store', 'referrer-policy': 'no-referrer' } });
   }
-  return text(400, 'Connexion Facebook impossible : lien expiré ou invalide. Revenez dans Stratéo et réessayez.');
+  if (result.ok) return text(200, 'Connexion Facebook réussie. Fermez cette page pour revenir dans Stratéo : vos Pages y apparaissent.');
+  return text(400, 'Connexion Facebook annulée ou expirée. Fermez cette page, revenez dans Stratéo et réessayez.');
 });
