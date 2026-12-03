@@ -3,6 +3,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../audit/draft.dart';
 import '../../data/audits.dart';
+import '../../design/components.dart';
 import 'audit_labels.dart';
 
 /// Lien vers un audit enregistré : type, réseau, espace, période et score (« Score non publié », jamais 0).
@@ -20,8 +21,11 @@ class AuditTile extends StatelessWidget {
     return Material(
       type: MaterialType.transparency,
       child: ListTile(
-        contentPadding: EdgeInsets.zero,
-        title: Text('${auditTypeLabels[a.type] ?? a.type} · ${a.platform ?? 'réseau non précisé'}'),
+        contentPadding: const EdgeInsets.symmetric(vertical: 4),
+        leading: a.platform == null ? null : StSocialIcon(platform: a.platform!, size: 36),
+        title: Text(
+          '${auditTypeLabels[a.type] ?? a.type} · ${a.platform == null ? 'réseau non précisé' : canonicalPlatform(a.platform!)}',
+        ),
         subtitle: Text(
           [
             if (workspaceName != null) '$workspaceName${workspaceArchived ? ' (espace archivé)' : ''}',
@@ -30,7 +34,10 @@ class AuditTile extends StatelessWidget {
           ].join('\n'),
         ),
         isThreeLine: workspaceName != null || a.scoreStatus == 'partial',
-        trailing: Text(a.globalScore == null ? 'Score non publié' : formatScore(a.globalScore)),
+        trailing: Semantics(
+          label: a.globalScore == null ? 'Score non publié' : formatScore(a.globalScore),
+          child: StScoreRing(score: a.globalScore, size: 52, decorative: true),
+        ),
         onTap: () => context.push('/audits/${a.id}'),
       ),
     );

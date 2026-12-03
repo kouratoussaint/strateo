@@ -89,7 +89,9 @@ void main() {
       expect(call.timezone, 'Africa/Dakar');
       expect(call.id, matches(RegExp(r'^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$')));
       expect(f.profiles.rows[account.id]?.accountMode, AccountMode.business);
-      expect(find.text('Mon espace'), findsOneWidget);
+      await tester.scrollUntilVisible(find.text('Boutique Awa'), 300);
+      await tester.pumpAndSettle();
+      expect(find.text('Mon espace'), findsWidgets);
       expect(find.text('Boutique Awa'), findsOneWidget);
       expect(find.text('Mode et habillement'), findsOneWidget);
       expect(find.text('Dakar, Sénégal'), findsOneWidget);
@@ -106,6 +108,8 @@ void main() {
       await tapText(tester, 'Ajouter le client');
       expect(f.workspaces.setupCalls.single.type, WorkspaceType.prospect);
       expect(f.workspaces.setupCalls.single.timezone, 'Africa/Ouagadougou');
+      await tester.scrollUntilVisible(find.text('Prospect'), 300);
+      await tester.pumpAndSettle();
       expect(find.text('Mes clients'), findsOneWidget);
       expect(find.text('Prospect'), findsOneWidget);
     });

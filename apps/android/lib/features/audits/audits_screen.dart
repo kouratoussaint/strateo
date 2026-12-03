@@ -71,7 +71,15 @@ class _AuditsScreenState extends ConsumerState<AuditsScreen> {
     return ListView(
       padding: const EdgeInsets.all(StSpace.screenMargin),
       children: [
-        Semantics(header: true, child: Text('Audits', style: theme.textTheme.headlineLarge)),
+        Row(
+          children: [
+            const StIconTile(icon: LucideIcons.clipboardList, tone: StHue.blue, size: StTileSize.lg),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(header: true, child: Text('Audits', style: theme.textTheme.headlineLarge)),
+            ),
+          ],
+        ),
         const SizedBox(height: 4),
         Text(
           'Les audits de vos espaces, du plus récent au plus ancien. Chacun reste consultable et comparable.',
@@ -118,7 +126,7 @@ class _AuditsScreenState extends ConsumerState<AuditsScreen> {
           ),
         if (list != null && list.isEmpty)
           const StEmptyState(
-            icon: LucideIcons.clipboardList,
+            illustration: StIllustration(StIllustrationKind.emptyFolder, width: 200),
             title: 'Aucun audit pour l’instant',
             message:
                 'Un audit analyse les données que vous fournissez (profil, publications, statistiques) et en tire un '

@@ -1,3 +1,5 @@
+import 'dart:convert';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -5,6 +7,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/auth_controller.dart';
 import '../../app/services.dart';
+import '../../audit/describe.dart';
 import '../../data/geo.dart';
 import '../../data/profiles.dart';
 import '../../data/social.dart';
@@ -23,6 +26,15 @@ import '../brand/brand_kit_section.dart';
 class _Section extends StatelessWidget {
   const _Section({required this.title, this.description, required this.children});
 
+  /// Icône et ton de chaque section (ADR-0055).
+  static const Map<String, (IconData, StHue)> visuals = {
+    'Audits': (LucideIcons.clipboardList, StHue.violet),
+    'Identité': (LucideIcons.idCard, StHue.blue),
+    'Profil d’activité': (LucideIcons.briefcase, StHue.mint),
+    'Objectifs': (LucideIcons.target, StHue.yellow),
+    'Profils sociaux': (LucideIcons.share2, StHue.blue),
+  };
+
   final String title;
   final String? description;
   final List<Widget> children;
@@ -36,11 +48,27 @@ class _Section extends StatelessWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(header: true, child: Text(title, style: theme.textTheme.titleLarge)),
-            if (description != null) ...[
-              const SizedBox(height: 4),
-              Text(description!, style: theme.textTheme.bodyMedium),
-            ],
+            Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                if (visuals[title] case (final icon, final hue)) ...[
+                  StIconTile(icon: icon, tone: hue),
+                  const SizedBox(width: 12),
+                ],
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Semantics(header: true, child: Text(title, style: theme.textTheme.titleLarge)),
+                      if (description != null) ...[
+                        const SizedBox(height: 4),
+                        Text(description!, style: theme.textTheme.bodyMedium),
+                      ],
+                    ],
+                  ),
+                ),
+              ],
+            ),
             const SizedBox(height: 12),
             ...children,
           ],
@@ -75,27 +103,12 @@ class WorkspaceScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final theme = Theme.of(context);
     final detail = ref.watch(workspaceDetailProvider(workspaceId));
     return switch (detail) {
       AsyncValue(:final value?) => ListView(
         padding: const EdgeInsets.all(StSpace.screenMargin),
         children: [
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            crossAxisAlignment: WrapCrossAlignment.center,
-            children: [
-              Semantics(header: true, child: Text(value.name, style: theme.textTheme.headlineLarge)),
-              StBadge(
-                label: workspaceTypeLabels[value.type]!,
-                tone: value.type == WorkspaceType.prospect ? StTone.warning : StTone.primary,
-              ),
-              if (value.archived) const StBadge(label: 'Archivé'),
-            ],
-          ),
-          const SizedBox(height: 12),
-          _Actions(w: value),
+          _Header(w: value),
           if (value.archived) ...[
             const SizedBox(height: 12),
             const StAlert(
@@ -126,6 +139,160 @@ class WorkspaceScreen extends ConsumerWidget {
       ),
       _ => const StLoadingState(label: 'Chargement de l’espace…'),
     };
+  }
+}
+
+/// Écart entre les deux derniers scores publiés ; null s'il en manque un (jamais d'écart inventé). Parité Web.
+({AuditSummary latest, double? delta})? scoreTrend(List<AuditSummary> audits) {
+  final published = [
+    for (final a in audits)
+      if (a.status == 'completed' && a.globalScore != null) a,
+  ];
+  if (published.isEmpty) return null;
+  final latest = published.first;
+  final previous = published.length > 1 ? published[1] : null;
+  return (latest: latest, delta: previous == null ? null : latest.globalScore! - previous.globalScore!);
+}
+
+/// En-tête de la fiche : bandeau, logo du kit (ou initiales), secteur et lieu, réseaux déclarés, dernier score publié
+/// et son évolution, actions (parité Web).
+class _Header extends ConsumerWidget {
+  const _Header({required this.w});
+
+  final WorkspaceDetail w;
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final theme = Theme.of(context);
+    final kit = ref.watch(brandKitProvider(w.id)).value;
+    final sectors = ref.watch(sectorsProvider).value ?? const <Sector>[];
+    final audits = ref.watch(workspaceAuditsProvider(w.id)).value;
+    final sector = sectors.where((s) => s.id == w.profile?.sectorId).firstOrNull?.label;
+    final p = w.profile;
+    final place = p == null
+        ? ''
+        : [p.city, countryByCode(p.country)?.label ?? p.country].whereType<String>().join(', ');
+    final platforms = {for (final a in w.socialAccounts) a.platform.label}.toList();
+    final trend = audits == null ? null : scoreTrend(audits);
+    final logo = kit?.logo == null ? null : base64Decode(kit!.logo!.png);
+    final delta = trend?.delta;
+    final dark = theme.brightness == Brightness.dark;
+    final trendColor = (delta ?? 0) >= 0
+        ? (dark ? StDark.successText : StLight.successText)
+        : (dark ? StDark.errorText : StLight.errorText);
+    return Card(
+      clipBehavior: Clip.antiAlias,
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
+        children: [
+          Stack(
+            clipBehavior: Clip.none,
+            children: [
+              const SizedBox(height: 112, child: StIllustration(StIllustrationKind.cover, fit: BoxFit.cover)),
+              Positioned(
+                left: StSpace.cardPadding,
+                bottom: -44,
+                child: DecoratedBox(
+                  decoration: BoxDecoration(
+                    shape: BoxShape.circle,
+                    border: Border.all(color: theme.colorScheme.surface, width: 4),
+                  ),
+                  child: StWorkspaceAvatar(name: w.name, logoPng: logo, size: 88),
+                ),
+              ),
+            ],
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(StSpace.cardPadding, 56, StSpace.cardPadding, StSpace.cardPadding),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Wrap(
+                  spacing: 8,
+                  runSpacing: 8,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Semantics(header: true, child: Text(w.name, style: theme.textTheme.headlineLarge)),
+                    StBadge(
+                      label: workspaceTypeLabels[w.type]!,
+                      tone: w.type == WorkspaceType.prospect ? StTone.warning : StTone.primary,
+                    ),
+                    if (w.archived) const StBadge(label: 'Archivé'),
+                  ],
+                ),
+                if (sector != null || place.isNotEmpty) ...[
+                  const SizedBox(height: 6),
+                  Text([?sector, if (place.isNotEmpty) place].join(' · '), style: theme.textTheme.bodyMedium),
+                ],
+                if (platforms.isNotEmpty) ...[
+                  const SizedBox(height: 8),
+                  Semantics(
+                    label: 'Réseaux déclarés : ${platforms.join(', ')}',
+                    child: Wrap(spacing: 6, children: [for (final p in platforms) StSocialIcon(platform: p, size: 30)]),
+                  ),
+                ],
+                if (trend != null) ...[
+                  const SizedBox(height: 12),
+                  Material(
+                    color: theme.scaffoldBackgroundColor.withValues(alpha: 0.6),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(StRadius.card),
+                      side: BorderSide(color: theme.colorScheme.outlineVariant),
+                    ),
+                    clipBehavior: Clip.antiAlias,
+                    child: InkWell(
+                      onTap: () => context.push('/audits/${trend.latest.id}'),
+                      child: Padding(
+                        padding: const EdgeInsets.all(14),
+                        child: Row(
+                          children: [
+                            StScoreRing(score: trend.latest.globalScore, size: 72, stroke: 8),
+                            const SizedBox(width: 14),
+                            Expanded(
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  Text('Stratéo Score', style: theme.textTheme.titleLarge),
+                                  const SizedBox(height: 4),
+                                  if (delta != null)
+                                    Row(
+                                      children: [
+                                        Icon(
+                                          delta >= 0 ? LucideIcons.trendingUp : LucideIcons.trendingDown,
+                                          size: 20,
+                                          color: trendColor,
+                                        ),
+                                        const SizedBox(width: 4),
+                                        Flexible(
+                                          child: Text(
+                                            '${delta >= 0 ? '+' : '−'}${formatDecimal(delta.abs())} pts depuis l’audit précédent',
+                                            style: theme.textTheme.bodyLarge?.copyWith(color: trendColor),
+                                          ),
+                                        ),
+                                      ],
+                                    )
+                                  else
+                                    Text(
+                                      'Dernier score publié ; l’évolution apparaîtra au prochain audit.',
+                                      style: theme.textTheme.bodyMedium,
+                                    ),
+                                ],
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 12),
+                _Actions(w: w),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
   }
 }
 

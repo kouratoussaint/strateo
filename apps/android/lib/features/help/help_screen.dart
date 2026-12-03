@@ -1,5 +1,8 @@
+import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:go_router/go_router.dart';
 import 'package:material_ui/material_ui.dart';
+
+import '../../design/components.dart';
 
 import '../../design/tokens.g.dart';
 
@@ -94,7 +97,15 @@ class HelpScreen extends StatelessWidget {
     return ListView(
       padding: const EdgeInsets.all(StSpace.screenMargin),
       children: [
-        Semantics(header: true, child: Text('Aide', style: theme.textTheme.headlineLarge)),
+        Row(
+          children: [
+            const StIconTile(icon: LucideIcons.lifeBuoy, tone: StHue.blue, size: StTileSize.lg),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(header: true, child: Text('Aide', style: theme.textTheme.headlineLarge)),
+            ),
+          ],
+        ),
         const SizedBox(height: 4),
         Text(
           'Comment Stratéo analyse vos réseaux sociaux, et ce que veulent dire ses résultats.',

@@ -342,9 +342,9 @@ export function HomePage() {
       </div>
       {workspaces.data && audits.data ? (
         <Hero clients={clients} workspaces={workspaces.data} latest={latest} auditCount={audits.data.length} newAuditTo={newAuditTo} />
-      ) : (
+      ) : workspaces.isPending || audits.isPending ? (
         <Skeleton className="h-48 w-full rounded-[24px]" />
-      )}
+      ) : null}
       <QuickActions actions={actions} />
       {tasks.data && tasks.data.length > 0 ? <Tasks tasks={tasks.data} /> : null}
       {tasks.isLoadingError ? (

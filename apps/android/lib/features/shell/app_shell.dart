@@ -118,25 +118,27 @@ class AppShell extends ConsumerWidget {
             const SizedBox(width: 8),
           ],
         ),
-        body: SafeArea(
-          child: Column(
-            children: [
-              if (!ref.watch(onlineProvider))
-                const Padding(
-                  padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
-                  child: StAlert(
-                    tone: StTone.warning,
-                    icon: LucideIcons.wifiOff,
-                    title: 'Vous êtes hors connexion',
-                    message:
-                        'Vous voyez les données déjà consultées sur cet appareil. Les audits, plans d’action et états '
-                        'des tâches que vous enregistrez y restent et seront envoyés dès le retour du réseau. Les autres '
-                        'modifications demandent une connexion.',
+        body: StBackdrop(
+          child: SafeArea(
+            child: Column(
+              children: [
+                if (!ref.watch(onlineProvider))
+                  const Padding(
+                    padding: EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: StAlert(
+                      tone: StTone.warning,
+                      icon: LucideIcons.wifiOff,
+                      title: 'Vous êtes hors connexion',
+                      message:
+                          'Vous voyez les données déjà consultées sur cet appareil. Les audits, plans d’action et états '
+                          'des tâches que vous enregistrez y restent et seront envoyés dès le retour du réseau. Les autres '
+                          'modifications demandent une connexion.',
+                    ),
                   ),
-                ),
-              const _UpdateBanner(),
-              Expanded(child: child),
-            ],
+                const _UpdateBanner(),
+                Expanded(child: child),
+              ],
+            ),
           ),
         ),
         bottomNavigationBar: NavigationBar(

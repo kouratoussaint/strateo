@@ -85,7 +85,7 @@ abstract interface class ThemeStore {
 }
 
 class MemoryThemeStore implements ThemeStore {
-  MemoryThemeStore([this._mode = ThemeMode.light, this._comfort = const ComfortPreferences()]);
+  MemoryThemeStore([this._mode = ThemeMode.dark, this._comfort = const ComfortPreferences()]);
 
   ThemeMode _mode;
   ComfortPreferences _comfort;
@@ -112,7 +112,7 @@ class PreferencesThemeStore implements ThemeStore {
   static Future<PreferencesThemeStore> open() async => PreferencesThemeStore(await SharedPreferences.getInstance());
 
   @override
-  ThemeMode read() => ThemeMode.values.where((m) => m.name == _prefs.getString(_key)).firstOrNull ?? ThemeMode.light;
+  ThemeMode read() => ThemeMode.values.where((m) => m.name == _prefs.getString(_key)).firstOrNull ?? ThemeMode.dark;
 
   @override
   Future<void> write(ThemeMode mode) => _prefs.setString(_key, mode.name);

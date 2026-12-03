@@ -1,6 +1,8 @@
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../design/components.dart';
+
 import '../../design/tokens.g.dart';
 import 'calculator_tool.dart';
 import 'palette_tool.dart';
@@ -34,7 +36,15 @@ class ToolsScreen extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Semantics(header: true, child: Text('Outils', style: theme.textTheme.headlineLarge)),
+                Row(
+                  children: [
+                    const StIconTile(icon: LucideIcons.wrench, tone: StHue.mint, size: StTileSize.lg),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Semantics(header: true, child: Text('Outils', style: theme.textTheme.headlineLarge)),
+                    ),
+                  ],
+                ),
                 const SizedBox(height: 4),
                 Text(
                   'Analyses rapides faites sur cet appareil, avec les mêmes moteurs que les audits. Rien n’est envoyé ni '

@@ -32,7 +32,15 @@ class BrandKitSection extends ConsumerWidget {
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
-            Semantics(header: true, child: Text('Kit de marque', style: theme.textTheme.titleLarge)),
+            Row(
+              children: [
+                const StIconTile(icon: LucideIcons.palette, tone: StHue.pink),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: Semantics(header: true, child: Text('Kit de marque', style: theme.textTheme.titleLarge)),
+                ),
+              ],
+            ),
             const SizedBox(height: 4),
             Text(
               'Logo, couleurs, polices et règles d’usage ; le logo figure sur les rapports PDF de cet espace.',

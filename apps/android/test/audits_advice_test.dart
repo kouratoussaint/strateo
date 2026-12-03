@@ -248,7 +248,7 @@ void main() {
 
   group('écran Audits', () {
     testWidgets('tous les espaces, filtres, puis résultat avec l’onglet Audits actif', (tester) async {
-      await start(tester, seed: withClients);
+      await start(tester, seed: withClients, height: 1400);
       expect(find.text('3 audits'), findsOneWidget);
       expect(auditTitles(tester), ['Profil · TikTok', 'Audit complet · Facebook', 'Profil · Instagram']);
       expect(
@@ -260,8 +260,10 @@ void main() {
         findsOneWidget,
       );
       expect(find.text('Boutique Awa\nPériode du 1 octobre 2026 au 31 octobre 2026'), findsOneWidget);
-      expect(find.text('61,2 / 100'), findsOneWidget);
-      expect(find.text('Score non publié'), findsNWidgets(2));
+      // Anneau de score (ADR-0055) : valeur exacte annoncée, N/D jamais affiché comme 0.
+      bool ringLabel(Widget w, String label) => w is Semantics && w.properties.label == label;
+      expect(find.byWidgetPredicate((w) => ringLabel(w, '61,2 / 100')), findsOneWidget);
+      expect(find.byWidgetPredicate((w) => ringLabel(w, 'Score non publié')), findsNWidgets(2));
 
       await choose(tester, 'Espace', 'Maquis Le Baobab');
       expect(auditTitles(tester), ['Audit complet · Facebook']);

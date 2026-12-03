@@ -50,7 +50,15 @@ class _AdviceScreenState extends ConsumerState<AdviceScreen> {
     return ListView(
       padding: const EdgeInsets.all(StSpace.screenMargin),
       children: [
-        Semantics(header: true, child: Text('Conseils', style: theme.textTheme.headlineLarge)),
+        Row(
+          children: [
+            const StIconTile(icon: LucideIcons.lightbulb, tone: StHue.yellow, size: StTileSize.lg),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Semantics(header: true, child: Text('Conseils', style: theme.textTheme.headlineLarge)),
+            ),
+          ],
+        ),
         const SizedBox(height: 4),
         Text(
           'Les recommandations du dernier audit de chaque espace, de la plus prioritaire à la moins prioritaire. Chacune '
@@ -71,6 +79,7 @@ class _AdviceScreenState extends ConsumerState<AdviceScreen> {
 
   List<Widget> _content(BuildContext context, Advice value, String Function(String) label) {
     final theme = Theme.of(context);
+    final framework = ref.watch(frameworkProvider).value;
     if (value.audits.isEmpty) {
       return [
         StEmptyState(
@@ -149,6 +158,9 @@ class _AdviceScreenState extends ConsumerState<AdviceScreen> {
         RecommendationTile(
           r: item.recommendation,
           criterionLabel: label,
+          dimension: framework == null || item.recommendation.criterionId == null
+              ? null
+              : criterionDimension(framework, item.recommendation.criterionId!),
           footer: switch (byAudit[item.auditId]) {
             final AuditListItem a => _AuditLink(a: a),
             null => null,

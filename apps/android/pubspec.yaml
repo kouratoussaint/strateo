@@ -33,12 +33,13 @@ dependencies:
   image: ^4.13.1
   printing: 5.15.1
   archive: ^4.7.1
-  xml: ^7.1.0
+  xml: ">=7.0.0 <8.0.0"
   crypto: ^3.0.8
   file_picker: 13.4.1
   audioplayers: 6.8.1
   connectivity_plus: 7.3.2
   path_provider: ^2.1.6
+  flutter_svg: ^2.5.1
 
 dev_dependencies:
   flutter_test:
@@ -51,6 +52,7 @@ flutter:
   assets:
     - assets/brand/logo_horizontal_fond_sombre.png
     - assets/brand/symbole.png
+    - assets/illustrations/
     - assets/frameworks/reference.json
     - assets/pdf/Inter-Regular.ttf
     - assets/pdf/Inter-SemiBold.ttf

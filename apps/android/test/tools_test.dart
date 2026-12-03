@@ -78,7 +78,7 @@ void main() {
     await tester.pumpWidget(const SizedBox());
     await start(tester, mode: AccountMode.smm, path: '/');
     expect(find.widgetWithText(NavigationDestination, 'Outils'), findsNothing);
-    await tap(tester, find.text('Ouvrir les outils'));
+    await tap(tester, find.text('Outils'));
     expect(
       find.text(
         'Analyses rapides faites sur cet appareil, avec les mêmes moteurs que les audits. Rien n’est envoyé ni enregistré.',
