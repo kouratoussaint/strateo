@@ -39,7 +39,7 @@ dependencies:
   audioplayers: 6.8.1
   connectivity_plus: 7.3.2
   path_provider: ^2.1.6
-  flutter_svg: ^2.5.1
+  flutter_svg: ^2.6.0
   # Ouverture de la connexion Facebook dans le navigateur (BSD-3, équipe Flutter ; déjà transitive) : ADR-0056.
   url_launcher: 6.3.3
 
