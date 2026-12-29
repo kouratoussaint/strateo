@@ -172,7 +172,7 @@ jobs:
         run: rm -f android/app/upload-keystore.jks android/key.properties
       - name: Publier (pré-version ; tag créé sur le commit compilé s'il n'existe pas)
         if: steps.version.outputs.publish == 'true'
-        uses: softprops/action-gh-release@88b783939ccdbabad21b9a37510aed7fad5f2e60 # v3.0.5
+        uses: softprops/action-gh-release@4b16ca36ffa01f3b44351ceb81325d21f48602d5 # v3.1.1
         with:
           tag_name: ${{ steps.version.outputs.tag }}
           target_commitish: ${{ github.sha }}
